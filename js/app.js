@@ -787,6 +787,32 @@ function parseGoalValue(el, min, max, fallback) {
   const v = Number(s);
   return Number.isFinite(v) ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
 }
+async function applyDailyGoals(opts = {}) {
+  if (!S.settings || typeof S.settings !== "object") S.settings = {};
+  const clamp = (val, min, max, fallback) => {
+    const v = Number(val);
+    return Number.isFinite(v) && v > 0 ? Math.max(min, Math.min(max, Math.round(v))) : fallback;
+  };
+  const n = clamp(opts.newPerDay, 1, 200, Math.max(1, Math.round(Number(S.settings.newPerDay) || 8)));
+  const r = clamp(opts.reviewPerDay, 5, 500, Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30)));
+  const g = clamp(opts.grammarPerDay, 1, 20, dailyGrammarTarget());
+  const d = clamp(opts.dictPerDay, 1, 10, dailyDictTarget());
+  S.settings.newPerDay = n;
+  S.settings.reviewPerDay = r;
+  S.settings.grammarPerDay = g;
+  S.settings.dictPerDay = d;
+  if (typeof opts.ruby === "boolean") S.settings.ruby = opts.ruby;
+  S.settings.goalsUpdatedAt = Math.max(Date.now(), (Number(S.settings.goalsUpdatedAt) || 0) + 1);
+  try {
+    await saveSettings();
+  } catch (e) {
+    console.error("Failed to save daily goals:", e);
+    if (typeof showToast === "function") showToast("Không lưu được mục tiêu vào bộ nhớ trình duyệt.");
+    return { ok: false, n, r, g, d };
+  }
+  if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+  return { ok: true, n, r, g, d };
+}
 // The word's own progress, over every copy of it (all decks) and every skill.
 function wordStates(n) {
   const out = [];
@@ -1064,10 +1090,12 @@ function route() {
   if (h === "chep-chinh-ta") h = "chinh-ta";
   else if (h.startsWith("chep-chinh-ta/")) h = "chinh-ta/" + h.slice("chep-chinh-ta/".length);
   const [name, ...rest] = h.split("/"); const arg = rest.join("/");
-  // Stop any lingering audio / dialogue queue / exam timer / keydown listener when changing routes
+  // Stop any lingering audio / dialogue queue / exam timer / goal auto-save timers / keydown listener when changing routes
   window.onkeydown = null;
   window._dialoguePlayId = (window._dialoguePlayId || 0) + 1;
   if (window._dialogueTimer) { clearTimeout(window._dialogueTimer); window._dialogueTimer = null; }
+  if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
+  if (window._goalRerenderTimer) { clearTimeout(window._goalRerenderTimer); window._goalRerenderTimer = null; }
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -2648,11 +2676,12 @@ VIEWS["trang-chu"] = () => {
     };
   }
 
-  // Start study button handler + clickable flashcard mission cards
+  // Start study button handler + clickable flashcard mission cards (uses live todayCounts() so auto-saved goal edits apply immediately)
   const startBtn = $("#btn-start-study");
   if (startBtn) {
     startBtn.onclick = () => {
-      if (c.total) prepareStudySession("all", c.total);
+      const liveC = todayCounts();
+      if (liveC.total) prepareStudySession("all", liveC.total);
       location.hash = "#hoc";
     };
   }
@@ -2661,77 +2690,165 @@ VIEWS["trang-chu"] = () => {
     if (kind !== "streak" && kind !== "review" && kind !== "new") return;
     card.onclick = (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
-      if (kind === "streak" && c.total > 0) prepareStudySession("all", c.total);
-      else if (kind === "review" && c.due > 0) prepareStudySession("review", c.due);
-      else if (kind === "new" && c.fresh > 0) prepareStudySession("new", c.fresh);
+      const liveC = todayCounts();
+      if (kind === "streak" && liveC.total > 0) prepareStudySession("all", liveC.total);
+      else if (kind === "review" && liveC.due > 0) prepareStudySession("review", liveC.due);
+      else if (kind === "new" && liveC.fresh > 0) prepareStudySession("new", liveC.fresh);
     };
   });
 
-  // Goal Edit Box handlers
+  // Goal Edit Box handlers (auto-saves on stepper, preset, change/Enter, and explicit Save!)
+  const goalNewEl = $("#goalNewCards");
+  const goalRevEl = $("#goalReviewCards");
+  const goalGramEl = $("#goalGrammarDay");
+  const goalDictEl = $("#goalDictDay");
+  let inFlightHomeSave = Promise.resolve();
+  const clearGoalTimers = () => {
+    if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
+    if (window._goalRerenderTimer) { clearTimeout(window._goalRerenderTimer); window._goalRerenderTimer = null; }
+  };
+  const areHomeInputsMounted = () => Boolean(
+    goalNewEl && goalNewEl.isConnected &&
+    goalRevEl && goalRevEl.isConnected &&
+    goalGramEl && goalGramEl.isConnected &&
+    goalDictEl && goalDictEl.isConnected
+  );
+  const readHomeGoals = () => ({
+    newPerDay: parseGoalValue(goalNewEl, 1, 200, Math.max(1, Math.round(Number(S.settings.newPerDay) || 8))),
+    reviewPerDay: parseGoalValue(goalRevEl, 5, 500, Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30))),
+    grammarPerDay: parseGoalValue(goalGramEl, 1, 20, dailyGrammarTarget()),
+    dictPerDay: parseGoalValue(goalDictEl, 1, 10, dailyDictTarget())
+  });
+  const saveHomeGoalsNow = async ({ rerender = false, toast = false, label = "✓ Đã tự động lưu", syncInputs = true } = {}) => {
+    if (!areHomeInputsMounted()) return false;
+    const vals = readHomeGoals();
+    if (syncInputs) {
+      if (document.activeElement !== goalNewEl) goalNewEl.value = vals.newPerDay;
+      if (document.activeElement !== goalRevEl) goalRevEl.value = vals.reviewPerDay;
+      if (document.activeElement !== goalGramEl) goalGramEl.value = vals.grammarPerDay;
+      if (document.activeElement !== goalDictEl) goalDictEl.value = vals.dictPerDay;
+    }
+    const p = applyDailyGoals(vals);
+    inFlightHomeSave = p;
+    const res = await p;
+    const msg = $("#goalSaveMsg");
+    if (!res.ok) {
+      if (msg) msg.textContent = "⚠ Không lưu được mục tiêu";
+      return false;
+    }
+    if (msg) msg.textContent = label;
+    if (toast && typeof showToast === "function") showToast("Đã lưu mục tiêu học tập hằng ngày!");
+    if (rerender) {
+      if (window._goalRerenderTimer) clearTimeout(window._goalRerenderTimer);
+      window._goalRerenderTimer = setTimeout(() => {
+        window._goalRerenderTimer = null;
+        if (!location.hash || location.hash === "#" || location.hash === "#trang-chu") VIEWS["trang-chu"]();
+      }, 180);
+    }
+    return true;
+  };
+  const closeGoalBox = async () => {
+    clearGoalTimers();
+    if (areHomeInputsMounted()) {
+      const vals = readHomeGoals();
+      const curNew = Math.max(1, Math.round(Number(S.settings.newPerDay) || 8));
+      const curRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
+      const curGram = dailyGrammarTarget();
+      const curDict = dailyDictTarget();
+      if (vals.newPerDay !== curNew || vals.reviewPerDay !== curRev || vals.grammarPerDay !== curGram || vals.dictPerDay !== curDict) {
+        await saveHomeGoalsNow({ rerender: false, toast: false, syncInputs: true });
+      } else {
+        await inFlightHomeSave;
+      }
+    }
+    const box = $("#goalEditBox");
+    if (box) box.hidden = true;
+    if (btnToggle) btnToggle.setAttribute("aria-expanded", "false");
+    const changedVsRender =
+      Math.max(1, Math.round(Number(S.settings.newPerDay) || 8)) !== targetNew ||
+      Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30)) !== targetRev ||
+      dailyGrammarTarget() !== targetGrammar ||
+      dailyDictTarget() !== targetDict;
+    if (changedVsRender && (!location.hash || location.hash === "#" || location.hash === "#trang-chu")) {
+      VIEWS["trang-chu"]();
+    }
+  };
   const btnToggle = $("#btnToggleGoalEdit");
   if (btnToggle) {
     btnToggle.onclick = () => {
       const box = $("#goalEditBox");
       if (box) {
-        box.hidden = !box.hidden;
-        btnToggle.setAttribute("aria-expanded", String(!box.hidden));
-        if (!box.hidden) $("#goalNewCards")?.focus();
+        if (!box.hidden) {
+          closeGoalBox();
+        } else {
+          box.hidden = false;
+          btnToggle.setAttribute("aria-expanded", "true");
+          goalNewEl?.focus();
+        }
       }
     };
   }
   const btnCancel = $("#btnCancelGoal");
   if (btnCancel) {
-    btnCancel.onclick = () => {
-      const box = $("#goalEditBox");
-      if (box) box.hidden = true;
-      if (btnToggle) btnToggle.setAttribute("aria-expanded", "false");
-    };
+    btnCancel.onclick = () => closeGoalBox();
   }
   document.querySelectorAll(".btn-stepper").forEach((btn) => {
     btn.onclick = () => {
+      clearGoalTimers();
       const stepType = btn.dataset.step;
       const delta = Number(btn.dataset.delta);
-      const stepMap = { new: "#goalNewCards", rev: "#goalReviewCards", gram: "#goalGrammarDay", dict: "#goalDictDay" };
-      const input = stepMap[stepType] ? $(stepMap[stepType]) : null;
+      const stepMap = { new: goalNewEl, rev: goalRevEl, gram: goalGramEl, dict: goalDictEl };
+      const input = stepMap[stepType] || null;
       if (input) {
         const min = Number(input.min) || 1;
         const max = Number(input.max) || 500;
         const cur = Number(input.value) || 0;
         input.value = Math.max(min, Math.min(max, cur + delta));
+        saveHomeGoalsNow({ rerender: false, toast: false, label: "✓ Đã tự động lưu", syncInputs: true });
+      }
+    };
+  });
+  [goalNewEl, goalRevEl, goalGramEl, goalDictEl].forEach((inp) => {
+    if (!inp) return;
+    inp.oninput = () => {
+      if (window._goalInputTimer) clearTimeout(window._goalInputTimer);
+      const raw = String(inp.value || "").trim();
+      const num = Number(raw);
+      const min = Number(inp.min) || 1;
+      const max = Number(inp.max) || 500;
+      if (!raw || !Number.isFinite(num) || num < min || num > max) return;
+      window._goalInputTimer = setTimeout(() => {
+        window._goalInputTimer = null;
+        saveHomeGoalsNow({ rerender: false, toast: false, label: "✓ Đã tự động lưu", syncInputs: false });
+      }, 250);
+    };
+    inp.onchange = () => {
+      if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
+      saveHomeGoalsNow({ rerender: false, toast: false, label: "✓ Đã tự động lưu", syncInputs: true });
+    };
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        clearGoalTimers();
+        saveHomeGoalsNow({ rerender: true, toast: true, label: "✓ Đã lưu mục tiêu thành công!", syncInputs: true });
       }
     };
   });
   document.querySelectorAll(".btn-preset").forEach((btn) => {
     btn.onclick = () => {
-      if ($("#goalNewCards")) $("#goalNewCards").value = btn.dataset.new;
-      if ($("#goalReviewCards")) $("#goalReviewCards").value = btn.dataset.rev;
-      if ($("#goalGrammarDay") && btn.dataset.gram) $("#goalGrammarDay").value = btn.dataset.gram;
-      if ($("#goalDictDay") && btn.dataset.dict) $("#goalDictDay").value = btn.dataset.dict;
+      clearGoalTimers();
+      if (goalNewEl) goalNewEl.value = btn.dataset.new;
+      if (goalRevEl) goalRevEl.value = btn.dataset.rev;
+      if (goalGramEl && btn.dataset.gram) goalGramEl.value = btn.dataset.gram;
+      if (goalDictEl && btn.dataset.dict) goalDictEl.value = btn.dataset.dict;
+      saveHomeGoalsNow({ rerender: false, toast: true, label: "✓ Đã áp dụng & lưu mục tiêu!", syncInputs: true });
     };
   });
   const btnSave = $("#btnSaveGoal");
   if (btnSave) {
-    btnSave.onclick = async () => {
-      const n = parseGoalValue($("#goalNewCards"), 1, 200, 8);
-      const r = parseGoalValue($("#goalReviewCards"), 5, 500, 30);
-      const g = parseGoalValue($("#goalGrammarDay"), 1, 20, 2);
-      const dt = parseGoalValue($("#goalDictDay"), 1, 10, 1);
-      if ($("#goalNewCards")) $("#goalNewCards").value = n;
-      if ($("#goalReviewCards")) $("#goalReviewCards").value = r;
-      if ($("#goalGrammarDay")) $("#goalGrammarDay").value = g;
-      if ($("#goalDictDay")) $("#goalDictDay").value = dt;
-      S.settings.newPerDay = n;
-      S.settings.reviewPerDay = r;
-      S.settings.grammarPerDay = g;
-      S.settings.dictPerDay = dt;
-      S.settings.goalsUpdatedAt = Math.max(Date.now(), (Number(S.settings.goalsUpdatedAt) || 0) + 1);
-      try { await saveSettings(); } catch (e) {}
-      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
-      const msg = $("#goalSaveMsg");
-      if (msg) msg.textContent = "✓ Đã lưu mục tiêu thành công!";
-      setTimeout(() => {
-        if (!location.hash || location.hash === "#" || location.hash === "#trang-chu") VIEWS["trang-chu"]();
-      }, 300);
+    btnSave.onclick = () => {
+      clearGoalTimers();
+      saveHomeGoalsNow({ rerender: true, toast: true, label: "✓ Đã lưu mục tiêu thành công!", syncInputs: true });
     };
   }
 
@@ -2991,8 +3108,7 @@ VIEWS["hoc"] = () => {
     const bAddMore = $("#btnAddMoreNew");
     if (bAddMore) {
       bAddMore.onclick = async () => {
-        S.settings.newPerDay = Number(S.settings.newPerDay || 8) + 10;
-        try { await saveSettings(); } catch (e) {}
+        await applyDailyGoals({ newPerDay: Number(S.settings.newPerDay || 8) + 10 });
         VIEWS["hoc"]();
       };
     }
@@ -3047,8 +3163,7 @@ function renderCard() {
     };
     const bMoreNew = $("#btnMoreNewAfter");
     if (bMoreNew) bMoreNew.onclick = async () => {
-      S.settings.newPerDay = Number(S.settings.newPerDay || 8) + 10;
-      try { await saveSettings(); } catch (e) {}
+      await applyDailyGoals({ newPerDay: Number(S.settings.newPerDay || 8) + 10 });
       const c2 = todayCounts();
       S.session = { answered: 0, shown: false, start: c2.fresh, lastNote: null, mode: "new", newKeys: new Set(), queue: [] };
       S.session.current = nextCard(Date.now());
@@ -11688,36 +11803,92 @@ VIEWS["cai-dat"] = () => {
     };
   }
 
-  // Bind Setting Presets
+  const setNewEl = $("#setNewPerDay");
+  const setRevEl = $("#setRevPerDay");
+  const setGramEl = $("#setGrammarPerDay");
+  const setDictEl = $("#setDictPerDay");
+  let settingsSaveSeq = 0;
+  const areSettingsInputsMounted = () => Boolean(
+    setNewEl && setNewEl.isConnected &&
+    setRevEl && setRevEl.isConnected &&
+    setGramEl && setGramEl.isConnected &&
+    setDictEl && setDictEl.isConnected
+  );
+  const saveSettingsGoalsNow = async ({ toast = true, label = "✓ Đã lưu!", syncInputs = true, fallbackToDefaults = false } = {}) => {
+    if (!areSettingsInputsMounted()) return;
+    const seq = ++settingsSaveSeq;
+    const vals = {
+      newPerDay: parseGoalValue(setNewEl, 1, 200, fallbackToDefaults ? 8 : Math.max(1, Math.round(Number(S.settings.newPerDay) || 8))),
+      reviewPerDay: parseGoalValue(setRevEl, 5, 500, fallbackToDefaults ? 30 : Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30))),
+      grammarPerDay: parseGoalValue(setGramEl, 1, 20, fallbackToDefaults ? 2 : dailyGrammarTarget()),
+      dictPerDay: parseGoalValue(setDictEl, 1, 10, fallbackToDefaults ? 1 : dailyDictTarget()),
+      ruby: $("#setRuby") ? $("#setRuby").checked : undefined
+    };
+    if (syncInputs) {
+      if (document.activeElement !== setNewEl) setNewEl.value = vals.newPerDay;
+      if (document.activeElement !== setRevEl) setRevEl.value = vals.reviewPerDay;
+      if (document.activeElement !== setGramEl) setGramEl.value = vals.grammarPerDay;
+      if (document.activeElement !== setDictEl) setDictEl.value = vals.dictPerDay;
+    }
+    const res = await applyDailyGoals(vals);
+    if (seq !== settingsSaveSeq) return;
+    const msg = $("#settingsGoalMsg");
+    if (!res.ok) {
+      if (msg) msg.textContent = "⚠ Không lưu được mục tiêu";
+      return;
+    }
+    if (msg) msg.textContent = label;
+    if (toast) showToast("Đã lưu mục tiêu học tập hằng ngày!");
+  };
+
+  // Bind Setting Presets (populates inputs AND saves immediately!)
   document.querySelectorAll(".btn-setting-preset").forEach((btn) => {
     btn.onclick = () => {
+      if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
       const n = btn.dataset.presetNew;
       const r = btn.dataset.presetRev;
       const g = btn.dataset.presetGram;
       const d = btn.dataset.presetDict;
-      if ($("#setNewPerDay")) $("#setNewPerDay").value = n;
-      if ($("#setRevPerDay")) $("#setRevPerDay").value = r;
-      if ($("#setGrammarPerDay") && g) $("#setGrammarPerDay").value = g;
-      if ($("#setDictPerDay") && d) $("#setDictPerDay").value = d;
+      if (setNewEl) setNewEl.value = n;
+      if (setRevEl) setRevEl.value = r;
+      if (setGramEl && g) setGramEl.value = g;
+      if (setDictEl && d) setDictEl.value = d;
+      saveSettingsGoalsNow({ toast: true, label: "✓ Đã lưu!", syncInputs: true });
     };
   });
 
-  // Save Goals & Preferences (toast + inline status, no blocking alert)
-  $("#btnSaveGoals").onclick = async () => {
-    S.settings.newPerDay = parseGoalValue($("#setNewPerDay"), 1, 200, 8);
-    S.settings.reviewPerDay = parseGoalValue($("#setRevPerDay"), 5, 500, 30);
-    S.settings.grammarPerDay = parseGoalValue($("#setGrammarPerDay"), 1, 20, 2);
-    S.settings.dictPerDay = parseGoalValue($("#setDictPerDay"), 1, 10, 1);
-    S.settings.goalsUpdatedAt = Math.max(Date.now(), (Number(S.settings.goalsUpdatedAt) || 0) + 1);
-    if ($("#setNewPerDay")) $("#setNewPerDay").value = S.settings.newPerDay;
-    if ($("#setRevPerDay")) $("#setRevPerDay").value = S.settings.reviewPerDay;
-    if ($("#setGrammarPerDay")) $("#setGrammarPerDay").value = S.settings.grammarPerDay;
-    if ($("#setDictPerDay")) $("#setDictPerDay").value = S.settings.dictPerDay;
-    S.settings.ruby = $("#setRuby").checked;
-    try { await saveSettings(); } catch (e) {}
-    if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
-    if ($("#settingsGoalMsg")) $("#settingsGoalMsg").textContent = "✓ Đã lưu!";
-    showToast("Đã lưu mục tiêu học tập hằng ngày!");
+  // Auto-save whenever any of the 4 goal inputs is typed (valid range), changed, or Enter is pressed
+  [setNewEl, setRevEl, setGramEl, setDictEl].forEach((inp) => {
+    if (!inp) return;
+    inp.oninput = () => {
+      if (window._goalInputTimer) clearTimeout(window._goalInputTimer);
+      const raw = String(inp.value || "").trim();
+      const num = Number(raw);
+      const min = Number(inp.min) || 1;
+      const max = Number(inp.max) || 500;
+      if (!raw || !Number.isFinite(num) || num < min || num > max) return;
+      window._goalInputTimer = setTimeout(() => {
+        window._goalInputTimer = null;
+        saveSettingsGoalsNow({ toast: false, label: "✓ Đã tự động lưu!", syncInputs: false });
+      }, 250);
+    };
+    inp.onchange = () => {
+      if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
+      saveSettingsGoalsNow({ toast: false, label: "✓ Đã tự động lưu!", syncInputs: true });
+    };
+    inp.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
+        saveSettingsGoalsNow({ toast: true, label: "✓ Đã lưu!", syncInputs: true });
+      }
+    };
+  });
+
+  // Save Goals & Preferences (explicit button)
+  $("#btnSaveGoals").onclick = () => {
+    if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
+    saveSettingsGoalsNow({ toast: true, label: "✓ Đã lưu!", syncInputs: true });
   };
 
   // Ruby checkbox instant save
@@ -11940,11 +12111,49 @@ VIEWS["cai-dat"] = () => {
   };
 };
 
-async function saveSettings() { await Store.put("kv", "settings", JSON.parse(JSON.stringify(S.settings))); updateBadge(); }
+async function saveSettings() {
+  const snapshot = JSON.parse(JSON.stringify(S.settings || {}));
+  await Store.update("kv", "settings", (cur) => {
+    if (!cur || typeof cur !== "object") return snapshot;
+    const out = Object.assign({}, snapshot);
+    // Preserve strictly newer goals saved concurrently by background sync before a non-goal write.
+    const curTs = Number(cur.goalsUpdatedAt) || 0;
+    const nextTs = Number(out.goalsUpdatedAt) || 0;
+    if (curTs > nextTs) {
+      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
+        if (typeof cur[gk] === "number" && Number.isFinite(cur[gk]) && cur[gk] >= 1) out[gk] = cur[gk];
+      }
+      out.goalsUpdatedAt = curTs;
+    }
+    if (cur.lastSyncTime && (!out.lastSyncTime || String(cur.lastSyncTime) > String(out.lastSyncTime))) {
+      out.lastSyncTime = cur.lastSyncTime;
+    }
+    return out;
+  });
+  updateBadge();
+}
 async function loadProgress() {
+  const prevSettings = S.settings ? JSON.parse(JSON.stringify(S.settings)) : null;
   S.srs = await Store.all("srs"); S.stats = await Store.all("stats"); S.inbox = await Store.all("inbox");
   if (S.notes && S.notes.length) { try { await reconcileWordProgress(); } catch (e) { console.warn(e); } }
-  const kv = await Store.all("kv"); S.packs = kv.get("packs") || []; if (kv.get("settings")) S.settings = Object.assign({ newPerDay: 8, reviewPerDay: 30, decks: {}, bands: {}, extra: {}, ruby: true, syncToken: "", syncGistId: "", autoSync: true, lastSyncTime: "" }, kv.get("settings"));
+  const kv = await Store.all("kv"); S.packs = kv.get("packs") || [];
+  if (kv.get("settings")) {
+    const loaded = Object.assign({ newPerDay: 8, reviewPerDay: 30, decks: {}, bands: {}, extra: {}, ruby: true, syncToken: "", syncGistId: "", autoSync: true, lastSyncTime: "" }, kv.get("settings"));
+    // If an in-memory goal edit happened while loadProgress() was awaiting storage, preserve the newer goals.
+    const memTs = Number(prevSettings && prevSettings.goalsUpdatedAt) || 0;
+    const diskTs = Number(loaded.goalsUpdatedAt) || 0;
+    if (memTs > diskTs) {
+      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
+        if (typeof prevSettings[gk] === "number" && Number.isFinite(prevSettings[gk]) && prevSettings[gk] >= 1) loaded[gk] = prevSettings[gk];
+      }
+      loaded.goalsUpdatedAt = memTs;
+      S.settings = loaded;
+      saveSettings().catch(() => {});
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+    } else {
+      S.settings = loaded;
+    }
+  }
   if (S.vi && kv && typeof kv.entries === "function") {
     for (const [k, v] of kv.entries()) {
       if (k.startsWith("vi_") && v && typeof v === "object") {
@@ -11953,6 +12162,12 @@ async function loadProgress() {
       }
     }
   }
+}
+function isUserEditingForm() {
+  const tag = document.activeElement && document.activeElement.tagName;
+  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+  const box = $("#goalEditBox");
+  return Boolean(box && !box.hidden);
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)
 function getTheme() { try { return localStorage.getItem("shth-theme") || "light"; } catch (e) { return "light"; } }
@@ -12002,6 +12217,10 @@ function initSyncUI() {
       setTimeout(() => {
         if (label) label.textContent = "Đồng bộ";
       }, 4000);
+      const h = location.hash;
+      if (S.ready && !isUserEditingForm() && (h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat"))) {
+        route();
+      }
     } else if (status === "error") {
       btn.classList.remove("syncing");
       btn.classList.remove("synced");
@@ -12049,7 +12268,7 @@ function initSyncUI() {
     try { await loadProgress(); } catch (e) { S.storageError = true; }
     if (typeof syncAllInboxNotes === "function") syncAllInboxNotes();
     if (typeof pruneAndSyncSrs === "function") await pruneAndSyncSrs();
-    const fillMissingVi = (atBoot) => ensureVi(S.notes.filter((n) => !n.rich && (n.inbox || (S.settings.extra && S.settings.extra[n.w]) || noteLevel(n) > 0)).map((n) => n.w)).then((ch) => { if (ch && (atBoot || !location.hash.startsWith("#hoc"))) route(); }).catch(() => {});
+    const fillMissingVi = (atBoot) => ensureVi(S.notes.filter((n) => !n.rich && (n.inbox || (S.settings.extra && S.settings.extra[n.w]) || noteLevel(n) > 0)).map((n) => n.w)).then((ch) => { if (ch && !isUserEditingForm() && (atBoot || !location.hash.startsWith("#hoc"))) route(); }).catch(() => {});
     S.ready = true;
     initSyncUI();
     route();
@@ -12062,7 +12281,7 @@ function initSyncUI() {
         fillMissingVi();
         updateBadge();
         const h = location.hash;
-        if (h === "#trang-chu" || h === "" || h.startsWith("#cai-dat")) route();
+        if (!isUserEditingForm() && (h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat"))) route();
       }).catch((e) => console.warn("Initial sync background failed:", e));
     }
     if (S.storageError) $("#view").insertAdjacentHTML("afterbegin", `<div class="note">Trình duyệt chưa cho lưu tiến độ (có thể đang ở chế độ ẩn danh). Bạn vẫn học được, nhưng kết quả có thể không được giữ lại.</div>`);

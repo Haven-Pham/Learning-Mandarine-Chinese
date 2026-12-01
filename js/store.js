@@ -139,11 +139,71 @@ const Store = (() => {
       }
     }
   }
+  function mergeSettingsRecord(c, v) {
+    const isPlainObj = (o) => Boolean(o && typeof o === "object" && !Array.isArray(o));
+    const cur = isPlainObj(c) ? c : {};
+    const inc = isPlainObj(v) ? v : {};
+    const merged = Object.assign({}, cur, inc);
+    if (cur.bands || inc.bands) merged.bands = Object.assign({}, isPlainObj(cur.bands) ? cur.bands : {}, isPlainObj(inc.bands) ? inc.bands : {});
+    if (cur.decks || inc.decks) merged.decks = Object.assign({}, isPlainObj(cur.decks) ? cur.decks : {}, isPlainObj(inc.decks) ? inc.decks : {});
+    if (cur.extra || inc.extra) merged.extra = Object.assign({}, isPlainObj(cur.extra) ? cur.extra : {}, isPlainObj(inc.extra) ? inc.extra : {});
+    const posNum = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0) ? x : (x === true ? 1 : 0);
+    const validGoal = (x) => typeof x === "number" && Number.isFinite(x) && x >= 1;
+    const localGoalsTs = posNum(cur.goalsUpdatedAt), remoteGoalsTs = posNum(inc.goalsUpdatedAt);
+    // Strictly newer remote wins; ties (including both 0 / legacy snapshots) preserve local values.
+    const remoteGoalsWin = remoteGoalsTs > localGoalsTs;
+    for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
+      const first = remoteGoalsWin ? inc[gk] : cur[gk];
+      const second = remoteGoalsWin ? cur[gk] : inc[gk];
+      if (validGoal(first)) merged[gk] = first;
+      else if (validGoal(second)) merged[gk] = second;
+      else delete merged[gk];
+    }
+    if (Math.max(localGoalsTs, remoteGoalsTs) > 0) merged.goalsUpdatedAt = Math.max(localGoalsTs, remoteGoalsTs);
+    else delete merged.goalsUpdatedAt;
+    const mergeDoneWithTombstones = (doneA, remA, doneB, remB) => {
+      const dA = isPlainObj(doneA) ? doneA : {}, rA = isPlainObj(remA) ? remA : {};
+      const dB = isPlainObj(doneB) ? doneB : {}, rB = isPlainObj(remB) ? remB : {};
+      const done = {}, removed = {};
+      const ids = new Set([...Object.keys(dA), ...Object.keys(rA), ...Object.keys(dB), ...Object.keys(rB)]);
+      for (const id of ids) {
+        const bestDone = Math.max(posNum(dA[id]), posNum(dB[id]));
+        const bestRem = Math.max(posNum(rA[id]), posNum(rB[id]));
+        if (bestDone > 0 && bestDone >= bestRem) done[id] = bestDone;
+        else if (bestRem > 0) removed[id] = bestRem;
+      }
+      return { done, removed };
+    };
+    if (cur.grammarDone || inc.grammarDone || cur.grammarDoneRemoved || inc.grammarDoneRemoved) {   // grammar completion: LWW merge with removal tombstones
+      const res = mergeDoneWithTombstones(cur.grammarDone, cur.grammarDoneRemoved, inc.grammarDone, inc.grammarDoneRemoved);
+      merged.grammarDone = res.done;
+      merged.grammarDoneRemoved = res.removed;
+    }
+    if (cur.dictation || inc.dictation) {   // dictation progress: union of done sentences ("ok" wins), furthest position & LWW completed topics per lesson
+      const a = isPlainObj(cur.dictation) ? cur.dictation : {}, b2 = isPlainObj(inc.dictation) ? inc.dictation : {};
+      const dm = {}, pos = Object.assign({}, isPlainObj(a.pos) ? a.pos : {}, isPlainObj(b2.pos) ? b2.pos : {});
+      for (const id of new Set([...Object.keys(isPlainObj(a.doneMap) ? a.doneMap : {}), ...Object.keys(isPlainObj(b2.doneMap) ? b2.doneMap : {})])) {
+        const x = (isPlainObj(a.doneMap) && isPlainObj(a.doneMap[id])) ? a.doneMap[id] : {};
+        const y = (isPlainObj(b2.doneMap) && isPlainObj(b2.doneMap[id])) ? b2.doneMap[id] : {};
+        dm[id] = Object.assign({}, x, y);
+        for (const i of Object.keys(x)) if (x[i] === "ok") dm[id][i] = "ok";
+      }
+      if (isPlainObj(a.pos)) for (const id of Object.keys(a.pos)) pos[id] = Math.max(a.pos[id] || 0, (isPlainObj(b2.pos) ? b2.pos[id] : 0) || 0);
+      const nextDict = Object.assign({}, a, b2, { doneMap: dm, pos });
+      if (a.completed || b2.completed || a.completedRemoved || b2.completedRemoved) {
+        const res = mergeDoneWithTombstones(a.completed, a.completedRemoved, b2.completed, b2.completedRemoved);
+        nextDict.completed = res.done;
+        nextDict.completedRemoved = res.removed;
+      }
+      merged.dictation = nextDict;
+    }
+    return merged;
+  }
   async function importAll(data, mode) {
     validateBackup(data);
     const b = await backend();
     const localKv = await b.all("kv"); const localSettings = localKv.get("settings") || {};
-    const keepSecrets = (v) => { const c = Object.assign({}, v); for (const k of SECRET_KEYS) { delete c[k]; if (localSettings[k] !== undefined) c[k] = localSettings[k]; } return c; };
+    const keepSecrets = (v, secSrc = localSettings) => { const c = Object.assign({}, v); for (const k of SECRET_KEYS) { delete c[k]; if (secSrc && secSrc[k] !== undefined) c[k] = secSrc[k]; } return c; };
     if (data.kv && data.kv.settings) data = Object.assign({}, data, { kv: Object.assign({}, data.kv, { settings: keepSecrets(data.kv.settings) }) });
     for (const s of STORES) {
       const incoming = Object.entries(data[s] || {});
@@ -156,72 +216,25 @@ const Store = (() => {
         continue;
       }
       const cur = await b.all(s); const keep = [];
+      let incomingSettings = null;
       for (const [k, v] of incoming) {
         if (s === "kv" && LOCAL_KV.includes(k)) continue;
+        if (s === "kv" && k === "settings") { incomingSettings = v; continue; }
         const c = cur.get(k);
         if (!c) keep.push([k, v]);
         else if (s === "inbox") {
           keep.push([k, Object.assign({}, c, v)]);
         }
-        else if (s === "kv" && k === "settings") {
-          const merged = Object.assign({}, c, v);
-          if (c.bands || v.bands) merged.bands = Object.assign({}, c.bands, v.bands);
-          if (c.decks || v.decks) merged.decks = Object.assign({}, c.decks, v.decks);
-          if (c.extra || v.extra) merged.extra = Object.assign({}, c.extra, v.extra);
-          const isPlainObj = (o) => Boolean(o && typeof o === "object" && !Array.isArray(o));
-          const posNum = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0) ? x : (x === true ? 1 : 0);
-          const validGoal = (x) => typeof x === "number" && Number.isFinite(x) && x >= 1;
-          const localGoalsTs = posNum(c.goalsUpdatedAt), remoteGoalsTs = posNum(v.goalsUpdatedAt);
-          const remoteGoalsWin = remoteGoalsTs >= localGoalsTs;
-          for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
-            const first = remoteGoalsWin ? v[gk] : c[gk];
-            const second = remoteGoalsWin ? c[gk] : v[gk];
-            if (validGoal(first)) merged[gk] = first;
-            else if (validGoal(second)) merged[gk] = second;
-            else delete merged[gk];
-          }
-          if (Math.max(localGoalsTs, remoteGoalsTs) > 0) merged.goalsUpdatedAt = Math.max(localGoalsTs, remoteGoalsTs);
-          const mergeDoneWithTombstones = (doneA, remA, doneB, remB) => {
-            const dA = isPlainObj(doneA) ? doneA : {}, rA = isPlainObj(remA) ? remA : {};
-            const dB = isPlainObj(doneB) ? doneB : {}, rB = isPlainObj(remB) ? remB : {};
-            const done = {}, removed = {};
-            const ids = new Set([...Object.keys(dA), ...Object.keys(rA), ...Object.keys(dB), ...Object.keys(rB)]);
-            for (const id of ids) {
-              const bestDone = Math.max(posNum(dA[id]), posNum(dB[id]));
-              const bestRem = Math.max(posNum(rA[id]), posNum(rB[id]));
-              if (bestDone > 0 && bestDone >= bestRem) done[id] = bestDone;
-              else if (bestRem > 0) removed[id] = bestRem;
-            }
-            return { done, removed };
-          };
-          if (c.grammarDone || v.grammarDone || c.grammarDoneRemoved || v.grammarDoneRemoved) {   // grammar completion: LWW merge with removal tombstones
-            const res = mergeDoneWithTombstones(c.grammarDone, c.grammarDoneRemoved, v.grammarDone, v.grammarDoneRemoved);
-            merged.grammarDone = res.done;
-            merged.grammarDoneRemoved = res.removed;
-          }
-          if (c.dictation || v.dictation) {   // dictation progress: union of done sentences ("ok" wins), furthest position & LWW completed topics per lesson
-            const a = isPlainObj(c.dictation) ? c.dictation : {}, b2 = isPlainObj(v.dictation) ? v.dictation : {};
-            const dm = {}, pos = Object.assign({}, isPlainObj(a.pos) ? a.pos : {}, isPlainObj(b2.pos) ? b2.pos : {});
-            for (const id of new Set([...Object.keys(isPlainObj(a.doneMap) ? a.doneMap : {}), ...Object.keys(isPlainObj(b2.doneMap) ? b2.doneMap : {})])) {
-              const x = (isPlainObj(a.doneMap) && isPlainObj(a.doneMap[id])) ? a.doneMap[id] : {};
-              const y = (isPlainObj(b2.doneMap) && isPlainObj(b2.doneMap[id])) ? b2.doneMap[id] : {};
-              dm[id] = Object.assign({}, x, y);
-              for (const i of Object.keys(x)) if (x[i] === "ok") dm[id][i] = "ok";
-            }
-            if (isPlainObj(a.pos)) for (const id of Object.keys(a.pos)) pos[id] = Math.max(a.pos[id] || 0, (isPlainObj(b2.pos) ? b2.pos[id] : 0) || 0);
-            const nextDict = Object.assign({}, a, b2, { doneMap: dm, pos });
-            if (a.completed || b2.completed || a.completedRemoved || b2.completedRemoved) {
-              const res = mergeDoneWithTombstones(a.completed, a.completedRemoved, b2.completed, b2.completedRemoved);
-              nextDict.completed = res.done;
-              nextDict.completedRemoved = res.removed;
-            }
-            merged.dictation = nextDict;
-          }
-          keep.push([k, merged]);
-        }
       }
-      await b.putMany(s, keep);
+      if (keep.length) await b.putMany(s, keep);
+      if (s === "kv" && incomingSettings) {
+        // Atomic read-modify-write so concurrent local saveSettings() cannot be clobbered by background sync.
+        await b.updateMany("kv", [["settings", incomingSettings]], (curSettings, inc) => {
+          const safeInc = keepSecrets(inc, curSettings || localSettings);
+          return mergeSettingsRecord(curSettings, safeInc);
+        });
+      }
     }
   }
-  return { all, get, put, del, putMany, update, exportAll, importAll, validateBackup, incrementStats, deviceId, kind, publicSettings };
+  return { all, get, put, del, putMany, update, exportAll, importAll, validateBackup, incrementStats, deviceId, kind, publicSettings, mergeSettings: mergeSettingsRecord };
 })();

@@ -201,7 +201,12 @@ const Sync = (() => {
       // A grade during network upload must schedule another pass.
       hasPendingLocalChanges = false;
       const mergedData = await Store.exportAll();
-      mergedData.kv = Object.assign(mergedData.kv || {}, { settings: Store.publicSettings(S.settings) });
+      const storedSettings = mergedData.kv && mergedData.kv.settings;
+      const memSettings = Store.publicSettings(S.settings);
+      const finalSettings = storedSettings
+        ? Store.publicSettings(typeof Store.mergeSettings === "function" ? Store.mergeSettings(storedSettings, memSettings) : storedSettings)
+        : memSettings;
+      mergedData.kv = Object.assign(mergedData.kv || {}, { settings: finalSettings });
       if (!sameConnection()) return;
       if (!own || snapshotContent(own.data) !== snapshotContent(mergedData)) {
         const patchRes = await fetch(endpoint, {

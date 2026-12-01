@@ -350,4 +350,71 @@ test("exportAll / importAll merges daily targets LWW via goalsUpdatedAt and reje
   assert.equal(synced.grammarPerDay, 4);
   assert.equal(synced.dictPerDay, 2);
   assert.equal(synced.goalsUpdatedAt, 9000);
+
+  // Equal-timestamp or legacy (no timestamp) remote snapshot preserves local goals
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          newPerDay: 99,
+          reviewPerDay: 99,
+          grammarPerDay: 9,
+          dictPerDay: 9,
+          goalsUpdatedAt: 9000,
+        },
+      },
+    }),
+    "merge"
+  );
+  synced = plain(await Store.get("kv", "settings"));
+  assert.equal(synced.newPerDay, 15);
+  assert.equal(synced.reviewPerDay, 40);
+  assert.equal(synced.grammarPerDay, 4);
+  assert.equal(synced.dictPerDay, 2);
+
+  // Legacy remote snapshot with omitted goalsUpdatedAt must also preserve local goals
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          newPerDay: 8,
+          reviewPerDay: 30,
+          grammarPerDay: 1,
+          dictPerDay: 1,
+        },
+      },
+    }),
+    "merge"
+  );
+  synced = plain(await Store.get("kv", "settings"));
+  assert.equal(synced.newPerDay, 15);
+  assert.equal(synced.reviewPerDay, 40);
+  assert.equal(synced.grammarPerDay, 4);
+  assert.equal(synced.dictPerDay, 2);
+});
+
+test("importAll merge on brand-new store sanitizes invalid goals and malformed tombstone arrays", async () => {
+  const Store = createStore();
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          newPerDay: -5,
+          reviewPerDay: "bad",
+          grammarPerDay: 3,
+          dictPerDay: null,
+          grammarDone: { ba: 1234567890 },
+          grammarDoneRemoved: ["bad-array"],
+        },
+      },
+    }),
+    "merge"
+  );
+  const s = plain(await Store.get("kv", "settings"));
+  assert.equal(s.newPerDay, undefined);
+  assert.equal(s.reviewPerDay, undefined);
+  assert.equal(s.grammarPerDay, 3);
+  assert.equal(s.dictPerDay, undefined);
+  assert.deepEqual(s.grammarDone, { ba: 1234567890 });
+  assert.deepEqual(s.grammarDoneRemoved, {});
 });
