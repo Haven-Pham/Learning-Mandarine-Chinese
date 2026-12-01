@@ -170,6 +170,17 @@ const Store = (() => {
           if (c.extra || v.extra) merged.extra = Object.assign({}, c.extra, v.extra);
           const isPlainObj = (o) => Boolean(o && typeof o === "object" && !Array.isArray(o));
           const posNum = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0) ? x : (x === true ? 1 : 0);
+          const validGoal = (x) => typeof x === "number" && Number.isFinite(x) && x >= 1;
+          const localGoalsTs = posNum(c.goalsUpdatedAt), remoteGoalsTs = posNum(v.goalsUpdatedAt);
+          const remoteGoalsWin = remoteGoalsTs >= localGoalsTs;
+          for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
+            const first = remoteGoalsWin ? v[gk] : c[gk];
+            const second = remoteGoalsWin ? c[gk] : v[gk];
+            if (validGoal(first)) merged[gk] = first;
+            else if (validGoal(second)) merged[gk] = second;
+            else delete merged[gk];
+          }
+          if (Math.max(localGoalsTs, remoteGoalsTs) > 0) merged.goalsUpdatedAt = Math.max(localGoalsTs, remoteGoalsTs);
           const mergeDoneWithTombstones = (doneA, remA, doneB, remB) => {
             const dA = isPlainObj(doneA) ? doneA : {}, rA = isPlainObj(remA) ? remA : {};
             const dB = isPlainObj(doneB) ? doneB : {}, rB = isPlainObj(remB) ? remB : {};

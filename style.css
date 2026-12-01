@@ -918,10 +918,37 @@ rt {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
+  text-decoration: none;
+  color: inherit;
+  min-width: 0;
+  transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+a.home-mission-card:hover {
+  border-color: rgba(168, 38, 31, 0.35);
+  transform: translateY(-1px);
+  box-shadow: 0 3px 10px rgba(44, 42, 41, 0.06);
+}
+a.home-mission-card:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 .home-mission-card.is-done {
   background: var(--jade-soft);
   border-color: rgba(23, 107, 75, 0.25);
+}
+a.home-mission-card.is-done:hover {
+  border-color: rgba(23, 107, 75, 0.5);
+}
+:root[data-theme="dark"] .home-mission-card.is-done {
+  background: rgba(23, 107, 75, 0.16);
+  border-color: rgba(94, 212, 168, 0.3);
+}
+:root[data-theme="dark"] a.home-mission-card:hover {
+  border-color: rgba(232, 118, 109, 0.5);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+:root[data-theme="dark"] a.home-mission-card.is-done:hover {
+  border-color: rgba(94, 212, 168, 0.55);
 }
 .home-mission-bar {
   width: 100%;
@@ -2207,6 +2234,8 @@ html.dark .sb-more .rich-ex, [data-theme="dark"] .sb-more .rich-ex { background:
 :root[data-theme="dark"] .border-border-subtle\/70,
 :root[data-theme="dark"] .border-border-subtle\/50,
 :root[data-theme="dark"] .border-outline-variant { border-color: var(--border-subtle) !important; }
+:root[data-theme="dark"] .border-secondary\/30,
+:root[data-theme="dark"] .border-secondary\/20 { border-color: rgba(74, 222, 128, 0.35) !important; }
 :root[data-theme="dark"] .group:hover .group-hover\:text-primary { color: var(--primary) !important; }
 :root[data-theme="dark"] .hover\:border-primary\/35:hover { border-color: rgba(226, 125, 120, 0.45) !important; }
 :root[data-theme="dark"] header,

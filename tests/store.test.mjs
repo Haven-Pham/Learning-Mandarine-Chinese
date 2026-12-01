@@ -293,3 +293,61 @@ test("importAll merge (completion tombstones): unmarking beats older remote done
   assert.deepEqual(settings.dictation.completed, { t1: 3500, t2: 6000, t3: 8000 });
   assert.deepEqual(settings.dictation.completedRemoved, {});
 });
+
+test("exportAll / importAll merges daily targets LWW via goalsUpdatedAt and rejects invalid remote values", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    newPerDay: 12,
+    reviewPerDay: 40,
+    grammarPerDay: 3,
+    dictPerDay: 2,
+    goalsUpdatedAt: 5000,
+  });
+  const exported = plain(await Store.exportAll());
+  assert.equal(exported.kv.settings.grammarPerDay, 3);
+  assert.equal(exported.kv.settings.dictPerDay, 2);
+
+  // Stale remote snapshot (older goalsUpdatedAt) must NOT revert newer local goals
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          newPerDay: 8,
+          reviewPerDay: 30,
+          grammarPerDay: 1,
+          dictPerDay: 1,
+          goalsUpdatedAt: 1000,
+        },
+      },
+    }),
+    "merge"
+  );
+  let synced = plain(await Store.get("kv", "settings"));
+  assert.equal(synced.newPerDay, 12);
+  assert.equal(synced.reviewPerDay, 40);
+  assert.equal(synced.grammarPerDay, 3);
+  assert.equal(synced.dictPerDay, 2);
+  assert.equal(synced.goalsUpdatedAt, 5000);
+
+  // Newer remote snapshot updates valid goals, while ignoring invalid (null/0/string) values
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          newPerDay: 15,
+          reviewPerDay: null,
+          grammarPerDay: 4,
+          dictPerDay: "bad",
+          goalsUpdatedAt: 9000,
+        },
+      },
+    }),
+    "merge"
+  );
+  synced = plain(await Store.get("kv", "settings"));
+  assert.equal(synced.newPerDay, 15);
+  assert.equal(synced.reviewPerDay, 40);
+  assert.equal(synced.grammarPerDay, 4);
+  assert.equal(synced.dictPerDay, 2);
+  assert.equal(synced.goalsUpdatedAt, 9000);
+});
