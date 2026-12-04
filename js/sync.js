@@ -196,10 +196,11 @@ const Sync = (() => {
         await Store.importAll(data, "merge");
       }
       if (!sameConnection()) return;
-      if (typeof loadProgress === "function") await loadProgress();
+      if (typeof loadProgress === "function") await loadProgress({ fromSync: true });
       if (typeof syncAllInboxNotes === "function") syncAllInboxNotes();
-      // A grade during network upload must schedule another pass.
+      // A grade during network upload must schedule another pass; clear stale debounce timer from before this pass.
       hasPendingLocalChanges = false;
+      if (debounceTimer) { clearTimeout(debounceTimer); debounceTimer = null; }
       const mergedData = await Store.exportAll();
       const storedSettings = mergedData.kv && mergedData.kv.settings;
       const memSettings = Store.publicSettings(S.settings);

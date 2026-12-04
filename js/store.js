@@ -179,14 +179,17 @@ const Store = (() => {
       merged.grammarDone = res.done;
       merged.grammarDoneRemoved = res.removed;
     }
-    if (cur.dictation || inc.dictation) {   // dictation progress: union of done sentences ("ok" wins), furthest position & LWW completed topics per lesson
+    if (cur.dictation || inc.dictation) {   // dictation progress: commutative lattice for doneMap ("ok" > "miss" > "skip"), furthest position & LWW completed topics per lesson
       const a = isPlainObj(cur.dictation) ? cur.dictation : {}, b2 = isPlainObj(inc.dictation) ? inc.dictation : {};
       const dm = {}, pos = Object.assign({}, isPlainObj(a.pos) ? a.pos : {}, isPlainObj(b2.pos) ? b2.pos : {});
+      const statusRank = (st) => (st === "ok" ? 3 : st === "miss" ? 2 : st ? 1 : 0);
       for (const id of new Set([...Object.keys(isPlainObj(a.doneMap) ? a.doneMap : {}), ...Object.keys(isPlainObj(b2.doneMap) ? b2.doneMap : {})])) {
         const x = (isPlainObj(a.doneMap) && isPlainObj(a.doneMap[id])) ? a.doneMap[id] : {};
         const y = (isPlainObj(b2.doneMap) && isPlainObj(b2.doneMap[id])) ? b2.doneMap[id] : {};
-        dm[id] = Object.assign({}, x, y);
-        for (const i of Object.keys(x)) if (x[i] === "ok") dm[id][i] = "ok";
+        dm[id] = {};
+        for (const i of new Set([...Object.keys(x), ...Object.keys(y)])) {
+          dm[id][i] = statusRank(x[i]) >= statusRank(y[i]) ? x[i] : y[i];
+        }
       }
       if (isPlainObj(a.pos)) for (const id of Object.keys(a.pos)) pos[id] = Math.max(a.pos[id] || 0, (isPlainObj(b2.pos) ? b2.pos[id] : 0) || 0);
       const nextDict = Object.assign({}, a, b2, { doneMap: dm, pos });

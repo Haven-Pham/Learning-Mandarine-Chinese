@@ -1833,7 +1833,7 @@ VIEWS["trang-chu"] = () => {
   const task4Done = grammarToday >= targetGrammar || allGrammarMastered;
   const task4Pct = task4Done ? 100 : Math.min(99, Math.floor((grammarToday / targetGrammar) * 100));
 
-  const allDictMastered = Boolean(dictTopicsNow > 0 && dictCompletedTopics >= dictTopicsNow);
+  const allDictMastered = Boolean(dictListLoaded && dictTopicsNow > 0 && dictCompletedTopics >= dictTopicsNow);
   const task5Done = dictToday >= targetDict || allDictMastered;
   const task5Pct = task5Done ? 100 : Math.min(99, Math.floor((dictToday / targetDict) * 100));
 
@@ -2550,6 +2550,10 @@ VIEWS["trang-chu"] = () => {
         }).length;
         const doneSentsNow = Object.values(dm).reduce((sum, m) => sum + (m && typeof m === "object" ? Object.keys(m).length : 0), 0);
         el.textContent = `${fmt(arr.length)} chủ đề${doneTopicsNow ? ` · xong ${fmt(doneTopicsNow)} bài` : (doneSentsNow ? ` · xong ${fmt(doneSentsNow)} câu` : "")}`;
+        if (doneTopicsNow >= arr.length && !allDictMastered && !isUserEditingForm()) {
+          const h = location.hash;
+          if (!h || h === "#" || h === "#trang-chu") VIEWS["trang-chu"]();
+        }
       }
     }).catch(() => {});
   }
@@ -8699,23 +8703,36 @@ VIEWS["chinh-ta"] = async () => {
     _lastPlayedKey: ""
   }, S.dict || {});
   if (!d.doneMap) d.doneMap = {};
-  // Saved progress (S.settings.dictation, synced with other devices): which sentences are done and where each lesson stopped.
-  if (!S.settings.dictation) S.settings.dictation = { doneMap: {}, pos: {}, completed: {} };
-  const saved = isPlainObj(S.settings.dictation) ? S.settings.dictation : (S.settings.dictation = { doneMap: {}, pos: {}, completed: {}, completedRemoved: {} });
-  if (!isPlainObj(saved.doneMap)) saved.doneMap = {};
-  if (!isPlainObj(saved.pos)) saved.pos = {};
-  if (!isPlainObj(saved.completed)) saved.completed = {};
-  if (!isPlainObj(saved.completedRemoved)) saved.completedRemoved = {};
-  if (!d._loaded) { d.doneMap = saved.doneMap; if (saved.last) d.passageId = saved.last; d._loaded = true; }
-  else if (d.doneMap !== saved.doneMap) { for (const [k, v] of Object.entries(d.doneMap)) saved.doneMap[k] = Object.assign({}, saved.doneMap[k], v); d.doneMap = saved.doneMap; }
-  const resumeIdx = (t) => {   // the saved position, or the first sentence not yet done
-    const done = saved.doneMap[t.id] || {}, n = (t.sentences || []).length;
-    if (Number.isInteger(saved.pos[t.id]) && saved.pos[t.id] >= 0 && saved.pos[t.id] < n) return saved.pos[t.id];
+  // Live accessors (never cache stale S.settings.dictation / topicDone refs across async syncs!)
+  const getDictSaved = () => {
+    if (!isPlainObj(S.settings)) S.settings = {};
+    if (!isPlainObj(S.settings.dictation)) S.settings.dictation = { doneMap: {}, pos: {}, completed: {}, completedRemoved: {} };
+    const s = S.settings.dictation;
+    if (!isPlainObj(s.doneMap)) s.doneMap = {};
+    if (!isPlainObj(s.pos)) s.pos = {};
+    if (!isPlainObj(s.completed)) s.completed = {};
+    if (!isPlainObj(s.completedRemoved)) s.completedRemoved = {};
+    d.doneMap = s.doneMap;
+    return s;
+  };
+  const getTopicDone = (topicId) => {
+    const dm = getDictSaved().doneMap;
+    if (!isPlainObj(dm[topicId])) dm[topicId] = {};
+    return dm[topicId];
+  };
+  const initSaved = getDictSaved();
+  if (!d._loaded) { if (initSaved.last) d.passageId = initSaved.last; d._loaded = true; }
+  const resumeIdx = (t) => {   // the saved position, or start from 0 when reviewing a finished lesson
+    const s = getDictSaved();
+    const done = s.doneMap[t.id] || {}, n = (t.sentences || []).length;
+    if (s.completed[t.id] && (!Number.isInteger(s.pos[t.id]) || s.pos[t.id] >= n - 1)) return 0;
+    if (Number.isInteger(s.pos[t.id]) && s.pos[t.id] >= 0 && s.pos[t.id] < n) return s.pos[t.id];
     for (let i = 0; i < n; i++) if (!done[i]) return i;
     return 0;
   };
   const saveDict = () => {
-    saved.last = d.passageId; saved.pos[d.passageId] = d.sentenceIdx;
+    const s = getDictSaved();
+    s.last = d.passageId; s.pos[d.passageId] = d.sentenceIdx;
     saveSettings().catch(() => {});
     if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
   };
@@ -8742,7 +8759,7 @@ VIEWS["chinh-ta"] = async () => {
     d._resumed = true;
   }
   const inLesson = Boolean(matchedTopic);
-  if (!inLesson) d._lastPlayedKey = "";
+  if (!inLesson) { d._lastPlayedKey = ""; d._resumed = false; }
 
   const topicBandOf = (t) => {
     const b = String(t.band || "");
@@ -8763,22 +8780,21 @@ VIEWS["chinh-ta"] = async () => {
   d.curTopic = curTopic;
   const curBandKey = topicBandOf(curTopic);
   const curMeta = BAND_META[curBandKey] || BAND_META.B1;
-  if (!d.doneMap[curTopic.id]) d.doneMap[curTopic.id] = {};
-  const topicDone = d.doneMap[curTopic.id];
-  const topicOkCount = () => Object.values(topicDone).filter((v) => v === "ok").length;
-  const topicTotalCount = () => Object.keys(topicDone).length;
+  const topicDone = getTopicDone(curTopic.id);
+  const topicOkCount = () => Object.values(getTopicDone(curTopic.id)).filter((v) => v === "ok").length;
+  const topicTotalCount = () => Object.keys(getTopicDone(curTopic.id)).length;
 
   if (d.sentenceIdx >= curTopic.sentences.length) d.sentenceIdx = 0;
   const curSent = curTopic.sentences[d.sentenceIdx] || { zh: "", py: "", vn: "", speaker: "" };
   d.cur = curSent;
 
   const topicOkCountFor = (t) => {
-    const m = d.doneMap[t.id] || {};
+    const m = getDictSaved().doneMap[t.id] || {};
     return Object.values(m).filter((v) => v === "ok").length;
   };
   const isTopicCompleted = (t) => {
     const tot = (t.sentences && t.sentences.length) || 0;
-    return Boolean(saved.completed[t.id]) || (tot > 0 && topicOkCountFor(t) >= tot);
+    return Boolean(getDictSaved().completed[t.id]) || (tot > 0 && topicOkCountFor(t) >= tot);
   };
 
   // Overall progress across all topics
@@ -8788,14 +8804,14 @@ VIEWS["chinh-ta"] = async () => {
   const completedTopicsCount = allTopics.filter((t) => isTopicCompleted(t)).length;
   const completedTopicsPct = allTopics.length ? Math.round((completedTopicsCount / allTopics.length) * 100) : 0;
   const validDictIds = new Set(allTopics.map((t) => t.id));
-  const dictTodayNow = countCompletedToday(saved.completed, Date.now(), validDictIds);
+  const dictTodayNow = countCompletedToday(getDictSaved().completed, Date.now(), validDictIds);
   const dictTargetNow = dailyDictTarget();
   const dictTodayDone = dictTodayNow >= dictTargetNow;
   const scopedDictTopics = allTopics.filter((t) => (d.bandFilter === "all" || topicBandOf(t) === d.bandFilter) && (d.topicCategory === "all" || (t.category || "dialogue") === d.topicCategory));
   const scopedCompletedCount = scopedDictTopics.filter((t) => isTopicCompleted(t)).length;
   const curTopicCompleted = isTopicCompleted(curTopic);
   const curTopicAllOk = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
-  const curTopicDoneDate = formatShortDate(saved.completed[curTopic.id]);
+  const curTopicDoneDate = formatShortDate(getDictSaved().completed[curTopic.id]);
   const curTopicIdx = allTopics.findIndex((t) => t.id === curTopic.id);
   const nextUnfinishedTopic = allTopics
     .slice(curTopicIdx + 1)
@@ -8901,7 +8917,8 @@ VIEWS["chinh-ta"] = async () => {
             const okN = topicOkCountFor(top);
             const totN = (top.sentences && top.sentences.length) || 0;
             const isComplete = isTopicCompleted(top);
-            const doneDate = saved.completed[top.id] ? formatShortDate(saved.completed[top.id]) : "";
+            const compTs = getDictSaved().completed[top.id];
+            const doneDate = compTs ? formatShortDate(compTs) : "";
             const pct = isComplete ? 100 : (totN ? Math.round((okN / totN) * 100) : 0);
             return `
               <button type="button" class="dicta-topic-card ${grp.tier}${active ? " is-active" : ""}${isComplete ? " is-completed" : ""}" data-select-topic="${esc(top.id)}">
@@ -9339,15 +9356,18 @@ VIEWS["chinh-ta"] = async () => {
   });
 
   const markTopicCompleted = (topicId) => {
-    saved.completed[topicId] = Math.max(Date.now(), (Number(saved.completedRemoved[topicId]) || 0) + 1);
-    delete saved.completedRemoved[topicId];
+    const s = getDictSaved();
+    s.completed[topicId] = Math.max(Date.now(), (Number(s.completedRemoved[topicId]) || 0) + 1);
+    delete s.completedRemoved[topicId];
   };
   const unmarkTopicCompleted = (topicId) => {
-    saved.completedRemoved[topicId] = Math.max(Date.now(), (Number(saved.completed[topicId]) || 0) + 1);
-    delete saved.completed[topicId];
+    const s = getDictSaved();
+    s.completedRemoved[topicId] = Math.max(Date.now(), (Number(s.completed[topicId]) || 0) + 1);
+    delete s.completed[topicId];
   };
 
   const syncDictCompletionUI = () => {
+    const s = getDictSaved();
     const doneNow = isTopicCompleted(curTopic);
     const allOkNow = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
     const btnDone = $("#btn-toggle-dict-complete");
@@ -9361,7 +9381,7 @@ VIEWS["chinh-ta"] = async () => {
       if (iconEl) iconEl.textContent = doneNow ? "check_circle" : "task_alt";
       const lblEl = $("#btn-toggle-dict-complete-label");
       if (lblEl) {
-        const doneDate = formatShortDate(saved.completed[curTopic.id]);
+        const doneDate = formatShortDate(s.completed[curTopic.id]);
         lblEl.textContent = doneNow
           ? (allOkNow ? `Đã hoàn thành (${curTopic.sentences.length}/${curTopic.sentences.length} câu)` : `Đã hoàn thành${doneDate ? " · " + doneDate : ""}`)
           : "Đánh dấu hoàn thành bài";
@@ -9379,7 +9399,7 @@ VIEWS["chinh-ta"] = async () => {
     }
     const todayPill = $("#dictTodayGoalPill");
     if (todayPill) {
-      const todayCnt = countCompletedToday(saved.completed, Date.now(), validDictIds);
+      const todayCnt = countCompletedToday(s.completed, Date.now(), validDictIds);
       const tgt = dailyDictTarget();
       const todayOk = todayCnt >= tgt;
       todayPill.className = `home-band-status-pill border font-code ${todayOk ? "bg-jade-subtle text-secondary border-secondary/20" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
@@ -9392,17 +9412,22 @@ VIEWS["chinh-ta"] = async () => {
   const btnToggleDictComplete = $("#btn-toggle-dict-complete");
   if (btnToggleDictComplete) {
     btnToggleDictComplete.onclick = () => {
+      const s = getDictSaved();
       const allOkNow = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
       if (allOkNow) {
-        if (!saved.completed[curTopic.id]) {
+        const prevTs = Number(s.completed[curTopic.id]);
+        if (!prevTs || dayKey(prevTs) !== dayKey(Date.now())) {
           markTopicCompleted(curTopic.id);
           saveDict();
+          syncDictCompletionUI();
+          showToast(`✓ Đã ghi nhận hoàn thành bài "${curTopic.title}" cho hôm nay!`);
+        } else {
+          syncDictCompletionUI();
+          showToast(`Bạn đã hoàn thành toàn bộ ${curTopic.sentences.length}/${curTopic.sentences.length} câu của bài này hôm nay!`);
         }
-        syncDictCompletionUI();
-        showToast(`Bạn đã chép đúng toàn bộ ${curTopic.sentences.length}/${curTopic.sentences.length} câu của bài này!`);
         return;
       }
-      if (saved.completed[curTopic.id]) {
+      if (s.completed[curTopic.id]) {
         unmarkTopicCompleted(curTopic.id);
         saveDict();
         syncDictCompletionUI();
@@ -9423,7 +9448,7 @@ VIEWS["chinh-ta"] = async () => {
       saveDict();
       VIEWS["chinh-ta"]();
     } else {
-      const prevTs = Number(saved.completed[curTopic.id]);
+      const prevTs = Number(getDictSaved().completed[curTopic.id]);
       if (!prevTs || dayKey(prevTs) !== dayKey(Date.now())) markTopicCompleted(curTopic.id);
       saveDict();
       syncDictCompletionUI();
@@ -9482,7 +9507,7 @@ VIEWS["chinh-ta"] = async () => {
 
     const curCell = document.querySelector(`#dictSidebarGrid [data-grid-idx="${d.sentenceIdx}"]`);
     if (curCell) {
-      const st = topicDone[d.sentenceIdx];
+      const st = getTopicDone(curTopic.id)[d.sentenceIdx];
       if (st === "ok") {
         curCell.textContent = "✓";
         curCell.title = `Câu ${d.sentenceIdx + 1} · Đã đúng`;
@@ -9511,15 +9536,24 @@ VIEWS["chinh-ta"] = async () => {
     const isSimplifiedMatch = !isRevealOnly && !isExact && cleanTyped.length > 0 && tradTyped === cleanTarget;
 
     d.checked = true;
+    const liveTopicDone = getTopicDone(curTopic.id);
+    const wasPracticed = Boolean(liveTopicDone[d.sentenceIdx]);
     if (isExact) {
-      topicDone[d.sentenceIdx] = "ok";
-    } else if (!topicDone[d.sentenceIdx]) {
-      topicDone[d.sentenceIdx] = isRevealOnly ? "skip" : "miss";
+      liveTopicDone[d.sentenceIdx] = "ok";
+    } else if (!liveTopicDone[d.sentenceIdx]) {
+      liveTopicDone[d.sentenceIdx] = isRevealOnly ? "skip" : "miss";
     }
     let justCompletedTopic = false;
-    if (isExact && curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length) {
-      const prevTs = Number(saved.completed[curTopic.id]);
-      if (!prevTs || dayKey(prevTs) !== dayKey(Date.now())) {
+    // Auto-complete lesson once every sentence has been practiced (first finish, respecting explicit unmark), or on last sentence when re-practicing a prior day's lesson
+    if (curTopic.sentences.length > 0) {
+      const sNow = getDictSaved();
+      const prevTs = Number(sNow.completed[curTopic.id]);
+      const wasExplicitlyUnmarked = Boolean(sNow.completedRemoved[curTopic.id]);
+      const isFirstFinish = !prevTs && topicTotalCount() >= curTopic.sentences.length && (
+        !wasExplicitlyUnmarked || !wasPracticed || topicOkCount() >= curTopic.sentences.length || d.sentenceIdx >= curTopic.sentences.length - 1
+      );
+      const isRepracticeFinish = Boolean(prevTs) && dayKey(prevTs) !== dayKey(Date.now()) && d.sentenceIdx >= curTopic.sentences.length - 1;
+      if (isFirstFinish || isRepracticeFinish) {
         markTopicCompleted(curTopic.id);
         justCompletedTopic = true;
       }
@@ -9528,7 +9562,7 @@ VIEWS["chinh-ta"] = async () => {
     syncDictCompletionUI();
     saveDict();
     if (justCompletedTopic) {
-      showToast(`Chúc mừng! Bạn đã hoàn thành toàn bộ bài "${curTopic.title}"!`);
+      showToast(`Chúc mừng! Bạn đã hoàn thành bài "${curTopic.title}" (${topicOkCount()}/${curTopic.sentences.length} câu đúng)!`);
     }
 
     const feedbackPanel = $("#feedback-panel");
@@ -12112,44 +12146,69 @@ VIEWS["cai-dat"] = () => {
 };
 
 async function saveSettings() {
+  S._settingsWriteSeq = (S._settingsWriteSeq || 0) + 1;
   const snapshot = JSON.parse(JSON.stringify(S.settings || {}));
-  await Store.update("kv", "settings", (cur) => {
-    if (!cur || typeof cur !== "object") return snapshot;
-    const out = Object.assign({}, snapshot);
-    // Preserve strictly newer goals saved concurrently by background sync before a non-goal write.
-    const curTs = Number(cur.goalsUpdatedAt) || 0;
-    const nextTs = Number(out.goalsUpdatedAt) || 0;
-    if (curTs > nextTs) {
-      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
-        if (typeof cur[gk] === "number" && Number.isFinite(cur[gk]) && cur[gk] >= 1) out[gk] = cur[gk];
+  const run = async () => {
+    await Store.update("kv", "settings", (cur) => {
+      if (!cur || typeof cur !== "object") return snapshot;
+      const out = Object.assign({}, snapshot);
+      // Merge CRDT/LWW sub-fields (daily goals, grammarDone, dictation) against concurrent sync writes
+      // while keeping local explicit changes to bands/decks/extra/ruby/secrets and active dictation sentence pos intact.
+      if (typeof Store.mergeSettings === "function") {
+        const mergedCrdt = Store.mergeSettings(cur, snapshot);
+        for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "goalsUpdatedAt"]) {
+          if (mergedCrdt[gk] !== undefined) out[gk] = mergedCrdt[gk];
+          else delete out[gk];
+        }
+        if (mergedCrdt.grammarDone !== undefined) out.grammarDone = mergedCrdt.grammarDone;
+        if (mergedCrdt.grammarDoneRemoved !== undefined) out.grammarDoneRemoved = mergedCrdt.grammarDoneRemoved;
+        if (mergedCrdt.dictation !== undefined) {
+          out.dictation = mergedCrdt.dictation;
+          // Preserve explicit local backward/forward navigation pos for the active dictation topic
+          if (snapshot.dictation && snapshot.dictation.last && isPlainObj(snapshot.dictation.pos) && Number.isInteger(snapshot.dictation.pos[snapshot.dictation.last])) {
+            if (!isPlainObj(out.dictation.pos)) out.dictation.pos = {};
+            out.dictation.pos[snapshot.dictation.last] = snapshot.dictation.pos[snapshot.dictation.last];
+            out.dictation.last = snapshot.dictation.last;
+          }
+        }
       }
-      out.goalsUpdatedAt = curTs;
-    }
-    if (cur.lastSyncTime && (!out.lastSyncTime || String(cur.lastSyncTime) > String(out.lastSyncTime))) {
-      out.lastSyncTime = cur.lastSyncTime;
-    }
-    return out;
-  });
-  updateBadge();
+      if (cur.lastSyncTime && (!out.lastSyncTime || String(cur.lastSyncTime) > String(out.lastSyncTime))) {
+        out.lastSyncTime = cur.lastSyncTime;
+      }
+      return out;
+    });
+    updateBadge();
+  };
+  const p = (window._settingsSaveChain || Promise.resolve()).then(run, run);
+  window._settingsSaveChain = p.catch(() => {});
+  return p;
 }
-async function loadProgress() {
-  const prevSettings = S.settings ? JSON.parse(JSON.stringify(S.settings)) : null;
+async function loadProgress(opts = {}) {
+  // Drain any in-flight local saveSettings() before reading from storage so disk reflects committed local writes.
+  if (window._settingsSaveChain) {
+    try { await window._settingsSaveChain; } catch (e) {}
+  }
+  const seqBefore = S._settingsWriteSeq || 0;
   S.srs = await Store.all("srs"); S.stats = await Store.all("stats"); S.inbox = await Store.all("inbox");
   if (S.notes && S.notes.length) { try { await reconcileWordProgress(); } catch (e) { console.warn(e); } }
   const kv = await Store.all("kv"); S.packs = kv.get("packs") || [];
   if (kv.get("settings")) {
     const loaded = Object.assign({ newPerDay: 8, reviewPerDay: 30, decks: {}, bands: {}, extra: {}, ruby: true, syncToken: "", syncGistId: "", autoSync: true, lastSyncTime: "" }, kv.get("settings"));
-    // If an in-memory goal edit happened while loadProgress() was awaiting storage, preserve the newer goals.
-    const memTs = Number(prevSettings && prevSettings.goalsUpdatedAt) || 0;
-    const diskTs = Number(loaded.goalsUpdatedAt) || 0;
-    if (memTs > diskTs) {
-      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
-        if (typeof prevSettings[gk] === "number" && Number.isFinite(prevSettings[gk]) && prevSettings[gk] >= 1) loaded[gk] = prevSettings[gk];
+    // Only merge liveMem if a brand-new local write occurred WHILE loadProgress() was awaiting storage!
+    // Never re-merge pre-sync in-memory settings (avoids overwriting remote dictation.last or looping auto-sync).
+    const localWroteDuringLoad = S.ready && (S._settingsWriteSeq || 0) > seqBefore;
+    if (localWroteDuringLoad && S.settings && typeof Store.mergeSettings === "function") {
+      const liveMem = JSON.parse(JSON.stringify(S.settings));
+      const merged = Store.mergeSettings(loaded, liveMem);
+      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "goalsUpdatedAt"]) {
+        if (merged[gk] !== undefined) loaded[gk] = merged[gk];
       }
-      loaded.goalsUpdatedAt = memTs;
+      if (merged.grammarDone !== undefined) loaded.grammarDone = merged.grammarDone;
+      if (merged.grammarDoneRemoved !== undefined) loaded.grammarDoneRemoved = merged.grammarDoneRemoved;
+      if (merged.dictation !== undefined) loaded.dictation = merged.dictation;
       S.settings = loaded;
-      saveSettings().catch(() => {});
-      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+      await saveSettings().catch(() => {});
+      if (!opts.fromSync && window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
     } else {
       S.settings = loaded;
     }

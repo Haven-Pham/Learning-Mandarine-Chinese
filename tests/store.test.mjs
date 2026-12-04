@@ -418,3 +418,15 @@ test("importAll merge on brand-new store sanitizes invalid goals and malformed t
   assert.deepEqual(s.grammarDone, { ba: 1234567890 });
   assert.deepEqual(s.grammarDoneRemoved, {});
 });
+
+test("mergeSettings dictation doneMap is a commutative lattice (ok > miss > skip)", async () => {
+  const Store = createStore();
+  const a = { dictation: { doneMap: { t1: { "0": "miss", "1": "skip", "2": "ok" } }, pos: { t1: 2 } } };
+  const b = { dictation: { doneMap: { t1: { "0": "skip", "1": "miss", "2": "miss", "3": "skip" } }, pos: { t1: 3 } } };
+  const ab = plain(Store.mergeSettings(a, b));
+  const ba = plain(Store.mergeSettings(b, a));
+  assert.deepEqual(ab.dictation.doneMap, { t1: { "0": "miss", "1": "miss", "2": "ok", "3": "skip" } });
+  assert.deepEqual(ba.dictation.doneMap, ab.dictation.doneMap);
+  assert.equal(ab.dictation.pos.t1, 3);
+  assert.equal(ba.dictation.pos.t1, 3);
+});
