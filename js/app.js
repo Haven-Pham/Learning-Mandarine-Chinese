@@ -1101,6 +1101,8 @@ function route(opts) {
   if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
   if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
   window._matchSeq = (window._matchSeq || 0) + 1;
+  window._shadowSyncUI = null;
+  if (typeof window.stopShadowingSession === "function") window.stopShadowingSession({ keepBlob: false, silentSync: true });
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -3097,6 +3099,8 @@ function prepareStudySession(mode, totalCount) {
   if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
   if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
   window._matchSeq = (window._matchSeq || 0) + 1;
+  window._shadowSyncUI = null;
+  if (typeof window.stopShadowingSession === "function") window.stopShadowingSession({ keepBlob: false, silentSync: true });
   S.session = { answered: 0, shown: false, start: totalCount, lastNote: null, mode, newKeys: new Set(), queue: [] };
   S.session.current = nextCard(Date.now());
 }
@@ -7254,7 +7258,7 @@ window.selectGrammarSpotlight = function(id) {
   if (el) {
     const item = GRAMMAR_MASTER_LIST.find(g => g.id === id) || GRAMMAR_MASTER_LIST[0];
     el.innerHTML = renderSpotlightContent(item);
-    bindSpotlightEvents(el);
+    bindSpotlightEvents(el, item);
     el.scrollIntoView({ behavior: "smooth", block: "start" });
   }
   updateGrammarGrid();
@@ -7473,7 +7477,56 @@ window.promptAddGrammarNote = function() {
   }
 };
 
-function bindSpotlightEvents(root) {
+function getGrammarSentencesMap() {
+  if (!isPlainObj(S.settings)) S.settings = {};
+  if (!isPlainObj(S.settings.grammarSentences)) S.settings.grammarSentences = {};
+  return S.settings.grammarSentences;
+}
+function getGrammarSentencesRemovedMap() {
+  if (!isPlainObj(S.settings)) S.settings = {};
+  if (!isPlainObj(S.settings.grammarSentencesRemoved)) S.settings.grammarSentencesRemoved = {};
+  return S.settings.grammarSentencesRemoved;
+}
+function getGrammarSentencesFor(gramId) {
+  const m = getGrammarSentencesMap();
+  const list = m[gramId];
+  return Array.isArray(list) ? list : [];
+}
+function renderGrammarSentencesListHTML(item) {
+  const list = getGrammarSentencesFor(item.id);
+  if (!list.length) {
+    return `<div class="p-3 rounded-xl bg-paper-base border border-dashed border-border-subtle text-xs text-on-surface-variant">Chưa có câu tự đặt nào cho mẫu này. Hãy viết thử 1 câu ngắn áp dụng công thức ở trên, nghe lại giọng Đài Loan rồi lưu vào sổ!</div>`;
+  }
+  return list.map((s) => {
+    const inBox = Boolean(S.noteByWord && S.noteByWord.has(s.zh) && S.settings && S.settings.extra && S.settings.extra[s.zh]);
+    return `
+    <div class="p-3 rounded-xl bg-paper-card border border-border-subtle flex flex-col sm:flex-row sm:items-start justify-between gap-2.5 min-w-0" data-gram-sent-row="${esc(s.id)}">
+      <div class="min-w-0 flex-1">
+        <div class="font-serif text-base font-semibold text-on-surface break-words" lang="zh-Hant">${esc(s.zh)}</div>
+        ${s.py ? `<div class="font-code text-xs text-primary mt-0.5 break-words">${esc(s.py)}</div>` : ""}
+        ${s.vn ? `<div class="text-xs text-on-surface-variant mt-1 break-words">${esc(s.vn)}</div>` : ""}
+        ${s.at ? `<div class="text-[11px] text-outline mt-1">${esc(formatShortDate(s.at))}</div>` : ""}
+      </div>
+      <div class="flex items-center gap-1 shrink-0 self-end sm:self-start">
+        <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(s.zh)}" data-rate="0.95" title="Nghe giọng chuẩn Đài Loan" aria-label="Nghe câu ${esc(s.zh)}">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+        </button>
+        <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-amber-subtle text-tertiary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(s.zh)}" data-rate="0.72" title="Nghe chậm 0.72x để đọc nhại Shadowing" aria-label="Nghe chậm câu ${esc(s.zh)}">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">record_voice_over</span>
+        </button>
+        <button type="button" class="w-10 h-10 rounded-full ${inBox ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base hover:bg-cinnabar-subtle text-on-surface-variant hover:text-primary border-border-subtle"} border flex items-center justify-center transition-colors" data-gram-sent-inbox="${esc(s.id)}" title="${inBox ? "Đã có trong Sổ từ Flashcard" : "Lưu câu này vào Sổ từ Flashcard"}" aria-label="${inBox ? "Đã có trong sổ từ" : "Lưu vào sổ từ"}">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${inBox ? "bookmark_added" : "bookmark_add"}</span>
+        </button>
+        <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-cinnabar-subtle text-on-surface-variant hover:text-primary border border-border-subtle flex items-center justify-center transition-colors" data-gram-sent-del="${esc(s.id)}" title="Xóa câu này" aria-label="Xóa câu tự đặt">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+        </button>
+      </div>
+    </div>
+  `;
+  }).join("");
+}
+
+function bindSpotlightEvents(root, item) {
   if (!root) return;
   root.querySelectorAll("[data-gram-done]").forEach((btn) => {
     btn.onclick = () => toggleGrammarDone(btn.dataset.gramDone);
@@ -7487,6 +7540,118 @@ function bindSpotlightEvents(root) {
   root.querySelectorAll("[data-quiz-opt]").forEach((btn) => {
     btn.onclick = () => checkPractice(btn.dataset.quizOpt, btn);
   });
+
+  if (!item) return;
+  const zhInput = root.querySelector("#gramSentZh");
+  const vnInput = root.querySelector("#gramSentVn");
+  const pyPreview = root.querySelector("#gramSentPyPreview");
+  const btnSpeak = root.querySelector("#btnGramSentSpeak");
+  const btnSlow = root.querySelector("#btnGramSentSlow");
+  const form = root.querySelector("#gramSentForm");
+  const listHost = root.querySelector("#gramSavedSentencesList");
+  const countBadge = root.querySelector("#gramSentCountBadge");
+
+  const updatePyPreview = () => {
+    if (!zhInput || !pyPreview) return;
+    const raw = (zhInput.value || "").trim();
+    if (!raw) {
+      pyPreview.textContent = "";
+      pyPreview.classList.add("hidden");
+      return;
+    }
+    const trad = typeof toTraditionalTw === "function" ? toTraditionalTw(raw) : raw;
+    const py = typeof pinyinProOf === "function" ? pinyinProOf(trad) : "";
+    const convertedHint = trad !== raw ? `Phồn thể: ${trad}` : "";
+    const parts = [convertedHint, py ? `Pinyin: ${py}` : ""].filter(Boolean);
+    pyPreview.textContent = parts.join(" · ");
+    pyPreview.classList.toggle("hidden", !parts.length);
+  };
+
+  if (zhInput) zhInput.oninput = updatePyPreview;
+  const speakDraft = (rate) => {
+    const raw = (zhInput?.value || "").trim();
+    if (!raw) { showToast("Hãy gõ câu tiếng Trung trước khi nghe thử nhé!"); zhInput?.focus(); return; }
+    const trad = typeof toTraditionalTw === "function" ? toTraditionalTw(raw) : raw;
+    say(trad, rate);
+  };
+  if (btnSpeak) btnSpeak.onclick = () => speakDraft(0.95);
+  if (btnSlow) btnSlow.onclick = () => speakDraft(0.72);
+
+  const bindSavedRows = () => {
+    if (!listHost) return;
+    listHost.querySelectorAll("[data-gram-sent-del]").forEach((btn) => {
+      btn.onclick = () => {
+        const sid = btn.dataset.gramSentDel;
+        const m = getGrammarSentencesMap();
+        const cur = Array.isArray(m[item.id]) ? m[item.id] : [];
+        const target = cur.find((x) => x.id === sid);
+        const next = cur.filter((x) => x.id !== sid);
+        if (next.length) m[item.id] = next;
+        else delete m[item.id];
+        getGrammarSentencesRemovedMap()[sid] = Math.max(Date.now(), (Number(target && target.at) || 0) + 1);
+        saveSettings().catch((err) => console.error("Failed to delete grammar sentence:", err));
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+        listHost.innerHTML = renderGrammarSentencesListHTML(item);
+        if (countBadge) countBadge.textContent = `${next.length} câu`;
+        bindSavedRows();
+        showToast("Đã xóa câu tự đặt.");
+      };
+    });
+    listHost.querySelectorAll("[data-gram-sent-inbox]").forEach((btn) => {
+      btn.onclick = async () => {
+        const sid = btn.dataset.gramSentInbox;
+        const found = getGrammarSentencesFor(item.id).find((x) => x.id === sid);
+        if (!found) return;
+        const alreadyIn = Boolean(S.noteByWord && S.noteByWord.has(found.zh) && S.settings && S.settings.extra && S.settings.extra[found.zh]);
+        if (alreadyIn) {
+          showToast("Câu này đã có trong Sổ từ Flashcard của bạn!");
+          return;
+        }
+        await saveWordToNotebook(found.zh, found.py, found.vn || `Mẫu ngữ pháp: ${item.name}`, item.band || "Ngữ pháp", { where: "Ngữ pháp" });
+        listHost.innerHTML = renderGrammarSentencesListHTML(item);
+        bindSavedRows();
+      };
+    });
+  };
+  bindSavedRows();
+
+  if (form) {
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      const raw = (zhInput?.value || "").trim().slice(0, 240);
+      if (!raw) { showToast("Hãy nhập câu tiếng Trung bạn tự đặt nhé!"); zhInput?.focus(); return; }
+      const trad = (typeof toTraditionalTw === "function" ? toTraditionalTw(raw) : raw).slice(0, 240);
+      const py = (typeof pinyinProOf === "function" ? pinyinProOf(trad) : "").slice(0, 500);
+      const vn = (vnInput?.value || "").trim().slice(0, 240);
+      const m = getGrammarSentencesMap();
+      const cur = Array.isArray(m[item.id]) ? m[item.id] : [];
+      const existing = cur.find((x) => x.zh === trad);
+      let next;
+      if (existing) {
+        const updated = Object.assign({}, existing, { py: py || existing.py, vn: vn || existing.vn, at: Math.max(Date.now(), (Number(existing.at) || 0) + 1) });
+        next = [updated, ...cur.filter((x) => x.id !== existing.id)].slice(0, 20);
+      } else {
+        const entry = {
+          id: `gs_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          zh: trad,
+          py,
+          vn,
+          at: Date.now()
+        };
+        next = [entry, ...cur].slice(0, 20);
+      }
+      m[item.id] = next;
+      saveSettings().catch((err) => console.error("Failed to save grammar sentence:", err));
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+      if (zhInput) zhInput.value = "";
+      if (vnInput) vnInput.value = "";
+      updatePyPreview();
+      if (listHost) listHost.innerHTML = renderGrammarSentencesListHTML(item);
+      if (countBadge) countBadge.textContent = `${next.length} câu`;
+      bindSavedRows();
+      showToast(existing ? "Đã cập nhật câu tự đặt này trong sổ!" : "Đã lưu câu tự đặt của bạn vào sổ!");
+    };
+  }
 }
 
 function renderSpotlightContent(item) {
@@ -7504,9 +7669,14 @@ function renderSpotlightContent(item) {
         <div class="font-code text-xs text-on-surface-variant mt-0.5">${esc(ex.py)}</div>
         <div class="font-body-md text-sm text-on-surface mt-1">${esc(ex.vn)}</div>
       </div>
-      <button type="button" class="w-10 h-10 rounded-full bg-paper-card text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle shadow-sm flex items-center justify-center transition-colors shrink-0 border border-border-subtle" data-say="${esc(ex.zh)}" title="Nghe phát âm chuẩn Đài Loan" aria-label="Nghe ví dụ">
-        <span class="material-symbols-outlined text-[19px]" aria-hidden="true">volume_up</span>
-      </button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" class="w-10 h-10 rounded-full bg-paper-card text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle shadow-sm flex items-center justify-center transition-colors border border-border-subtle" data-say="${esc(ex.zh)}" data-rate="0.95" title="Nghe phát âm chuẩn Đài Loan" aria-label="Nghe ví dụ">
+          <span class="material-symbols-outlined text-[19px]" aria-hidden="true">volume_up</span>
+        </button>
+        <button type="button" class="w-10 h-10 rounded-full bg-paper-card text-tertiary hover:bg-amber-subtle shadow-sm flex items-center justify-center transition-colors border border-border-subtle" data-say="${esc(ex.zh)}" data-rate="0.72" title="Nghe chậm 0.72x để đọc nhại theo (Shadowing)" aria-label="Nghe chậm ví dụ để đọc nhại">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">record_voice_over</span>
+        </button>
+      </div>
     </div>
   `).join("");
 
@@ -7620,6 +7790,45 @@ function renderSpotlightContent(item) {
       </div>
       <div class="hidden mt-3 p-3 rounded-xl font-body-sm text-sm" id="practice-result" role="status"></div>
     </div>` : ''}
+
+    <!-- B3: Tự đặt câu nhanh + Nghe thử + Lưu vào sổ (đồng bộ đa thiết bị) -->
+    <section class="mt-5 p-4 rounded-xl bg-surface-container-low border border-border-subtle flex flex-col gap-3" id="gramSentenceStudio">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 class="font-label-md text-xs text-secondary font-bold flex items-center gap-1.5 m-0">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
+          <span>Tự đặt câu nhanh với mẫu này</span>
+        </h2>
+        <span id="gramSentCountBadge" class="px-2 py-0.5 rounded-full bg-paper-card border border-border-subtle font-code text-[11px] font-semibold text-on-surface-variant">${getGrammarSentencesFor(item.id).length} câu</span>
+      </div>
+      <form id="gramSentForm" class="flex flex-col gap-2.5">
+        <div class="flex flex-col gap-1.5">
+          <label for="gramSentZh" class="sr-only">Câu tiếng Trung tự đặt</label>
+          <textarea id="gramSentZh" rows="2" maxlength="240" lang="zh-Hant" placeholder="Thử đặt 1 câu áp dụng: ${esc(item.formula || item.name)} (hỗ trợ Giản thể → tự đổi Phồn thể)..." class="w-full p-3 rounded-xl bg-paper-card border border-border-subtle text-base font-serif text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none leading-relaxed"></textarea>
+          <div id="gramSentPyPreview" class="hidden text-xs font-code text-primary px-1 break-words"></div>
+        </div>
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+          <label for="gramSentVn" class="sr-only">Nghĩa tiếng Việt (không bắt buộc)</label>
+          <input id="gramSentVn" type="text" maxlength="240" placeholder="Nghĩa tiếng Việt / ghi chú (không bắt buộc)..." class="flex-1 min-w-0 min-h-[40px] px-3 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs sm:text-sm text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20">
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+            <button type="button" id="btnGramSentSpeak" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap" title="Nghe thử câu vừa gõ bằng giọng Đài Loan">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">volume_up</span>
+              <span>Nghe thử</span>
+            </button>
+            <button type="button" id="btnGramSentSlow" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-amber-subtle hover:bg-tertiary text-tertiary hover:text-white border border-tertiary/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors whitespace-nowrap" title="Nghe chậm 0.72x để đọc nhại theo">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">record_voice_over</span>
+              <span>0.72x</span>
+            </button>
+            <button type="submit" id="btnGramSentSave" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1 transition-colors whitespace-nowrap">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">check</span>
+              <span>Lưu câu</span>
+            </button>
+          </div>
+        </div>
+      </form>
+      <div id="gramSavedSentencesList" class="flex flex-col gap-2">
+        ${renderGrammarSentencesListHTML(item)}
+      </div>
+    </section>
   `;
 }
 
@@ -7965,6 +8174,11 @@ VIEWS["ngu-phap"] = (arg) => {
           try { curArg = decodeURIComponent(location.hash.slice("#ngu-phap/".length)); }
           catch (e) { curArg = location.hash.slice("#ngu-phap/".length); }
         }
+        // Preserve in-progress grammar sentence draft if user is already viewing and typing on this detail card
+        const draftZh = document.getElementById("gramSentZh")?.value || "";
+        const draftVn = document.getElementById("gramSentVn")?.value || "";
+        const onRenderedDetail = Boolean(curArg && !curArg.startsWith("nhom/") && document.getElementById("grammar-spotlight-container") && window.ACTIVE_GRAMMAR_ID === curArg);
+        if (onRenderedDetail && (draftZh || draftVn || isUserEditingForm())) return;
         VIEWS["ngu-phap"](curArg);
       }
     });
@@ -8020,7 +8234,7 @@ VIEWS["ngu-phap"] = (arg) => {
           </article>
         </div>
       `);
-      bindSpotlightEvents(document.getElementById("grammar-spotlight-container"));
+      bindSpotlightEvents(document.getElementById("grammar-spotlight-container"), item);
       document.querySelectorAll("[data-gram-reset-root]").forEach((el) => {
         el.onclick = () => {
           window.GRAMMAR_STATUS_FILTER = "all";
@@ -9955,7 +10169,7 @@ window.saveWordToNotebook = async function saveWordToNotebook(word, py, vn, band
     }
     if (!S.inbox) S.inbox = new Map();
     const key = findOrCreateInboxKey(word);
-    const entry = { id: key, w: word, py: py || "", note: vn || "", hv: "", pos: "Từ vựng", where: "Chép chính tả", at: Date.now() };
+    const entry = { id: key, w: word, py: py || "", note: vn || "", hv: "", pos: "Từ vựng", where: (opts && opts.where) || "Chép chính tả", at: Date.now() };
     S.inbox.set(key, entry);
     try { await Store.put("inbox", key, entry); } catch (e) {}
   }
@@ -9992,6 +10206,62 @@ function showToast(msg) {
 // =========================================================================
 // 6. VIEW CHÉP CHÍNH TẢ (DICTATION)
 // =========================================================================
+window._shadowState = window._shadowState || {
+  loopId: 0,
+  looping: false,
+  timer: null,
+  tick: null,
+  recCapTimer: null,
+  rec: null,
+  stream: null,
+  audioEl: null,
+  blobUrl: "",
+  blobKey: "",
+  recording: false,
+  requestingMic: false,
+  comparing: false
+};
+window.stopShadowingSession = function stopShadowingSession(opts = {}) {
+  const st = window._shadowState;
+  if (!st) return;
+  const wasActive = Boolean(st.looping || st.recording || st.comparing || st.audioEl || st.requestingMic);
+  st.loopId = (st.loopId || 0) + 1;
+  st.looping = false;
+  st.comparing = false;
+  st.requestingMic = false;
+  if (st.timer) { clearTimeout(st.timer); st.timer = null; }
+  if (st.tick) { clearInterval(st.tick); st.tick = null; }
+  if (st.recCapTimer) { clearTimeout(st.recCapTimer); st.recCapTimer = null; }
+  if (st.audioEl) {
+    try { st.audioEl.onended = null; st.audioEl.onerror = null; st.audioEl.pause(); st.audioEl.currentTime = 0; } catch (e) {}
+    st.audioEl = null;
+  }
+  if (st.rec && st.rec.state !== "inactive") {
+    try { st.rec.onstop = null; st.rec.onerror = null; st.rec.stop(); } catch (e) {}
+  }
+  st.rec = null;
+  st.recording = false;
+  if (st.stream) {
+    try { st.stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+    st.stream = null;
+  }
+  if (!opts.keepBlob && st.blobUrl) {
+    try { URL.revokeObjectURL(st.blobUrl); } catch (e) {}
+    st.blobUrl = "";
+    st.blobKey = "";
+  }
+  if (!opts.keepTts) {
+    window._dialoguePlayId = (window._dialoguePlayId || 0) + 1;
+    if (window._dialogueTimer) { clearTimeout(window._dialogueTimer); window._dialogueTimer = null; }
+    if ("speechSynthesis" in window) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    }
+  }
+  if (!opts.silentSync && typeof window._shadowSyncUI === "function") {
+    window._shadowSyncUI(wasActive);
+  }
+};
+
 VIEWS["chinh-ta"] = async () => {
   const renderSeq = (window._dictRenderSeq = (window._dictRenderSeq || 0) + 1);
   const d = S.dict = Object.assign({
@@ -10099,6 +10369,17 @@ VIEWS["chinh-ta"] = async () => {
   if (d.sentenceIdx >= curTopic.sentences.length) d.sentenceIdx = 0;
   const curSent = curTopic.sentences[d.sentenceIdx] || { zh: "", py: "", vn: "", speaker: "" };
   d.cur = curSent;
+  if (typeof d.shadowShowPy !== "boolean") d.shadowShowPy = true;
+  if (typeof d.shadowShowVn !== "boolean") d.shadowShowVn = true;
+  if (!d.shadowDoneMap || typeof d.shadowDoneMap !== "object") d.shadowDoneMap = {};
+  if (!d.shadowDoneMap[curTopic.id]) d.shadowDoneMap[curTopic.id] = {};
+  const shadowDoneObj = d.shadowDoneMap[curTopic.id];
+  const shadowDoneCount = Object.keys(shadowDoneObj).length;
+  const shadowCurKey = `${curTopic.id}:${d.sentenceIdx}`;
+  if (window._shadowState && window._shadowState.blobKey && window._shadowState.blobKey !== shadowCurKey) {
+    window.stopShadowingSession({ keepBlob: false, keepTts: true });
+  }
+  const hasShadowRec = Boolean(window._shadowState && window._shadowState.blobUrl && window._shadowState.blobKey === shadowCurKey);
 
   const topicOkCountFor = (t) => {
     const m = getDictSaved().doneMap[t.id] || {};
@@ -10320,15 +10601,19 @@ VIEWS["chinh-ta"] = async () => {
             <span class="hidden sm:inline text-outline">/</span>
             <span class="hidden sm:inline-flex home-band-tier-pill">${esc(curTopic.band)}</span>
             <span id="dictTodayGoalPill" class="home-band-status-pill border font-code ${dictTodayDone ? 'bg-jade-subtle text-secondary border-secondary/20' : 'bg-paper-base text-on-surface-variant border-border-subtle'}" title="Nhiệm vụ chép chính tả hàng ngày">${dictTodayDone ? `✓ Đạt mục tiêu ngày (${fmt(dictTodayNow)}/${fmt(dictTargetNow)})` : `Hôm nay: ${fmt(dictTodayNow)}/${fmt(dictTargetNow)} bài`}</span>
-            <span class="hidden md:inline text-xs text-on-surface-variant">Nhấn <kbd class="px-1.5 py-0.5 rounded bg-surface-container font-code text-xs font-bold text-primary">Shift</kbd> để nghe lại</span>
+            ${d.viewMode === 'dictation' ? `<span class="hidden md:inline text-xs text-on-surface-variant">Nhấn <kbd class="px-1.5 py-0.5 rounded bg-surface-container font-code text-xs font-bold text-primary">Shift</kbd> để nghe lại</span>` : ""}
           </div>
-          <div class="grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface-container p-1 rounded-xl shrink-0">
-            <button type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${d.viewMode === 'dictation' ? 'bg-paper-card text-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}" id="tab-mode-dictation" aria-pressed="${d.viewMode === 'dictation'}">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">draw</span>
+          <div class="grid grid-cols-3 sm:inline-flex items-center gap-1 bg-surface-container p-1 rounded-xl shrink-0">
+            <button type="button" class="min-h-[40px] min-w-0 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${d.viewMode === 'dictation' ? 'bg-paper-card text-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}" id="tab-mode-dictation" aria-pressed="${d.viewMode === 'dictation'}">
+              <span class="material-symbols-outlined text-[15px] sm:text-[16px] shrink-0" aria-hidden="true">draw</span>
               <span>Luyện chép</span>
             </button>
-            <button type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all inline-flex items-center justify-center gap-1.5 whitespace-nowrap ${d.viewMode === 'transcript' ? 'bg-paper-card text-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}" id="tab-mode-transcript" aria-pressed="${d.viewMode === 'transcript'}">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">segment</span>
+            <button type="button" class="min-h-[40px] min-w-0 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${d.viewMode === 'shadowing' ? 'bg-paper-card text-secondary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}" id="tab-mode-shadowing" aria-pressed="${d.viewMode === 'shadowing'}">
+              <span class="material-symbols-outlined text-[15px] sm:text-[16px] shrink-0" aria-hidden="true">record_voice_over</span>
+              <span>Shadowing</span>
+            </button>
+            <button type="button" class="min-h-[40px] min-w-0 px-1.5 sm:px-3.5 py-1.5 rounded-lg text-[11px] sm:text-xs font-semibold transition-all inline-flex items-center justify-center gap-1 sm:gap-1.5 whitespace-nowrap ${d.viewMode === 'transcript' ? 'bg-paper-card text-primary shadow-sm' : 'text-on-surface-variant hover:text-on-surface'}" id="tab-mode-transcript" aria-pressed="${d.viewMode === 'transcript'}">
+              <span class="material-symbols-outlined text-[15px] sm:text-[16px] shrink-0" aria-hidden="true">segment</span>
               <span>Transcript</span>
             </button>
           </div>
@@ -10496,6 +10781,115 @@ VIEWS["chinh-ta"] = async () => {
             </div>
           </div>
 
+          <!-- B3: Shadowing Studio Container (Listen -> Repeat -> Self-Record & Compare) -->
+          <div class="${d.viewMode === 'shadowing' ? 'flex' : 'hidden'} dicta-lesson-card ${curMeta.tier} p-4 sm:p-space-lg flex-col gap-space-md" id="shadowing-container">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border-subtle">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap text-xs">
+                  <span class="home-band-tier-pill">${esc(curTopic.band)}</span>
+                  <span class="home-band-status-pill bg-jade-subtle text-secondary border border-secondary/20">Luyện nói Shadowing</span>
+                </div>
+                <h2 class="font-headline-md text-lg sm:text-xl font-bold text-on-surface font-serif mt-1.5 mb-0 leading-snug break-words">${esc(curTopic.title)}</h2>
+              </div>
+              <div class="flex items-center gap-2 shrink-0 flex-wrap">
+                <button type="button" class="w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors" id="btn-shadow-prev" title="Câu trước" aria-label="Câu trước"${isFirstSent ? " disabled" : ""}>
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_left</span>
+                </button>
+                <span class="font-code text-sm font-bold text-secondary min-w-[42px] text-center">${d.sentenceIdx + 1}/${curTopic.sentences.length}</span>
+                <button type="button" class="w-10 h-10 rounded-lg bg-surface-container hover:bg-surface-container-high flex items-center justify-center text-on-surface disabled:opacity-40 disabled:cursor-not-allowed transition-colors" id="btn-shadow-next" title="Câu kế tiếp" aria-label="Câu kế tiếp"${isLastSent ? " disabled" : ""}>
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">chevron_right</span>
+                </button>
+                <span id="shadowDoneBadge" class="px-2.5 py-1.5 rounded-lg bg-jade-subtle text-secondary font-code text-xs font-bold border border-secondary/20">Đã nhại: ${shadowDoneCount}/${curTopic.sentences.length}</span>
+              </div>
+            </div>
+
+            <!-- Sentence Prompt Card -->
+            <div class="p-4 sm:p-5 rounded-2xl bg-paper-base border border-border-subtle flex flex-col gap-3">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="inline-flex items-center gap-1.5 text-xs text-on-surface-variant px-2.5 py-1 rounded-lg bg-paper-card border border-border-subtle">
+                  <span class="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">record_voice_over</span>
+                  <span>Người nói: <strong class="text-on-surface">${esc(curSent.speaker || "Bản xứ Đài Loan")}</strong></span>
+                </div>
+                <div class="flex items-center gap-1">
+                  ${[0.75, 1.0, 1.25].map(sp => `<button type="button" class="shadow-speed-toggle min-h-[40px] px-2.5 py-1 rounded-lg font-code text-xs transition-colors ${d.speed === sp ? 'bg-secondary text-white font-bold shadow-sm' : 'bg-paper-card text-on-surface-variant border border-border-subtle hover:bg-surface-container'}" data-shadow-speed="${sp}" aria-pressed="${d.speed === sp}">${sp}x</button>`).join("")}
+                </div>
+              </div>
+              <div class="font-serif text-2xl sm:text-3xl font-bold text-on-surface leading-relaxed break-words" lang="zh-Hant">${esc(curSent.zh)}</div>
+              <div id="shadowPyText" class="font-code text-sm text-primary break-words ${d.shadowShowPy ? '' : 'hidden'}">${esc(curSent.py)}</div>
+              <div id="shadowVnText" class="text-sm text-on-surface-variant break-words ${d.shadowShowVn ? '' : 'hidden'}">${esc(curSent.vn)}</div>
+
+              <!-- Live Phase Status + Countdown Bar -->
+              <div class="pt-2 border-t border-border-subtle/70 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2 text-xs">
+                  <span id="shadowStatusText" class="font-semibold text-secondary" role="status">Sẵn sàng — bấm "Nghe &amp; Nhại lặp" để nghe mẫu rồi đọc nhại theo ngay sau đó</span>
+                  <span id="shadowCountdownLabel" class="font-code text-on-surface-variant shrink-0"></span>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                  <div id="shadowCountdownBar" class="h-full rounded-full bg-secondary transition-all duration-150" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Primary Listen & Shadow Controls -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" id="btn-shadow-loop" aria-pressed="false" class="min-h-[42px] px-4 py-2 rounded-xl bg-secondary hover:bg-secondary/90 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[18px]" id="icon-shadow-loop" aria-hidden="true">repeat</span>
+                <span id="label-shadow-loop">Nghe &amp; Nhại lặp</span>
+              </button>
+              <button type="button" id="btn-shadow-play" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">volume_up</span>
+                <span>Nghe mẫu 1 lần</span>
+              </button>
+              <button type="button" id="btn-shadow-stop" class="min-h-[42px] px-3 py-2 rounded-xl bg-paper-card hover:bg-cinnabar-subtle text-on-surface-variant hover:text-primary border border-border-subtle text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">stop_circle</span>
+                <span>Dừng</span>
+              </button>
+            </div>
+
+            <!-- Self-Recording & Native Comparison Bar -->
+            <div class="p-3.5 rounded-xl bg-surface-container-low border border-border-subtle flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <span class="text-xs font-bold text-on-surface flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[17px] text-primary" aria-hidden="true">mic</span>
+                  <span>Tự ghi âm &amp; so sánh phát âm (100% riêng tư trên máy)</span>
+                </span>
+                <span id="shadowRecHint" class="text-[11px] text-outline">${hasShadowRec ? "Đã có bản ghi âm câu này" : "Chưa ghi âm câu này"}</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-shadow-record" aria-pressed="false" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-cinnabar-subtle hover:bg-primary-container text-primary hover:text-on-primary border border-primary/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" id="icon-shadow-record" aria-hidden="true">mic</span>
+                  <span id="label-shadow-record">Ghi âm giọng bạn</span>
+                </button>
+                <button type="button" id="btn-shadow-playback" ${hasShadowRec ? "" : "disabled"} class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-paper-card enabled:hover:bg-jade-subtle text-on-surface enabled:hover:text-secondary border border-border-subtle text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed">
+                  <span class="material-symbols-outlined text-[18px] text-secondary" aria-hidden="true">play_arrow</span>
+                  <span>Nghe lại giọng mình</span>
+                </button>
+                <button type="button" id="btn-shadow-compare" ${hasShadowRec ? "" : "disabled"} class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-amber-subtle enabled:hover:bg-tertiary text-tertiary enabled:hover:text-white border border-tertiary/30 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-45 disabled:cursor-not-allowed">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">compare_arrows</span>
+                  <span>So sánh (Mẫu → Bạn)</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Footer Display Toggles + Mark Shadowed -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-subtle">
+              <div class="flex items-center gap-4 flex-wrap">
+                <label class="min-h-[40px] inline-flex items-center gap-1.5 cursor-pointer text-xs text-on-surface-variant">
+                  <input ${d.shadowShowPy ? 'checked' : ''} class="w-4 h-4 rounded accent-secondary" id="chk-shadow-py" type="checkbox"/>
+                  <span>Hiện Pinyin</span>
+                </label>
+                <label class="min-h-[40px] inline-flex items-center gap-1.5 cursor-pointer text-xs text-on-surface-variant">
+                  <input ${d.shadowShowVn ? 'checked' : ''} class="w-4 h-4 rounded accent-secondary" id="chk-shadow-vn" type="checkbox"/>
+                  <span>Hiện dịch</span>
+                </label>
+              </div>
+              <button type="button" id="btn-shadow-next-done" class="min-h-[42px] px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                <span>${isLastSent ? "✓ Hoàn thành bài Shadowing" : "Đã nhại xong → Câu tiếp"}</span>
+              </button>
+            </div>
+          </div>
+
           <!-- Transcript Container -->
           <div class="${d.viewMode === 'transcript' ? 'flex' : 'hidden'} dicta-lesson-card ${curMeta.tier} flex-col gap-3 p-4 sm:p-space-lg" id="transcript-container">
             <div class="flex items-center justify-between gap-2 border-b border-border-subtle pb-2.5 flex-wrap">
@@ -10639,14 +11033,7 @@ VIEWS["chinh-ta"] = async () => {
   }
 
   function stopDictationAudio() {
-    window._dialoguePlayId = (window._dialoguePlayId || 0) + 1;
-    if (window._dialogueTimer) {
-      clearTimeout(window._dialogueTimer);
-      window._dialogueTimer = null;
-    }
-    if ("speechSynthesis" in window) {
-      try { window.speechSynthesis.cancel(); } catch (e) {}
-    }
+    window.stopShadowingSession({ keepBlob: true });
   }
 
   function playSentenceAudio(sent) {
@@ -10867,10 +11254,11 @@ VIEWS["chinh-ta"] = async () => {
 
   document.querySelectorAll("[data-jump-sentence]").forEach((el) => {
     const activateJump = () => {
+      window.stopShadowingSession({ keepBlob: false });
       d.sentenceIdx = Number(el.dataset.jumpSentence);
       d.checked = false;
       saveDict();
-      d.viewMode = "dictation";
+      if (d.viewMode === "transcript") d.viewMode = "dictation";
       VIEWS["chinh-ta"]();
     };
     el.onclick = activateJump;
@@ -11116,8 +11504,342 @@ VIEWS["chinh-ta"] = async () => {
     topicSearch.onsearch = refreshTopicList;
   }
 
-  if ($("#tab-mode-dictation")) $("#tab-mode-dictation").onclick = () => { d.viewMode = "dictation"; VIEWS["chinh-ta"](); };
-  if ($("#tab-mode-transcript")) $("#tab-mode-transcript").onclick = () => { d.viewMode = "transcript"; VIEWS["chinh-ta"](); };
+  if ($("#tab-mode-dictation")) $("#tab-mode-dictation").onclick = () => { window.stopShadowingSession({ keepBlob: true }); d.viewMode = "dictation"; VIEWS["chinh-ta"](); };
+  if ($("#tab-mode-shadowing")) $("#tab-mode-shadowing").onclick = () => { window.stopShadowingSession({ keepBlob: true }); d.viewMode = "shadowing"; VIEWS["chinh-ta"](); };
+  if ($("#tab-mode-transcript")) $("#tab-mode-transcript").onclick = () => { window.stopShadowingSession({ keepBlob: true }); d.viewMode = "transcript"; VIEWS["chinh-ta"](); };
+
+  // --- B3: Shadowing Studio Event Handlers ---
+  const shadowStatusText = $("#shadowStatusText");
+  const shadowCountdownLabel = $("#shadowCountdownLabel");
+  const shadowCountdownBar = $("#shadowCountdownBar");
+  const btnShadowLoop = $("#btn-shadow-loop");
+  const iconShadowLoop = $("#icon-shadow-loop");
+  const labelShadowLoop = $("#label-shadow-loop");
+  const btnShadowPlay = $("#btn-shadow-play");
+  const btnShadowStop = $("#btn-shadow-stop");
+  const btnShadowRecord = $("#btn-shadow-record");
+  const iconShadowRecord = $("#icon-shadow-record");
+  const labelShadowRecord = $("#label-shadow-record");
+  const btnShadowPlayback = $("#btn-shadow-playback");
+  const btnShadowCompare = $("#btn-shadow-compare");
+  const shadowRecHint = $("#shadowRecHint");
+
+  const setShadowStatus = (msg, cls = "font-semibold text-secondary", pct = 0, cdTxt = "") => {
+    if (shadowStatusText) {
+      if (shadowStatusText.className !== cls) shadowStatusText.className = cls;
+      if (shadowStatusText.textContent !== msg) shadowStatusText.textContent = msg;
+    }
+    if (shadowCountdownBar) shadowCountdownBar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+    if (shadowCountdownLabel && shadowCountdownLabel.textContent !== cdTxt) shadowCountdownLabel.textContent = cdTxt;
+  };
+  const syncShadowButtonsUI = () => {
+    const st = window._shadowState;
+    const isLoop = Boolean(st && st.looping);
+    const isRec = Boolean(st && st.recording);
+    const isReq = Boolean(st && st.requestingMic);
+    const hasBlob = Boolean(st && st.blobUrl && st.blobKey === shadowCurKey);
+    if (btnShadowLoop) {
+      btnShadowLoop.setAttribute("aria-pressed", String(isLoop));
+      btnShadowLoop.className = isLoop
+        ? "min-h-[42px] px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors"
+        : "min-h-[42px] px-4 py-2 rounded-xl bg-secondary hover:bg-secondary/90 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors";
+    }
+    if (iconShadowLoop) iconShadowLoop.textContent = isLoop ? "stop_circle" : "repeat";
+    if (labelShadowLoop) labelShadowLoop.textContent = isLoop ? "Dừng lặp Shadowing" : "Nghe & Nhại lặp";
+    if (btnShadowRecord) {
+      btnShadowRecord.disabled = isReq;
+      btnShadowRecord.setAttribute("aria-pressed", String(isRec));
+      btnShadowRecord.className = isRec
+        ? "min-h-[40px] px-3.5 py-1.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary border border-primary text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-sm"
+        : "min-h-[40px] px-3.5 py-1.5 rounded-xl bg-cinnabar-subtle hover:bg-primary-container text-primary hover:text-on-primary border border-primary/20 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors disabled:opacity-50 disabled:cursor-wait";
+    }
+    if (iconShadowRecord) iconShadowRecord.textContent = isRec ? "stop_circle" : "mic";
+    if (labelShadowRecord) labelShadowRecord.textContent = isRec ? "Dừng ghi âm" : (isReq ? "Đang mở micro…" : "Ghi âm giọng bạn");
+    if (btnShadowPlayback) btnShadowPlayback.disabled = !hasBlob || isRec || isReq;
+    if (btnShadowCompare) btnShadowCompare.disabled = !hasBlob || isRec || isReq;
+    if (shadowRecHint) shadowRecHint.textContent = isRec ? "Đang thu âm…" : (hasBlob ? "Đã có bản ghi âm câu này — bấm Nghe lại hoặc So sánh" : "Chưa ghi âm câu này");
+  };
+  window._shadowSyncUI = (wasActive) => {
+    syncShadowButtonsUI();
+    if (wasActive) setShadowStatus("Đã dừng phát âm.", "font-semibold text-on-surface-variant", 0, "");
+  };
+
+  const runShadowLoopCycle = () => {
+    const st = window._shadowState;
+    if (!st || !st.looping || !curSent || !curSent.zh) return;
+    const myId = st.loopId;
+    setShadowStatus("🔊 Đang đọc mẫu giọng Đài Loan — lắng nghe ngữ điệu…", "font-semibold text-primary", 100, "Nghe mẫu");
+    playDialogueAudio([{ speaker: speakerRole(curSent), text: curSent.zh }], d.speed || 1.0, () => {
+      if (!st.looping || st.loopId !== myId) return;
+      const pauseMs = Math.max(2200, Math.min(8000, Math.round((curSent.zh.length * 320) / (d.speed || 1.0))));
+      const startAt = Date.now();
+      const updateTick = () => {
+        if (!st.looping || st.loopId !== myId) return;
+        const left = Math.max(0, pauseMs - (Date.now() - startAt));
+        const pct = Math.round((left / pauseMs) * 100);
+        setShadowStatus("🗣️ Đến lượt bạn đọc nhại theo ngay bây giờ!", "font-semibold text-secondary", pct, `${(left / 1000).toFixed(1)}s`);
+      };
+      updateTick();
+      st.tick = setInterval(updateTick, 120);
+      st.timer = setTimeout(() => {
+        if (st.tick) { clearInterval(st.tick); st.tick = null; }
+        if (!st.looping || st.loopId !== myId) return;
+        runShadowLoopCycle();
+      }, pauseMs);
+    });
+  };
+
+  if (btnShadowLoop) {
+    btnShadowLoop.onclick = () => {
+      const st = window._shadowState;
+      if (st.looping) {
+        window.stopShadowingSession({ keepBlob: true, silentSync: true });
+        syncShadowButtonsUI();
+        setShadowStatus("Đã dừng lặp Shadowing.", "font-semibold text-on-surface-variant", 0, "");
+        return;
+      }
+      if (!("speechSynthesis" in window)) {
+        showToast("Trình duyệt này chưa hỗ trợ đọc mẫu giọng Đài Loan (TTS).");
+        return;
+      }
+      window.stopShadowingSession({ keepBlob: true, silentSync: true });
+      st.looping = true;
+      syncShadowButtonsUI();
+      runShadowLoopCycle();
+    };
+  }
+  if (btnShadowPlay) {
+    btnShadowPlay.onclick = () => {
+      if (!("speechSynthesis" in window)) {
+        showToast("Trình duyệt này chưa hỗ trợ đọc mẫu giọng Đài Loan (TTS).");
+        return;
+      }
+      window.stopShadowingSession({ keepBlob: true, silentSync: true });
+      syncShadowButtonsUI();
+      const myId = window._shadowState.loopId;
+      setShadowStatus("🔊 Đang đọc mẫu 1 lần…", "font-semibold text-primary", 100, "");
+      playDialogueAudio([{ speaker: speakerRole(curSent), text: curSent.zh }], d.speed || 1.0, () => {
+        if (window._shadowState.loopId !== myId) return;
+        setShadowStatus("🗣️ Hãy thử đọc nhại theo hoặc bấm Ghi âm để tự đối chiếu!", "font-semibold text-secondary", 0, "");
+      });
+    };
+  }
+  if (btnShadowStop) {
+    btnShadowStop.onclick = () => {
+      window.stopShadowingSession({ keepBlob: true, silentSync: true });
+      syncShadowButtonsUI();
+      setShadowStatus("Đã dừng phát âm.", "font-semibold text-on-surface-variant", 0, "");
+    };
+  }
+  if (btnShadowRecord) {
+    btnShadowRecord.onclick = async () => {
+      const st = window._shadowState;
+      if (st.requestingMic) return;
+      if (st.recording) {
+        if (st.rec && st.rec.state !== "inactive") {
+          try { st.rec.stop(); } catch (e) {}
+        }
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        showToast("Trình duyệt hoặc môi trường hiện tại chưa hỗ trợ ghi âm micro. Bạn vẫn có thể dùng Nghe & Nhại lặp!");
+        return;
+      }
+      window.stopShadowingSession({ keepBlob: true, silentSync: true });
+      const reqId = st.loopId;
+      st.requestingMic = true;
+      syncShadowButtonsUI();
+      let stream = null;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (st.loopId !== reqId) {
+          try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          return;
+        }
+        st.requestingMic = false;
+        const chunks = [];
+        const rec = new MediaRecorder(stream);
+        st.stream = stream;
+        st.rec = rec;
+        st.recording = true;
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
+        rec.onerror = () => {
+          if (st.recCapTimer) { clearTimeout(st.recCapTimer); st.recCapTimer = null; }
+          try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          if (st.stream === stream) st.stream = null;
+          if (st.rec === rec) st.rec = null;
+          st.recording = false;
+          syncShadowButtonsUI();
+          setShadowStatus("Không ghi âm được — hãy thử lại nhé.", "font-semibold text-primary", 0, "");
+          showToast("Có lỗi xảy ra trong lúc ghi âm.");
+        };
+        rec.onstop = () => {
+          if (st.recCapTimer) { clearTimeout(st.recCapTimer); st.recCapTimer = null; }
+          try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+          if (st.stream === stream) st.stream = null;
+          if (st.rec === rec) st.rec = null;
+          st.recording = false;
+          if (st.loopId === reqId && chunks.length) {
+            if (st.blobUrl) { try { URL.revokeObjectURL(st.blobUrl); } catch (e) {} }
+            const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+            st.blobUrl = URL.createObjectURL(blob);
+            st.blobKey = shadowCurKey;
+            setShadowStatus("✓ Đã lưu bản ghi âm câu này — bấm \"So sánh (Mẫu → Bạn)\" để nghe đối chiếu!", "font-semibold text-secondary", 100, "");
+          } else {
+            setShadowStatus("Đã dừng ghi âm.", "font-semibold text-on-surface-variant", 0, "");
+          }
+          syncShadowButtonsUI();
+        };
+        rec.start();
+        st.recCapTimer = setTimeout(() => {
+          if (st.loopId === reqId && st.rec === rec && rec.state !== "inactive") {
+            try { rec.stop(); } catch (e) {}
+            showToast("Đã đạt giới hạn ghi âm 60 giây — tự động lưu bản ghi.");
+          }
+        }, 60000);
+        syncShadowButtonsUI();
+        setShadowStatus("🎙️ Đang ghi âm — đọc to câu tiếng Trung rồi bấm \"Dừng ghi âm\"!", "font-semibold text-primary", 100, "REC");
+      } catch (err) {
+        console.warn("Shadowing mic access denied/failed:", err);
+        if (stream) { try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {} }
+        if (st.stream === stream) st.stream = null;
+        st.rec = null;
+        st.recording = false;
+        st.requestingMic = false;
+        syncShadowButtonsUI();
+        setShadowStatus("Không mở được micro — bạn vẫn có thể dùng Nghe & Nhại lặp.", "font-semibold text-on-surface-variant", 0, "");
+        showToast("Không truy cập được micro (hãy kiểm tra quyền micro của trình duyệt).");
+      }
+    };
+  }
+  if (btnShadowPlayback) {
+    btnShadowPlayback.onclick = () => {
+      const st = window._shadowState;
+      if (!st.blobUrl || st.blobKey !== shadowCurKey) return;
+      window.stopShadowingSession({ keepBlob: true, silentSync: true });
+      syncShadowButtonsUI();
+      const myId = st.loopId;
+      const audio = new Audio(st.blobUrl);
+      st.audioEl = audio;
+      setShadowStatus("▶ Đang phát lại giọng ghi âm của bạn…", "font-semibold text-secondary", 100, "Giọng bạn");
+      const failPlayback = (msg) => {
+        if (st.loopId !== myId) return;
+        if (st.audioEl === audio) st.audioEl = null;
+        setShadowStatus(msg, "font-semibold text-primary", 0, "");
+        showToast(msg);
+      };
+      audio.onended = () => {
+        if (st.loopId !== myId) return;
+        if (st.audioEl === audio) st.audioEl = null;
+        setShadowStatus("Phát xong bản ghi âm của bạn.", "font-semibold text-secondary", 0, "");
+      };
+      audio.onerror = () => failPlayback("Không phát lại được bản ghi âm trên trình duyệt này.");
+      audio.play().catch(() => failPlayback("Không phát lại được bản ghi âm."));
+    };
+  }
+  if (btnShadowCompare) {
+    btnShadowCompare.onclick = () => {
+      const st = window._shadowState;
+      if (!st.blobUrl || st.blobKey !== shadowCurKey) return;
+      if (!("speechSynthesis" in window)) {
+        showToast("Trình duyệt này chưa hỗ trợ đọc mẫu giọng Đài Loan (TTS).");
+        return;
+      }
+      window.stopShadowingSession({ keepBlob: true, silentSync: true });
+      st.comparing = true;
+      syncShadowButtonsUI();
+      const myId = st.loopId;
+      setShadowStatus("🔊 Bước 1/2: Nghe giọng chuẩn Đài Loan…", "font-semibold text-primary", 50, "Mẫu");
+      playDialogueAudio([{ speaker: speakerRole(curSent), text: curSent.zh }], d.speed || 1.0, () => {
+        if (st.loopId !== myId || !st.comparing || !st.blobUrl) return;
+        setShadowStatus("🎙️ Bước 2/2: Nghe giọng ghi âm của bạn để so sánh…", "font-semibold text-secondary", 100, "Giọng bạn");
+        const audio = new Audio(st.blobUrl);
+        st.audioEl = audio;
+        const failStep2 = () => {
+          if (st.loopId !== myId) return;
+          st.comparing = false;
+          if (st.audioEl === audio) st.audioEl = null;
+          setShadowStatus("Đã xong giọng mẫu — bấm \"Nghe lại giọng mình\" để nghe tiếp bản ghi của bạn.", "font-semibold text-secondary", 0, "");
+          showToast("Không tự phát được bước 2 — bấm \"Nghe lại giọng mình\" để nghe tiếp.");
+        };
+        audio.onended = () => {
+          if (st.loopId !== myId) return;
+          st.comparing = false;
+          if (st.audioEl === audio) st.audioEl = null;
+          setShadowStatus("✓ Xong lượt so sánh! Ghi âm lại nếu muốn chỉnh thanh điệu cho giống hơn.", "font-semibold text-secondary", 0, "");
+        };
+        audio.onerror = failStep2;
+        audio.play().catch(failStep2);
+      });
+    };
+  }
+
+  const shadowSpeedCls = (on) => on
+    ? "shadow-speed-toggle min-h-[40px] px-2.5 py-1 rounded-lg font-code text-xs transition-colors bg-secondary text-white font-bold shadow-sm"
+    : "shadow-speed-toggle min-h-[40px] px-2.5 py-1 rounded-lg font-code text-xs transition-colors bg-paper-card text-on-surface-variant border border-border-subtle hover:bg-surface-container";
+  document.querySelectorAll(".shadow-speed-toggle").forEach((btn) => {
+    btn.onclick = () => {
+      d.speed = Number(btn.dataset.shadowSpeed || 1.0);
+      document.querySelectorAll(".shadow-speed-toggle").forEach((b) => {
+        const on = Number(b.dataset.shadowSpeed || 1.0) === d.speed;
+        b.className = shadowSpeedCls(on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      document.querySelectorAll(".speed-toggle").forEach((b) => {
+        const on = Number(b.dataset.speed || 1.0) === d.speed;
+        b.className = speedBtnCls(on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+      if (window._shadowState.looping) {
+        window.stopShadowingSession({ keepBlob: true, silentSync: true });
+        window._shadowState.looping = true;
+        syncShadowButtonsUI();
+        runShadowLoopCycle();
+      }
+    };
+  });
+
+  const chkShadowPy = $("#chk-shadow-py");
+  if (chkShadowPy) {
+    chkShadowPy.onchange = () => {
+      d.shadowShowPy = !!chkShadowPy.checked;
+      const el = $("#shadowPyText");
+      if (el) el.classList.toggle("hidden", !d.shadowShowPy);
+    };
+  }
+  const chkShadowVn = $("#chk-shadow-vn");
+  if (chkShadowVn) {
+    chkShadowVn.onchange = () => {
+      d.shadowShowVn = !!chkShadowVn.checked;
+      const el = $("#shadowVnText");
+      if (el) el.classList.toggle("hidden", !d.shadowShowVn);
+    };
+  }
+  if ($("#btn-shadow-prev")) {
+    $("#btn-shadow-prev").onclick = () => {
+      if (d.sentenceIdx > 0) {
+        window.stopShadowingSession({ keepBlob: false, silentSync: true });
+        d.sentenceIdx--; d.checked = false; saveDict(); VIEWS["chinh-ta"]();
+      }
+    };
+  }
+  if ($("#btn-shadow-next")) {
+    $("#btn-shadow-next").onclick = () => {
+      window.stopShadowingSession({ keepBlob: isLastSent, silentSync: true });
+      if (isLastSent) { syncShadowButtonsUI(); setShadowStatus("✓ Đã hoàn thành bài Shadowing!", "font-semibold text-secondary", 100, ""); }
+      goNextSentence();
+    };
+  }
+  if ($("#btn-shadow-next-done")) {
+    $("#btn-shadow-next-done").onclick = () => {
+      window.stopShadowingSession({ keepBlob: isLastSent, silentSync: true });
+      shadowDoneObj[d.sentenceIdx] = true;
+      const badge = $("#shadowDoneBadge");
+      if (badge) badge.textContent = `Đã nhại: ${Object.keys(shadowDoneObj).length}/${curTopic.sentences.length}`;
+      if (isLastSent) { syncShadowButtonsUI(); setShadowStatus("✓ Đã hoàn thành toàn bộ bài Shadowing!", "font-semibold text-secondary", 100, ""); }
+      goNextSentence();
+    };
+  }
 
   document.querySelectorAll("[data-dict-band]").forEach((chip) => {
     chip.onclick = () => { d.bandFilter = chip.dataset.dictBand; VIEWS["chinh-ta"](); };
@@ -13566,6 +14288,8 @@ async function saveSettings() {
         }
         if (mergedCrdt.grammarDone !== undefined) out.grammarDone = mergedCrdt.grammarDone;
         if (mergedCrdt.grammarDoneRemoved !== undefined) out.grammarDoneRemoved = mergedCrdt.grammarDoneRemoved;
+        if (mergedCrdt.grammarSentences !== undefined) out.grammarSentences = mergedCrdt.grammarSentences;
+        if (mergedCrdt.grammarSentencesRemoved !== undefined) out.grammarSentencesRemoved = mergedCrdt.grammarSentencesRemoved;
         if (mergedCrdt.dictation !== undefined) {
           out.dictation = mergedCrdt.dictation;
           // Preserve explicit local backward/forward navigation pos for the active dictation topic
@@ -13609,6 +14333,8 @@ async function loadProgress(opts = {}) {
       }
       if (merged.grammarDone !== undefined) loaded.grammarDone = merged.grammarDone;
       if (merged.grammarDoneRemoved !== undefined) loaded.grammarDoneRemoved = merged.grammarDoneRemoved;
+      if (merged.grammarSentences !== undefined) loaded.grammarSentences = merged.grammarSentences;
+      if (merged.grammarSentencesRemoved !== undefined) loaded.grammarSentencesRemoved = merged.grammarSentencesRemoved;
       if (merged.dictation !== undefined) loaded.dictation = merged.dictation;
       S.settings = loaded;
       await saveSettings().catch(() => {});

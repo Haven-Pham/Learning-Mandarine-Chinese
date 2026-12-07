@@ -466,3 +466,60 @@ test("importAll merge keeps both completed dictation lessons and newer re-practi
   assert.equal(s.dictation.completed.a_mua_tra_sua, today2);
   assert.equal(s.dictPerDay, 2);
 });
+
+test("importAll merge unions grammarSentences across devices and respects removal tombstones", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    grammarSentences: {
+      ba: [
+        { id: "gs_1", zh: "我把書看完了。", py: "wǒ bǎ shū kàn wán le.", vn: "Tôi đã đọc xong sách.", at: 1000 },
+        { id: "gs_local", zh: "請把門關上。", py: "qǐng bǎ mén guān shàng.", vn: "Hãy đóng cửa lại.", at: 3000 },
+      ],
+    },
+    grammarSentencesRemoved: { gs_del: 2500 },
+  });
+
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          grammarSentences: {
+            ba: [
+              { id: "gs_del", zh: "已刪除的句子", py: "", vn: "", at: 2000 },
+              { id: "gs_remote", zh: "他把手機忘了。", py: "tā bǎ shǒu jī wàng le.", vn: "Anh ấy quên điện thoại.", at: 4000 },
+            ],
+          },
+          grammarSentencesRemoved: { gs_1: 1500 },
+        },
+      },
+    }),
+    "merge"
+  );
+
+  const s = plain(await Store.get("kv", "settings"));
+  assert.deepEqual(
+    s.grammarSentences.ba.map((x) => x.id),
+    ["gs_remote", "gs_local"]
+  );
+  assert.equal(s.grammarSentencesRemoved.gs_del, 2500);
+  assert.equal(s.grammarSentencesRemoved.gs_1, 1500);
+
+  // Clock-skew delete (tombstone >= future at), length truncation & unsafe key guard
+  const longZh = "我".repeat(300);
+  const merged = Store.mergeSettings(
+    {
+      grammarSentences: { ba: [{ id: "gs_future", zh: longZh, py: "", vn: "", at: 9999999999999 }] },
+      grammarSentencesRemoved: {},
+    },
+    {
+      grammarSentences: { constructor: [{ id: "bad", zh: "x", at: 1 }], ba: [{ id: "gs_long", zh: longZh, py: "a".repeat(600), vn: "v".repeat(300), at: 5000 }] },
+      grammarSentencesRemoved: { gs_future: 9999999999999 + 1 },
+    }
+  );
+  assert.equal(merged.grammarSentences.ba.length, 1);
+  assert.equal(merged.grammarSentences.ba[0].id, "gs_long");
+  assert.equal(merged.grammarSentences.ba[0].zh.length, 240);
+  assert.equal(merged.grammarSentences.ba[0].py.length, 500);
+  assert.equal(merged.grammarSentences.ba[0].vn.length, 240);
+  assert.equal(Object.prototype.hasOwnProperty.call(merged.grammarSentences, "constructor"), false);
+});

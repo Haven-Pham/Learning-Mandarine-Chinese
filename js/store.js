@@ -179,6 +179,53 @@ const Store = (() => {
       merged.grammarDone = res.done;
       merged.grammarDoneRemoved = res.removed;
     }
+    if (cur.grammarSentences || inc.grammarSentences || cur.grammarSentencesRemoved || inc.grammarSentencesRemoved) {
+      const safeKey = (k) => typeof k === "string" && k.length > 0 && k !== "__proto__" && k !== "constructor" && k !== "prototype";
+      const sA = isPlainObj(cur.grammarSentences) ? cur.grammarSentences : {};
+      const sB = isPlainObj(inc.grammarSentences) ? inc.grammarSentences : {};
+      const rA = isPlainObj(cur.grammarSentencesRemoved) ? cur.grammarSentencesRemoved : {};
+      const rB = isPlainObj(inc.grammarSentencesRemoved) ? inc.grammarSentencesRemoved : {};
+      const remPairs = [];
+      for (const sid of new Set([...Object.keys(rA), ...Object.keys(rB)])) {
+        if (!safeKey(sid)) continue;
+        const ts = Math.max(posNum(rA[sid]), posNum(rB[sid]));
+        if (ts > 0) remPairs.push([sid, ts]);
+      }
+      remPairs.sort((a, b) => b[1] - a[1]);
+      const rem = {};
+      for (const [sid, ts] of remPairs.slice(0, 500)) rem[sid] = ts;
+      const nextSent = {};
+      for (const gid of new Set([...Object.keys(sA), ...Object.keys(sB)])) {
+        if (!safeKey(gid)) continue;
+        const byId = new Map();
+        for (const src of [sA[gid], sB[gid]]) {
+          if (!Array.isArray(src)) continue;
+          for (const row of src) {
+            if (!row || typeof row !== "object" || !safeKey(row.id)) continue;
+            const zh = String(row.zh || "").trim().slice(0, 240);
+            if (!zh) continue;
+            const at = posNum(row.at) || 1;
+            const prev = byId.get(row.id);
+            if (!prev || at >= prev.at) {
+              byId.set(row.id, {
+                id: row.id,
+                zh,
+                py: String(row.py || "").trim().slice(0, 500),
+                vn: String(row.vn || "").trim().slice(0, 240),
+                at
+              });
+            }
+          }
+        }
+        const alive = [...byId.values()]
+          .filter((row) => !(rem[row.id] && rem[row.id] >= row.at))
+          .sort((a, b) => b.at - a.at)
+          .slice(0, 20);
+        if (alive.length) nextSent[gid] = alive;
+      }
+      merged.grammarSentences = nextSent;
+      merged.grammarSentencesRemoved = rem;
+    }
     if (cur.dictation || inc.dictation) {   // dictation progress: commutative lattice for doneMap ("ok" > "miss" > "skip"), furthest position & LWW completed topics per lesson
       const a = isPlainObj(cur.dictation) ? cur.dictation : {}, b2 = isPlainObj(inc.dictation) ? inc.dictation : {};
       const dm = {}, pos = Object.assign({}, isPlainObj(a.pos) ? a.pos : {}, isPlainObj(b2.pos) ? b2.pos : {});
