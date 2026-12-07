@@ -661,7 +661,7 @@ async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb) {
 
 // 2. Manual Level Override (Sets word level & updates SRS interval baseline safely)
 async function applyWordLevel(n, level, afterSave) {
-  if (level === undefined || level < 0 || level > 5) return;
+  if (!Number.isInteger(level) || level < 0 || level > 5) return;
   const now = Date.now();
   const ivl = [0, 0, 1, 7, 21, 90][level];
   const wasNew = noteLevel(n) === 0;
@@ -674,6 +674,7 @@ async function applyWordLevel(n, level, afterSave) {
       return [id, state];
     }
     const state = Object.assign(freshState(), S.srs ? S.srs.get(id) : null);
+    delete state.fsrs;
     Object.assign(state, {
       state: level === 1 ? "learn" : "review",
       ivl,
@@ -3237,15 +3238,17 @@ function buildMatchBoards(items, boardSize = MATCH_BOARD_SIZE) {
 }
 
 async function gradeMatchWord(entry, hadMistake, isRetry = false) {
+  const n = entry && entry.n;
+  const beforeLvl = n ? noteLevel(n) : 0;
   // Reinforcement retry rounds and free-practice mode never alter SRS schedules or inflate stats
-  if (isRetry || !entry || entry.source === "practice") return;
+  if (isRetry || !entry || entry.source === "practice" || !n) {
+    return { beforeLvl, afterLvl: beforeLvl, nextIvl: 0, hadMistake: !!hadMistake, skipped: true };
+  }
   const now = Date.now();
-  const n = entry.n;
-  if (!n) return;
   if (!S.srs) S.srs = new Map();
   if (!S.cards) S.cards = new Map();
   const validTypes = typesOf(n).map(([t]) => t);
-  const wasNewWord = noteLevel(n) === 0;
+  const wasNewWord = beforeLvl === 0;
   const grade = hadMistake ? 1 : 3;
   const tomorrow0 = dayStart(now) + DAY;
   const gradeAll = S.settings.gradeAll !== false;
@@ -3293,6 +3296,10 @@ async function gradeMatchWord(entry, hadMistake, isRetry = false) {
   await saveKin(n, entries);
   await bumpReviewStats(now, grade, wasNewWord);
   updateBadge();
+  const afterLvl = noteLevel(n);
+  const ivls = entries.map(([, st]) => Math.round(st.ivl || 0)).filter((v) => v > 0);
+  const nextIvl = ivls.length ? Math.min(...ivls) : 0;
+  return { beforeLvl, afterLvl, nextIvl, hadMistake: !!hadMistake, skipped: false };
 }
 
 async function startMatchSession(opts = {}) {
@@ -3339,6 +3346,7 @@ async function startMatchSession(opts = {}) {
     mistakes: {},
     wrongTaps: 0,
     gradedIds: new Set(),
+    levelChanges: {},
     _gradeChain: Promise.resolve(),
     startedAt: Date.now(),
     finishedAt: 0,
@@ -3372,6 +3380,17 @@ function renderMatchView() {
       const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
       const revDone = reviewedToday >= targetRev || (cAfter.due === 0 && stAfter.reviews > 0);
       const revPct = revDone ? 100 : Math.min(99, Math.floor((reviewedToday / targetRev) * 100));
+      const lcMap = ms.levelChanges || {};
+      let upgradedCnt = 0, maintainedCnt = 0, lapsedCnt = 0;
+      if (!ms.isRetry && !ms.isPractice) {
+        for (const it of ms.items) {
+          const lc = lcMap[it.id];
+          if (!lc || lc.skipped) continue;
+          if (lc.hadMistake) lapsedCnt++;
+          else if (lc.afterLvl > lc.beforeLvl) upgradedCnt++;
+          else maintainedCnt++;
+        }
+      }
 
       setView(`
         <div class="w-full max-w-3xl mx-auto px-margin-mobile md:px-margin py-space-lg md:py-space-xl flex flex-col gap-space-lg">
@@ -3409,12 +3428,21 @@ function renderMatchView() {
               </div>
             </div>
 
+            ${(!ms.isRetry && !ms.isPractice && (upgradedCnt + maintainedCnt + lapsedCnt > 0)) ? `
+              <div class="flex flex-wrap items-center gap-2 text-xs pt-1" id="matchLevelStrip">
+                <span class="font-semibold text-on-surface-variant">Biến động mức nhớ:</span>
+                ${upgradedCnt > 0 ? `<span class="home-band-status-pill bg-jade-subtle text-secondary border border-secondary/20 font-code">↑ ${fmt(upgradedCnt)} từ lên bậc nhớ</span>` : ""}
+                ${maintainedCnt > 0 ? `<span class="home-band-status-pill bg-paper-base text-on-surface-variant border border-border-subtle font-code">✓ ${fmt(maintainedCnt)} từ giãn lịch ôn</span>` : ""}
+                ${lapsedCnt > 0 ? `<span class="home-band-status-pill bg-cinnabar-subtle text-primary border border-primary/20 font-code">↓ ${fmt(lapsedCnt)} từ về Mới học</span>` : ""}
+              </div>
+            ` : ""}
+
             ${missedItems.length ? `
               <div class="flex flex-col gap-2.5 pt-3 border-t border-border-subtle">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <h2 class="text-sm font-bold text-primary m-0 flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error_outline</span>
-                    <span>Từ nhầm trong lượt vừa rồi (${fmt(missedItems.length)} từ${ms.isPractice || ms.isRetry ? "" : " · đã đưa về mục Ôn lại"})</span>
+                    <span>Từ nhầm trong lượt vừa rồi (${fmt(missedItems.length)} từ${ms.isPractice || ms.isRetry ? "" : " · đã đưa về Mới học"})</span>
                   </h2>
                   <button type="button" id="btnRetryMissedMatch" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-cinnabar-subtle hover:bg-primary-container text-primary hover:text-on-primary text-xs font-semibold border border-primary/20 transition-colors inline-flex items-center gap-1">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">replay</span>
@@ -3441,14 +3469,68 @@ function renderMatchView() {
             ` : `
               <div class="p-3 rounded-xl bg-jade-subtle text-secondary text-xs font-semibold flex items-center gap-2 border border-secondary/20">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
-                <span>${ms.isRetry ? "Tuyệt vời! Bạn đã nhớ trọn vẹn toàn bộ các từ vừa nhầm." : (ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS hiện tại." : "Xuất sắc! Toàn bộ từ đã được tự động đẩy lịch ôn dài hơn theo thuật toán SRS.")}</span>
+                <span>${ms.isRetry ? "Tuyệt vời! Bạn đã nhớ trọn vẹn toàn bộ các từ vừa nhầm." : (ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS hiện tại." : "Xuất sắc! Toàn bộ từ đã tự động tăng khoảng cách ngày ôn theo thuật toán SRS.")}</span>
               </div>
             `}
+
+            <!-- Collapsible per-word memory level breakdown & 1-click level override -->
+            <details id="matchLevelDetails" class="rounded-xl bg-paper-base border border-border-subtle p-3">
+              <summary class="list-none cursor-pointer select-none text-xs font-semibold text-on-surface flex items-center justify-between gap-2">
+                <span class="inline-flex items-center gap-1.5 min-w-0">
+                  <span class="material-symbols-outlined text-[17px] text-secondary shrink-0" aria-hidden="true">psychology</span>
+                  <span>Chi tiết mức nhớ ${fmt(total)} từ vừa ôn (chỉnh nhanh nếu muốn)</span>
+                </span>
+                <span id="matchLevelDetailsToggle" class="text-on-surface-variant font-medium shrink-0 whitespace-nowrap">Bấm để mở ▾</span>
+              </summary>
+              <div class="flex flex-col gap-2 mt-3 pt-2.5 border-t border-border-subtle max-h-[360px] overflow-y-auto pr-1 custom-scrollbar">
+                ${ms.items.map((it) => {
+                  const lc = lcMap[it.id];
+                  const curLvl = it.n ? noteLevel(it.n) : 0;
+                  let badgeCls = "bg-paper-muted text-on-surface-variant border-border-subtle";
+                  let badgeTxt = `Mức: ${LEVELS[curLvl] || LEVELS[0]}`;
+                  if (lc && !lc.skipped) {
+                    if (lc.hadMistake) {
+                      badgeCls = "bg-cinnabar-subtle text-primary border-primary/20";
+                      badgeTxt = lc.beforeLvl !== lc.afterLvl
+                        ? `${LEVELS[lc.beforeLvl]} → ${LEVELS[lc.afterLvl]}`
+                        : `${LEVELS[lc.afterLvl]} · ôn lại ngay`;
+                    } else if (lc.afterLvl > lc.beforeLvl) {
+                      badgeCls = "bg-jade-subtle text-secondary border-secondary/20";
+                      badgeTxt = `↑ ${LEVELS[lc.beforeLvl]} → ${LEVELS[lc.afterLvl]}${lc.nextIvl ? ` · ${lc.nextIvl}n` : ""}`;
+                    } else {
+                      badgeCls = "bg-jade-subtle text-secondary border-secondary/20";
+                      badgeTxt = `${LEVELS[lc.afterLvl]}${lc.nextIvl ? ` · ôn sau ${lc.nextIvl} ngày` : ""}`;
+                    }
+                  }
+                  return `
+                    <div data-match-lvl-row class="p-2.5 rounded-xl bg-paper-card border border-border-subtle flex flex-col sm:flex-row sm:items-center justify-between gap-2 min-w-0">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <a href="#tu/${encodeURIComponent(it.w)}" class="font-serif text-base font-bold text-on-surface hover:text-primary no-underline" lang="zh-Hant">${esc(it.w)}</a>
+                          <span class="font-code text-xs text-primary">${esc(it.py)}</span>
+                          <span data-match-lvl-badge="${esc(it.id)}" class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeCls}">${esc(badgeTxt)}</span>
+                        </div>
+                        <div class="text-xs text-on-surface-variant truncate" title="${esc(it.fullMeaning)}">${esc(it.fullMeaning)}</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
+                          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+                        </button>
+                        <select class="min-h-[40px] flex-1 sm:flex-none px-2.5 py-1 rounded-lg bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface" data-match-set-lvl="${esc(it.id)}" aria-label="Chỉnh mức nhớ cho ${esc(it.w)}">
+                          ${curLvl === 0 ? `<option value="" selected disabled>Chưa học</option>` : ""}
+                          ${levelOptions(curLvl, false)}
+                        </select>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </details>
 
             <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-2 border-t border-border-subtle">
               <button type="button" id="btnNextMatchRound" class="w-full sm:w-auto sm:flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors">
                 <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
-                <span>${dueMatchAfter > 0 ? `Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, dueMatchAfter))} từ đến hạn (còn ${fmt(dueMatchAfter)}) →` : (cAfter.fresh > 0 ? `Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, cAfter.fresh))} từ mới hôm nay →` : "Ôn luyện thêm 20 từ đã học →")}</span>
+                <span id="btnNextMatchRoundLabel">${dueMatchAfter > 0 ? `Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, dueMatchAfter))} từ đến hạn (còn ${fmt(dueMatchAfter)}) →` : (cAfter.fresh > 0 ? `Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, cAfter.fresh))} từ mới hôm nay →` : "Ôn luyện thêm 20 từ đã học →")}</span>
               </button>
               <button type="button" id="btnMatchToFlashcard" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-muted hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_carousel</span>
@@ -3462,10 +3544,32 @@ function renderMatchView() {
         </div>
       `);
 
+      const syncNextMatchBtn = () => {
+        const lbl = $("#btnNextMatchRoundLabel");
+        if (!lbl) return;
+        const liveC = todayCounts();
+        const liveDue = countDueMatchWords(liveC.q);
+        lbl.textContent = liveDue > 0
+          ? `Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, liveDue))} từ đến hạn (còn ${fmt(liveDue)}) →`
+          : (liveC.fresh > 0
+            ? `Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, liveC.fresh))} từ mới hôm nay →`
+            : "Ôn luyện thêm 20 từ đã học →");
+      };
+      const detEl = $("#matchLevelDetails");
+      const detToggleEl = $("#matchLevelDetailsToggle");
+      if (detEl && detToggleEl) {
+        detEl.ontoggle = () => {
+          detToggleEl.textContent = detEl.open ? "Thu gọn ▴" : "Bấm để mở ▾";
+        };
+      }
       const btnRetry = $("#btnRetryMissedMatch");
       if (btnRetry) btnRetry.onclick = () => startMatchSession({ scope: "retry", customItems: missedItems });
       const btnNext = $("#btnNextMatchRound");
-      if (btnNext) btnNext.onclick = () => startMatchSession({ scope: dueMatchAfter > 0 ? "review" : (cAfter.fresh > 0 ? "all" : "practice") });
+      if (btnNext) btnNext.onclick = () => {
+        const liveC = todayCounts();
+        const liveDue = countDueMatchWords(liveC.q);
+        startMatchSession({ scope: liveDue > 0 ? "review" : (liveC.fresh > 0 ? "all" : "practice") });
+      };
       const btnFc = $("#btnMatchToFlashcard");
       if (btnFc) btnFc.onclick = () => {
         S.matchSession = null;
@@ -3474,6 +3578,35 @@ function renderMatchView() {
         if (location.hash !== "#hoc") location.hash = "#hoc";
         else VIEWS["hoc"]();
       };
+      document.querySelectorAll("[data-match-set-lvl]").forEach((sel) => {
+        sel.onchange = async () => {
+          const item = ms.byId.get(sel.dataset.matchSetLvl);
+          if (!item || !item.n) return;
+          const newLvl = Number(sel.value);
+          if (!Number.isInteger(newLvl) || newLvl < 1 || newLvl > 5) return;
+          sel.disabled = true;
+          try {
+            await applyWordLevel(item.n, newLvl);
+            if (S.matchSession !== ms) return;
+            const row = sel.closest("[data-match-lvl-row]");
+            const badge = row && row.querySelector("[data-match-lvl-badge]");
+            if (badge) {
+              const ivlDays = [0, 0, 1, 7, 21, 90][newLvl] || 0;
+              badge.className = `px-2 py-0.5 rounded-full text-[11px] font-semibold border ${newLvl === 1 ? "bg-cinnabar-subtle text-primary border-primary/20" : "bg-jade-subtle text-secondary border-secondary/20"}`;
+              badge.textContent = ivlDays ? `Đã chỉnh: ${LEVELS[newLvl]} · ${ivlDays}n` : `Đã chỉnh: ${LEVELS[newLvl]}`;
+            }
+            syncNextMatchBtn();
+            showToast(`Đã đặt "${item.w}" sang mức ${LEVELS[newLvl]}!`);
+          } catch (err) {
+            console.error("Failed to override match word level:", err);
+            const cur = noteLevel(item.n);
+            sel.value = cur > 0 ? String(cur) : "";
+            showToast("Không lưu được mức nhớ mới.");
+          } finally {
+            sel.disabled = false;
+          }
+        };
+      });
     };
 
     ms._gradeChain.then(renderSummary, renderSummary);
@@ -3573,13 +3706,16 @@ function renderMatchView() {
         </div>
       </section>
 
-      <footer class="hidden sm:flex items-center justify-center gap-3 text-xs text-outline">
-        <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">1–5</kbd> Chọn chữ Hán</span>
-        <span>•</span>
-        <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">A–E</kbd> Chọn nghĩa</span>
-        <span>•</span>
-        <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">Esc</kbd> Bỏ chọn</span>
-      </footer>
+      <div class="flex flex-col items-center justify-center gap-1.5 text-center text-xs text-on-surface-variant">
+        <div>${ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS" : (ms.isRetry ? "Củng cố lại các từ vừa nhầm" : "Đúng ngay → tự tăng bậc nhớ & giãn lịch SRS · Nhầm → về Mới học để ôn lại")}</div>
+        <div class="hidden sm:flex items-center justify-center gap-3">
+          <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">1–5</kbd> Chọn chữ Hán</span>
+          <span>•</span>
+          <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">A–E</kbd> Chọn nghĩa</span>
+          <span>•</span>
+          <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">Esc</kbd> Bỏ chọn</span>
+        </div>
+      </div>
     </div>
   `);
 
@@ -3707,7 +3843,10 @@ function renderMatchView() {
       if (entry && !ms.gradedIds.has(entry.id)) {
         ms.gradedIds.add(entry.id);
         const hadMistake = (ms.mistakes[entry.id] || 0) > 0;
-        ms._gradeChain = ms._gradeChain.then(() => gradeMatchWord(entry, hadMistake, ms.isRetry)).catch((err) => console.warn("Match grade failed:", err));
+        ms._gradeChain = ms._gradeChain
+          .then(() => gradeMatchWord(entry, hadMistake, ms.isRetry))
+          .then((res) => { if (res) ms.levelChanges[entry.id] = res; })
+          .catch((err) => console.warn("Match grade failed:", err));
       }
 
       const boardCleared = board.left.every((t) => t.matched);

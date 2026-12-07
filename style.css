@@ -2717,6 +2717,7 @@ a {
   background: #241f1e;
   opacity: 0.32;
 }
+#matchLevelDetails > summary::-webkit-details-marker { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
