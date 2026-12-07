@@ -44,19 +44,27 @@ function schedule(prev, grade, now) {
         learning_steps: pr.learning_steps || 0,
         last_review: pr.last_review ? new Date(pr.last_review) : undefined
       };
-    } else if (prev && prev.state === "review" && prev.ivl > 0) {
+    } else if (prev && prev.state === "review") {
+      const ivlSafe = Math.max(1, prev.ivl || 1);
       card = {
         due: new Date(prev.due || now),
-        stability: Math.max(1, prev.ivl),
+        stability: ivlSafe,
         difficulty: 5,
-        elapsed_days: prev.ivl,
-        scheduled_days: prev.ivl,
+        elapsed_days: ivlSafe,
+        scheduled_days: ivlSafe,
         reps: prev.reps || 1,
         lapses: prev.lapses || 0,
         state: 2,
         learning_steps: 0,
-        last_review: new Date(prev.last || (now - prev.ivl * DAY))
+        last_review: new Date(prev.last || (now - ivlSafe * DAY))
       };
+    } else if (prev && (prev.state === "learn" || prev.state === "relearn")) {
+      card = Object.assign(FSRS.createEmptyCard(nowDate), {
+        reps: prev.reps || 0,
+        lapses: prev.lapses || 0,
+        learning_steps: prev.step || 0,
+        last_review: prev.last ? new Date(prev.last) : undefined
+      });
     } else {
       card = FSRS.createEmptyCard(nowDate);
     }

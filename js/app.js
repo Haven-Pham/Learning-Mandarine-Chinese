@@ -1791,6 +1791,7 @@ VIEWS["trang-chu"] = () => {
     if (noteLapses(n) > 0 || l === 1) weakCount++;
   }
   const learned = vocab.length - lv[0];
+  const weakMatchCount = typeof countWeakMatchWords === "function" ? countWeakMatchWords() : 0;
   const c = todayCounts();
   const st = todayStats();
   const summary = studySummary(S.stats, Date.now());
@@ -2463,7 +2464,10 @@ VIEWS["trang-chu"] = () => {
             <span class="w-1.5 h-5 rounded-full bg-primary-container"></span>
             <h2 class="font-headline-md text-headline-md text-on-surface m-0">Lối tắt luyện tập</h2>
           </div>
-          ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : `<span class="text-xs text-outline">Chọn kỹ năng bạn muốn rèn hôm nay</span>`}
+          <div class="flex items-center gap-3 flex-wrap">
+            ${weakMatchCount > 0 ? `<a href="#hoc/tu-yeu" id="homeQuickWeakMatch" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-amber-subtle border border-tertiary/30 text-xs font-semibold text-tertiary hover:bg-tertiary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">target</span><span>Ghép từ hay quên (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatchCount))}) →</span></a>` : ""}
+            ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : (!weakMatchCount ? `<span class="text-xs text-outline">Chọn kỹ năng bạn muốn rèn hôm nay</span>` : "")}
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
@@ -3156,19 +3160,80 @@ function countDueMatchWords(q) {
   }
   return seen.size;
 }
-function collectMatchPool(scope = "review", limit = MATCH_ROUND_SIZE) {
+function getWeakMatchCandidates(now = Date.now(), preferUnseenIds = null) {
+  const tomorrow0 = dayStart(now) + DAY;
+  const byWord = new Map();
+  for (const n of S.notes) {
+    if (!n || n.kind !== "vocab" || !n.w) continue;
+    if (n.deck && n.deck.id === "bo-thu") continue;
+    const lapses = noteLapses(n);
+    const lvl = noteLevel(n);
+    if (!(lapses > 0 || lvl === 1)) continue;
+    if (!shortMatchMeaning(n).short) continue;
+    const types = typesOf(n);
+    let isDueToday = false;
+    let dueCardType = "";
+    let topLapseType = "";
+    let topLapseVal = -1;
+    let lastReviewed = 0;
+    for (const [t] of types) {
+      const st = S.srs.get(cardId(n, t));
+      if (!st || st.state === "new") continue;
+      if ((st.last || 0) > lastReviewed) lastReviewed = st.last || 0;
+      if ((st.lapses || 0) > topLapseVal) { topLapseVal = st.lapses || 0; topLapseType = t; }
+      if (st.state === "learn" || st.state === "relearn" || (st.due || 0) < tomorrow0) {
+        isDueToday = true;
+        if (!dueCardType) dueCardType = t;
+      }
+    }
+    const cand = {
+      n,
+      lapses,
+      lvl,
+      isDueToday,
+      lastReviewed,
+      seenRecently: (preferUnseenIds && preferUnseenIds.has(n.key)) ? 1 : 0,
+      cardType: dueCardType || topLapseType || (types[0] && types[0][0]) || "rec"
+    };
+    const prev = byWord.get(n.w);
+    if (
+      !prev ||
+      (cand.isDueToday && !prev.isDueToday) ||
+      (cand.isDueToday === prev.isDueToday && cand.lapses > prev.lapses) ||
+      (cand.isDueToday === prev.isDueToday && cand.lapses === prev.lapses && cand.lvl < prev.lvl)
+    ) {
+      byWord.set(n.w, cand);
+    }
+  }
+  const allCands = [...byWord.values()];
+  // If every weak candidate was already seen in this cumulative cycle, wrap cleanly instead of freezing order
+  if (preferUnseenIds && preferUnseenIds.size > 0 && allCands.every((c) => c.seenRecently === 1)) {
+    for (const c of allCands) c.seenRecently = 0;
+  }
+  return allCands.sort((a, b) =>
+    (a.seenRecently - b.seenRecently) ||
+    (Number(b.isDueToday) - Number(a.isDueToday)) ||
+    (b.lapses - a.lapses) ||
+    (Number(b.lvl === 1) - Number(a.lvl === 1)) ||
+    (a.lastReviewed - b.lastReviewed)
+  );
+}
+function countWeakMatchWords() {
+  return getWeakMatchCandidates().length;
+}
+function collectMatchPool(scope = "review", limit = MATCH_ROUND_SIZE, opts = {}) {
   const now = Date.now();
   const q = buildQueue(now);
   const picked = [];
   const seenW = new Set();
-  const pushNote = (n, source, cardType) => {
+  const pushNote = (n, source, cardType, extra = null) => {
     if (!n || n.kind !== "vocab" || !n.w || seenW.has(n.w)) return false;
     if (n.deck && n.deck.id === "bo-thu") return false;
     const m = shortMatchMeaning(n);
     if (!m.short) return false;
     const it = itemOf(n);
     seenW.add(n.w);
-    picked.push({
+    picked.push(Object.assign({
       id: n.key,
       n,
       w: n.w,
@@ -3177,10 +3242,19 @@ function collectMatchPool(scope = "review", limit = MATCH_ROUND_SIZE) {
       meaning: m.short,
       fullMeaning: m.full,
       source,
+      lapses: noteLapses(n),
       cardType: cardType || (typesOf(n)[0] && typesOf(n)[0][0]) || "rec"
-    });
+    }, extra || {}));
     return picked.length >= limit;
   };
+
+  if (scope === "weak") {
+    const weakCands = getWeakMatchCandidates(now, opts.preferUnseenIds || null);
+    for (const c of weakCands) {
+      if (pushNote(c.n, c.isDueToday ? "due" : "practice", c.cardType, { lapses: c.lapses })) return picked;
+    }
+    return picked;
+  }
 
   if (scope === "review" || scope === "all") {
     for (const r of q.learn) if (pushNote(r.n, "due", r.t)) return picked;
@@ -3321,35 +3395,70 @@ async function startMatchSession(opts = {}) {
 
   let items = Array.isArray(opts.customItems) && opts.customItems.length
     ? opts.customItems.map((it) => Object.assign({}, it))
-    : collectMatchPool(scope, MATCH_ROUND_SIZE);
+    : collectMatchPool(scope, MATCH_ROUND_SIZE, { preferUnseenIds: opts.preferUnseenIds || null });
 
-  // If pool is empty because meanings aren't loaded yet, fetch Vietnamese meanings for due/active notes once
+  // If pool is empty because meanings aren't loaded yet, fetch Vietnamese meanings for due/active/weak notes once
   if (!items.length && typeof ensureVi === "function") {
-    const q = buildQueue(Date.now());
-    const missing = [...q.learn, ...q.review, ...q.fresh].slice(0, 40).map((r) => r.n.w).filter(Boolean);
+    let missing = [];
+    if (scope === "weak") {
+      const weakRaw = S.notes
+        .filter((n) => n.kind === "vocab" && n.w && !(n.deck && n.deck.id === "bo-thu") && (noteLapses(n) > 0 || noteLevel(n) === 1))
+        .sort((a, b) => (noteLapses(b) - noteLapses(a)) || (noteLevel(a) - noteLevel(b)));
+      const seenM = new Set();
+      for (const n of weakRaw) {
+        if (seenM.has(n.w)) continue;
+        seenM.add(n.w);
+        missing.push(n.w);
+        if (missing.length >= 40) break;
+      }
+    } else {
+      const q = buildQueue(Date.now());
+      missing = [...q.learn, ...q.review, ...q.fresh].slice(0, 40).map((r) => r.n.w).filter(Boolean);
+    }
     if (missing.length) {
       try { await ensureVi(missing); } catch (e) {}
       if (window._matchSeq !== seq) return;
-      items = collectMatchPool(scope, MATCH_ROUND_SIZE);
+      items = collectMatchPool(scope, MATCH_ROUND_SIZE, { preferUnseenIds: opts.preferUnseenIds || null });
     }
   }
 
   if (!items.length) {
     S.matchSession = null;
+    if (scope === "weak") {
+      const hasAnyWeakNotes = S.notes.some((n) => n.kind === "vocab" && n.w && !(n.deck && n.deck.id === "bo-thu") && (noteLapses(n) > 0 || noteLevel(n) === 1));
+      showToast(hasAnyWeakNotes
+        ? "Các từ hay quên hiện chưa có nghĩa tiếng Việt để ghép cặp — hãy ôn bằng Flashcard."
+        : "Tuyệt vời! Hiện chưa có từ hay quên nào cần củng cố.");
+      const target = location.hash === "#thu-muc/hay-quen" ? "#hoc" : "#thu-muc/hay-quen";
+      try { history.replaceState(null, "", target); } catch (e) { location.hash = target; return; }
+      route();
+      return;
+    }
     showToast("Chưa có từ vựng nào có nghĩa để ghép cặp. Hãy bật ít nhất 1 cấp độ TOCFL trong Thư mục.");
     location.hash = "#hoc";
     return;
   }
 
   const byId = new Map(items.map((it) => [it.id, it]));
-  const isPractice = scope === "practice" || items.every((it) => it.source === "practice");
+  const isWeak = scope === "weak";
+  const fromWeak = Boolean(opts.fromWeak || isWeak);
+  const isPractice = scope === "practice" || (!isWeak && scope !== "retry" && items.every((it) => it.source === "practice"));
+  const dueCount = items.filter((it) => it.source !== "practice").length;
+  const seenBase = (isWeak && opts.preferUnseenIds && opts.preferUnseenIds.size > 0 && items.every((it) => opts.preferUnseenIds.has(it.id)))
+    ? []
+    : [...(opts.seenWeakIds || [])];
+  const seenWeakIds = fromWeak ? new Set([...seenBase, ...items.map((it) => it.id)]) : new Set();
   const listenMode = typeof opts.listenMode === "boolean" ? opts.listenMode : getMatchPref("shth-match-listen", false);
   const audioOn = listenMode ? true : getMatchPref("shth-match-audio", true);
   S.matchSession = {
     seq,
     scope: isPractice ? "practice" : scope,
     isRetry: scope === "retry",
+    isWeak,
+    fromWeak,
+    seenWeakIds,
     isPractice,
+    dueCount,
     items,
     byId,
     boards: buildMatchBoards(items, MATCH_BOARD_SIZE),
@@ -3389,6 +3498,8 @@ function renderMatchView() {
       const elapsed = fmtMatchElapsed((ms.finishedAt || Date.now()) - ms.startedAt);
       const cAfter = todayCounts();
       const dueMatchAfter = countDueMatchWords(cAfter.q);
+      const inWeakFlow = Boolean(ms.isWeak || ms.fromWeak);
+      const weakAfter = inWeakFlow ? countWeakMatchWords() : 0;
       const stAfter = todayStats();
       const reviewedToday = Math.max(0, stAfter.reviews - stAfter.newCards);
       const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
@@ -3405,6 +3516,29 @@ function renderMatchView() {
           else maintainedCnt++;
         }
       }
+      const missedSuffix = (ms.isPractice || ms.isRetry)
+        ? ""
+        : (ms.isWeak
+          ? (lapsedCnt === 0 ? " · giữ nguyên lịch SRS" : (lapsedCnt < missedItems.length ? ` · ${fmt(lapsedCnt)} từ đến hạn về Mới học` : " · đã đưa về Mới học"))
+          : " · đã đưa về Mới học");
+      const nextRoundIcon = (liveWeak) => ms.listenMode ? "headphones" : (inWeakFlow && liveWeak > 0 ? "target" : "style");
+      const nextRoundText = (liveDue, liveFresh, liveWeak) => {
+        if (inWeakFlow) {
+          if (liveWeak > 0) {
+            return `${ms.listenMode ? "Nghe rèn tiếp" : "Rèn tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveWeak))} từ hay quên (còn ${fmt(liveWeak)}) →`;
+          }
+          return liveDue > 0
+            ? `Hết từ hay quên! Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, liveDue))} từ đến hạn →`
+            : (liveFresh > 0
+              ? `Hết từ hay quên! Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, liveFresh))} từ mới hôm nay →`
+              : "Hết từ hay quên! Ôn luyện thêm 20 từ đã học →");
+        }
+        return liveDue > 0
+          ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ôn tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveDue))} từ đến hạn (còn ${fmt(liveDue)}) →`
+          : (liveFresh > 0
+            ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ghép tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveFresh))} từ mới hôm nay →`
+            : (ms.listenMode ? "Nghe ghép thêm 20 từ đã học →" : "Ôn luyện thêm 20 từ đã học →"));
+      };
 
       setView(`
         <div class="w-full max-w-3xl mx-auto px-margin-mobile md:px-margin py-space-lg md:py-space-xl flex flex-col gap-space-lg">
@@ -3415,7 +3549,7 @@ function renderMatchView() {
                   <span class="material-symbols-outlined text-[32px]" aria-hidden="true">${missedItems.length === 0 ? "emoji_events" : "verified"}</span>
                 </div>
                 <div>
-                  <span class="text-xs font-semibold uppercase tracking-wider text-secondary">${ms.isRetry ? "Hoàn thành củng cố từ nhầm" : (ms.isPractice ? (ms.listenMode ? "Hoàn thành Nghe ghép tự do" : "Hoàn thành ôn luyện tự do") : (ms.listenMode ? "Hoàn thành lượt Nghe ghép nghĩa" : "Hoàn thành lượt ghép cặp"))}</span>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-secondary">${ms.isRetry ? "Hoàn thành củng cố từ nhầm" : (ms.isWeak ? (ms.listenMode ? "Hoàn thành Nghe rèn Từ hay quên" : "Hoàn thành lượt rèn Từ hay quên") : (ms.isPractice ? (ms.listenMode ? "Hoàn thành Nghe ghép tự do" : "Hoàn thành ôn luyện tự do") : (ms.listenMode ? "Hoàn thành lượt Nghe ghép nghĩa" : "Hoàn thành lượt ghép cặp")))}</span>
                   <h1 class="font-headline-lg text-2xl font-bold text-on-surface m-0 mt-0.5">${fmt(total)}/${fmt(total)} từ đã ghép xong!</h1>
                 </div>
               </div>
@@ -3456,7 +3590,7 @@ function renderMatchView() {
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <h2 class="text-sm font-bold text-primary m-0 flex items-center gap-1.5">
                     <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error_outline</span>
-                    <span>Từ nhầm trong lượt vừa rồi (${fmt(missedItems.length)} từ${ms.isPractice || ms.isRetry ? "" : " · đã đưa về Mới học"})</span>
+                    <span>Từ nhầm trong lượt vừa rồi (${fmt(missedItems.length)} từ${missedSuffix})</span>
                   </h2>
                   <button type="button" id="btnRetryMissedMatch" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-cinnabar-subtle hover:bg-primary-container text-primary hover:text-on-primary text-xs font-semibold border border-primary/20 transition-colors inline-flex items-center gap-1">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">replay</span>
@@ -3483,7 +3617,7 @@ function renderMatchView() {
             ` : `
               <div class="p-3 rounded-xl bg-jade-subtle text-secondary text-xs font-semibold flex items-center gap-2 border border-secondary/20">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
-                <span>${ms.isRetry ? "Tuyệt vời! Bạn đã nhớ trọn vẹn toàn bộ các từ vừa nhầm." : (ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS hiện tại." : "Xuất sắc! Toàn bộ từ đã tự động tăng khoảng cách ngày ôn theo thuật toán SRS.")}</span>
+                <span>${ms.isRetry ? "Tuyệt vời! Bạn đã nhớ trọn vẹn toàn bộ các từ vừa nhầm." : (ms.isWeak ? (ms.dueCount === 0 ? "Tuyệt vời! Bạn đã củng cố trọn vẹn lượt từ hay quên này (các từ chưa đến hạn giữ nguyên lịch SRS)." : (ms.dueCount < total ? "Xuất sắc! Các từ hay quên đến hạn đã cập nhật SRS, các từ còn lại được củng cố an toàn." : "Xuất sắc! Toàn bộ từ hay quên đã vượt qua lượt rèn và tự động cập nhật lịch SRS.")) : (ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS hiện tại." : "Xuất sắc! Toàn bộ từ đã tự động tăng khoảng cách ngày ôn theo thuật toán SRS."))}</span>
               </div>
             `}
 
@@ -3500,6 +3634,7 @@ function renderMatchView() {
                 ${ms.items.map((it) => {
                   const lc = lcMap[it.id];
                   const curLvl = it.n ? noteLevel(it.n) : 0;
+                  const liveLapses = it.n ? noteLapses(it.n) : (it.lapses || 0);
                   let badgeCls = "bg-paper-muted text-on-surface-variant border-border-subtle";
                   let badgeTxt = `Mức: ${LEVELS[curLvl] || LEVELS[0]}`;
                   if (lc && !lc.skipped) {
@@ -3523,6 +3658,7 @@ function renderMatchView() {
                           <a href="#tu/${encodeURIComponent(it.w)}" class="font-serif text-base font-bold text-on-surface hover:text-primary no-underline" lang="zh-Hant">${esc(it.w)}</a>
                           <span class="font-code text-xs text-primary">${esc(it.py)}</span>
                           <span data-match-lvl-badge="${esc(it.id)}" class="px-2 py-0.5 rounded-full text-[11px] font-semibold border ${badgeCls}">${esc(badgeTxt)}</span>
+                          ${(inWeakFlow && liveLapses > 0) ? `<span class="px-1.5 py-0.5 rounded-full text-[11px] font-code font-semibold bg-amber-subtle text-tertiary border border-tertiary/30">Quên ${fmt(liveLapses)}×</span>` : ""}
                         </div>
                         <div class="text-xs text-on-surface-variant truncate" title="${esc(it.fullMeaning)}">${esc(it.fullMeaning)}</div>
                       </div>
@@ -3543,15 +3679,15 @@ function renderMatchView() {
 
             <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-2 border-t border-border-subtle">
               <button type="button" id="btnNextMatchRound" class="w-full sm:w-auto sm:flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${ms.listenMode ? "headphones" : "style"}</span>
-                <span id="btnNextMatchRoundLabel">${dueMatchAfter > 0 ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ôn tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, dueMatchAfter))} từ đến hạn (còn ${fmt(dueMatchAfter)}) →` : (cAfter.fresh > 0 ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ghép tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, cAfter.fresh))} từ mới hôm nay →` : (ms.listenMode ? "Nghe ghép thêm 20 từ đã học →" : "Ôn luyện thêm 20 từ đã học →"))}</span>
+                <span id="btnNextMatchRoundIcon" class="material-symbols-outlined text-[20px]" aria-hidden="true">${nextRoundIcon(weakAfter)}</span>
+                <span id="btnNextMatchRoundLabel">${nextRoundText(dueMatchAfter, cAfter.fresh, weakAfter)}</span>
               </button>
               <button type="button" id="btnMatchToFlashcard" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-muted hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_carousel</span>
                 <span>Flashcard chi tiết</span>
               </button>
-              <a href="#trang-chu" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition-colors">
-                <span>Trang chủ</span>
+              <a href="${inWeakFlow ? "#thu-muc/hay-quen" : "#trang-chu"}" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition-colors">
+                <span>${inWeakFlow ? "Sổ tay từ hay quên" : "Trang chủ"}</span>
               </a>
             </div>
           </section>
@@ -3563,11 +3699,10 @@ function renderMatchView() {
         if (!lbl) return;
         const liveC = todayCounts();
         const liveDue = countDueMatchWords(liveC.q);
-        lbl.textContent = liveDue > 0
-          ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ôn tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveDue))} từ đến hạn (còn ${fmt(liveDue)}) →`
-          : (liveC.fresh > 0
-            ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ghép tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveC.fresh))} từ mới hôm nay →`
-            : (ms.listenMode ? "Nghe ghép thêm 20 từ đã học →" : "Ôn luyện thêm 20 từ đã học →"));
+        const liveWeak = inWeakFlow ? countWeakMatchWords() : 0;
+        lbl.textContent = nextRoundText(liveDue, liveC.fresh, liveWeak);
+        const ic = $("#btnNextMatchRoundIcon");
+        if (ic) ic.textContent = nextRoundIcon(liveWeak);
       };
       const detEl = $("#matchLevelDetails");
       const detToggleEl = $("#matchLevelDetailsToggle");
@@ -3577,9 +3712,31 @@ function renderMatchView() {
         };
       }
       const btnRetry = $("#btnRetryMissedMatch");
-      if (btnRetry) btnRetry.onclick = () => startMatchSession({ scope: "retry", customItems: missedItems, listenMode: ms.listenMode });
+      if (btnRetry) btnRetry.onclick = () => startMatchSession({
+        scope: "retry",
+        customItems: missedItems,
+        listenMode: ms.listenMode,
+        fromWeak: inWeakFlow,
+        seenWeakIds: ms.seenWeakIds
+      });
       const btnNext = $("#btnNextMatchRound");
       if (btnNext) btnNext.onclick = () => {
+        if (inWeakFlow) {
+          const liveWeak = countWeakMatchWords();
+          if (liveWeak > 0) {
+            const cumSeen = new Set([...(ms.seenWeakIds || []), ...ms.items.map((it) => it.id)]);
+            startMatchSession({
+              scope: "weak",
+              listenMode: ms.listenMode,
+              preferUnseenIds: cumSeen,
+              seenWeakIds: cumSeen
+            });
+            return;
+          }
+          try {
+            history.replaceState(null, "", ms.listenMode ? "#hoc/nghe-ghep" : "#hoc/ghep-cap");
+          } catch (e) {}
+        }
         const liveC = todayCounts();
         const liveDue = countDueMatchWords(liveC.q);
         startMatchSession({ scope: liveDue > 0 ? "review" : (liveC.fresh > 0 ? "all" : "practice"), listenMode: ms.listenMode });
@@ -3642,7 +3799,7 @@ function renderMatchView() {
   const totalWords = ms.items.length;
   const pct = totalWords ? Math.round((ms.matchedTotal / totalWords) * 100) : 0;
   const rightLabels = ["A", "B", "C", "D", "E"];
-  const scopeLabel = ms.isRetry ? "Củng cố từ nhầm" : (ms.isPractice ? "Ôn luyện tự do" : (ms.listenMode ? "Nghe ghép nghĩa" : "Ôn nhanh"));
+  const scopeLabel = ms.isRetry ? "Củng cố từ nhầm" : (ms.isWeak ? "Từ hay quên · ưu tiên sai nhiều" : (ms.isPractice ? "Ôn luyện tự do" : (ms.listenMode ? "Nghe ghép nghĩa" : "Ôn nhanh")));
 
   setView(`
     <div class="w-full max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-md md:py-space-lg flex flex-col gap-space-md">
@@ -3650,10 +3807,10 @@ function renderMatchView() {
       <section class="bg-paper-card rounded-2xl p-3.5 sm:p-space-md border border-border-subtle shadow-sm flex flex-col gap-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface-container p-1 rounded-xl">
-            <button type="button" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg bg-paper-card text-primary shadow-sm text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" aria-pressed="true">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ms.listenMode ? "headphones" : "style"}</span>
-              <span class="sm:hidden">${ms.listenMode ? "Nghe ghép" : "Ghép cặp"}</span>
-              <span class="hidden sm:inline">${ms.listenMode ? "Nghe ghép nghĩa" : "Ghép cặp nhanh"}</span>
+            <button type="button" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg bg-paper-card ${ms.isWeak ? "text-tertiary" : "text-primary"} shadow-sm text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" aria-pressed="true">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ms.listenMode ? "headphones" : (ms.isWeak ? "target" : "style")}</span>
+              <span class="sm:hidden">${ms.listenMode ? (ms.isWeak ? "Nghe từ yếu" : "Nghe ghép") : (ms.isWeak ? "Từ hay quên" : "Ghép cặp")}</span>
+              <span class="hidden sm:inline">${ms.listenMode ? (ms.isWeak ? "Nghe rèn Từ hay quên" : "Nghe ghép nghĩa") : (ms.isWeak ? "Rèn Từ hay quên" : "Ghép cặp nhanh")}</span>
             </button>
             <button type="button" id="btnSwitchToFlashcard" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg text-on-surface-variant hover:text-on-surface text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors" aria-pressed="false">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_carousel</span>
@@ -3741,7 +3898,7 @@ function renderMatchView() {
       </section>
 
       <div class="flex flex-col items-center justify-center gap-1.5 text-center text-xs text-on-surface-variant">
-        <div>${ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS" : (ms.isRetry ? "Củng cố lại các từ vừa nhầm" : "Đúng ngay → tự tăng bậc nhớ & giãn lịch SRS · Nhầm → về Mới học để ôn lại")}</div>
+        <div>${ms.isWeak ? "Ưu tiên từ có số lần quên cao nhất · Từ đến hạn cập nhật SRS, từ chưa đến hạn chỉ củng cố" : (ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS" : (ms.isRetry ? "Củng cố lại các từ vừa nhầm" : "Đúng ngay → tự tăng bậc nhớ & giãn lịch SRS · Nhầm → về Mới học để ôn lại"))}</div>
         <div class="hidden sm:flex items-center justify-center gap-3">
           <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">1–5</kbd> ${ms.listenMode ? "Nghe & chọn loa" : "Chọn chữ Hán"}</span>
           <span>•</span>
@@ -3794,7 +3951,7 @@ function renderMatchView() {
         showToast("Trình duyệt không hỗ trợ đọc tự động — hãy tắt \"Ẩn chữ\" nếu không nghe thấy.");
       }
       try {
-        history.replaceState(null, "", ms.listenMode ? "#hoc/nghe-ghep" : "#hoc/ghep-cap");
+        history.replaceState(null, "", (ms.isWeak || ms.fromWeak) ? "#hoc/tu-yeu" : (ms.listenMode ? "#hoc/nghe-ghep" : "#hoc/ghep-cap"));
       } catch (e) {}
       renderMatchView();
       const nextListen = $("#btnMatchListen");
@@ -4057,10 +4214,18 @@ function renderMatchView() {
 }
 
 VIEWS["hoc"] = (arg) => {
+  if (arg === "tu-yeu") {
+    if (S.matchSession && !S.matchSession.finished && (S.matchSession.isWeak || S.matchSession.fromWeak)) {
+      renderMatchView();
+      return;
+    }
+    startMatchSession({ scope: "weak", listenMode: false });
+    return;
+  }
   if (arg === "ghep-cap" || arg === "nghe-ghep") {
     const wantListen = arg === "nghe-ghep";
     setMatchPref("shth-match-listen", wantListen);
-    if (S.matchSession && !S.matchSession.finished) {
+    if (S.matchSession && !S.matchSession.finished && !S.matchSession.isWeak && !S.matchSession.fromWeak) {
       if (S.matchSession.listenMode !== wantListen) {
         S.matchSession.listenMode = wantListen;
         S.matchSession.audioOn = wantListen ? true : getMatchPref("shth-match-audio", true);
@@ -4093,6 +4258,7 @@ VIEWS["hoc"] = (arg) => {
   if (!S.session) {
     const c = todayCounts();
     const dueMatch = countDueMatchWords(c.q);
+    const weakMatch = countWeakMatchWords();
     const st = todayStats();
     const targetNew = Math.max(1, Number(S.settings.newPerDay || 8));
     const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
@@ -4135,6 +4301,12 @@ VIEWS["hoc"] = (arg) => {
               <span class="material-symbols-outlined text-[20px]">headphones</span>
               <span>Nghe ghép nghĩa (ẩn chữ)</span>
             </button>
+            ${weakMatch > 0 ? `
+              <button type="button" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-amber-subtle text-tertiary border border-tertiary/30 font-semibold hover:bg-tertiary hover:text-white transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startWeakMatch" title="Ghép cặp tập trung vào các từ từng trả lời sai hoặc ở mức Mới học">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">target</span>
+                <span>Rèn từ hay quên (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatch))}/${fmt(weakMatch)} từ)</span>
+              </button>
+            ` : ""}
             ${c.fresh > 0 ? `
               <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-secondary text-white font-semibold hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startNew">
                 <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
@@ -4180,6 +4352,8 @@ VIEWS["hoc"] = (arg) => {
     if (bMatch) bMatch.onclick = () => { setMatchPref("shth-match-listen", false); location.hash = "#hoc/ghep-cap"; };
     const bListenMatch = $("#startListenMatch");
     if (bListenMatch) bListenMatch.onclick = () => { location.hash = "#hoc/nghe-ghep"; };
+    const bWeakMatch = $("#startWeakMatch");
+    if (bWeakMatch) bWeakMatch.onclick = () => { location.hash = "#hoc/tu-yeu"; };
     const b = $("#start");
     if (b) b.onclick = () => launchSession("all", c.total);
     const bNew = $("#startNew");
@@ -5537,7 +5711,10 @@ VIEWS["thu-muc"] = (id) => {
       return;
     }
     if (id === "hay-quen") {
-      const weakNotes = vocab.filter((n) => noteLapses(n) > 0 || noteLevel(n) === 1);
+      const weakNotes = vocab
+        .filter((n) => noteLapses(n) > 0 || noteLevel(n) === 1)
+        .sort((a, b) => (noteLapses(b) - noteLapses(a)) || (noteLevel(a) - noteLevel(b)));
+      const weakMatchCount = countWeakMatchWords();
       setView(`
         <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-lg">
           <div class="flex items-center gap-1.5 flex-wrap text-sm">
@@ -5551,9 +5728,22 @@ VIEWS["thu-muc"] = (id) => {
           <div class="bg-paper-card rounded-2xl p-4 sm:p-space-lg border border-border-subtle shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-space-md">
             <div>
               <h1 class="font-headline-lg text-2xl font-bold text-on-surface m-0">Sổ tay từ hay quên (${fmt(weakNotes.length)} từ)</h1>
-              <p class="text-sm text-on-surface-variant mt-1 mb-0">Các từ vựng bạn từng trả lời sai hoặc đang ở mức Mới học (Cấp 1).</p>
+              <p class="text-sm text-on-surface-variant mt-1 mb-0">Các từ vựng bạn từng trả lời sai hoặc đang ở mức Mới học (Cấp 1), xếp theo số lần quên từ cao xuống thấp.</p>
             </div>
-            ${weakNotes.length ? `<button type="button" id="btnStudyWeakAll" class="min-h-[42px] px-4 py-2 rounded-xl bg-primary-container text-white font-semibold text-xs hover:bg-primary transition-colors shadow-sm self-start md:self-auto">Ôn tập ${fmt(weakNotes.length)} từ hay quên →</button>` : `<a href="#hoc" class="min-h-[42px] inline-flex items-center px-4 py-2 rounded-xl bg-primary-container text-white font-semibold text-xs hover:bg-primary transition-colors no-underline self-start md:self-auto">Học phiên hôm nay</a>`}
+            ${weakNotes.length ? `
+              <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                ${weakMatchCount > 0 ? `
+                  <button type="button" id="btnMatchWeakAll" class="min-h-[42px] px-4 py-2 rounded-xl bg-primary-container text-white font-semibold text-xs hover:bg-primary transition-colors shadow-sm inline-flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[17px]" aria-hidden="true">target</span>
+                    <span>Ghép cặp nhanh (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatchCount))}/${fmt(weakMatchCount)} từ)</span>
+                  </button>
+                ` : ""}
+                <button type="button" id="btnStudyWeakAll" class="min-h-[42px] px-4 py-2 rounded-xl bg-paper-muted text-on-surface border border-border-subtle font-semibold text-xs hover:bg-surface-container transition-colors inline-flex items-center gap-1.5">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">view_carousel</span>
+                  <span>Flashcard (${fmt(weakNotes.length)} từ)</span>
+                </button>
+              </div>
+            ` : `<a href="#hoc" class="min-h-[42px] inline-flex items-center px-4 py-2 rounded-xl bg-primary-container text-white font-semibold text-xs hover:bg-primary transition-colors no-underline self-start md:self-auto">Học phiên hôm nay</a>`}
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-space-md">
             ${weakNotes.map((n) => {
@@ -5569,9 +5759,9 @@ VIEWS["thu-muc"] = (id) => {
                     <span class="pill lv-${lvl} shrink-0">${esc(LEVELS[lvl])}</span>
                   </div>
                   <div class="text-xs text-on-surface-variant">${esc(meaningOf(n))}</div>
-                  <div class="pt-2 border-t border-border-subtle flex justify-between text-xs">
+                  <div class="pt-1 border-t border-border-subtle flex items-center justify-between text-xs">
                     <span class="text-outline">Quên: ${noteLapses(n)} lần</span>
-                    <button type="button" class="text-secondary hover:underline font-semibold" onclick="startStudyWord('${esc(it.w)}')">Học từ này →</button>
+                    <button type="button" class="min-h-[40px] px-2 -mr-2 inline-flex items-center text-secondary hover:underline font-semibold" data-study-word="${esc(it.w)}">Học từ này →</button>
                   </div>
                 </div>
               `;
@@ -5579,12 +5769,19 @@ VIEWS["thu-muc"] = (id) => {
           </div>
         </div>
       `);
+      const btnMatchWeak = $("#btnMatchWeakAll");
+      if (btnMatchWeak && weakMatchCount > 0) {
+        btnMatchWeak.onclick = () => { location.hash = "#hoc/tu-yeu"; };
+      }
       const btnWeak = $("#btnStudyWeakAll");
       if (btnWeak && weakNotes.length) {
         btnWeak.onclick = () => {
           startStudyFolder("hay-quen");
         };
       }
+      document.querySelectorAll("[data-study-word]").forEach((btn) => {
+        btn.onclick = () => startStudyWord(btn.dataset.studyWord);
+      });
       return;
     }
 
