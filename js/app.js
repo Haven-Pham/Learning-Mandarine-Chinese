@@ -1097,6 +1097,9 @@ function route(opts) {
   if (window._dialogueTimer) { clearTimeout(window._dialogueTimer); window._dialogueTimer = null; }
   if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
   if (window._goalRerenderTimer) { clearTimeout(window._goalRerenderTimer); window._goalRerenderTimer = null; }
+  if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
+  if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+  window._matchSeq = (window._matchSeq || 0) + 1;
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -1115,7 +1118,7 @@ function route(opts) {
     }
   });
   const fn = VIEWS[name] || VIEWS["trang-chu"];
-  if (name !== "hoc") S.session = null;
+  if (name !== "hoc") { S.session = null; S.matchSession = null; }
   const savedScrollY = preserveScroll ? window.scrollY : 0;
   const ret = fn(arg);
   if (preserveScroll) {
@@ -2116,11 +2119,30 @@ VIEWS["trang-chu"] = () => {
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm">
-            <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] px-space-xl py-3 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-all duration-200 shadow-sm flex items-center justify-center gap-space-sm" id="btn-start-study">
-              <span class="material-symbols-outlined text-[20px]">play_circle</span>
-              <span>${c.due && c.fresh ? 'Bắt đầu học ngay' : c.due ? 'Ôn thẻ đến hạn' : c.fresh ? 'Học thẻ mới' : 'Mở phiên học thêm'}${c.total ? ` (${fmt(c.total)} thẻ)` : ''}</span>
-            </button>
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm flex-wrap">
+            ${(() => {
+              const dueMatchCnt = typeof countDueMatchWords === "function" ? countDueMatchWords(c.q) : c.due;
+              if (dueMatchCnt > 0) {
+                return `
+              <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] px-space-lg py-3 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-all duration-200 shadow-sm flex items-center justify-center gap-space-xs whitespace-nowrap" id="btn-start-match" title="Ôn nhanh 20 từ/lượt bằng ghép cặp + phát âm Đài Loan">
+                <span class="material-symbols-outlined text-[20px]">style</span>
+                <span>Ghép cặp ôn nhanh (${fmt(Math.min(20, dueMatchCnt))}/${fmt(dueMatchCnt)})</span>
+              </button>
+              <button type="button" class="w-full sm:w-auto min-h-[48px] px-space-md py-3 rounded-xl bg-jade-subtle border border-secondary/30 text-secondary font-label-md text-sm font-semibold hover:bg-secondary hover:text-white transition-colors flex items-center justify-center gap-space-xs whitespace-nowrap" id="btn-start-study">
+                <span class="material-symbols-outlined text-[19px]">play_circle</span>
+                <span>Flashcard (${fmt(c.total)})</span>
+              </button>`;
+              }
+              return `
+              <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] px-space-xl py-3 rounded-xl bg-primary-container text-on-primary font-label-md text-label-md font-semibold hover:bg-primary transition-all duration-200 shadow-sm flex items-center justify-center gap-space-sm" id="btn-start-study">
+                <span class="material-symbols-outlined text-[20px]">play_circle</span>
+                <span>${c.due ? 'Ôn thẻ đến hạn' : c.fresh ? 'Học thẻ mới' : 'Mở phiên học thêm'}${c.total ? ` (${fmt(c.total)} thẻ)` : ''}</span>
+              </button>
+              <button type="button" class="w-full sm:w-auto min-h-[48px] px-space-md py-3 rounded-xl bg-jade-subtle border border-secondary/30 text-secondary font-label-md text-sm font-semibold hover:bg-secondary hover:text-white transition-colors flex items-center justify-center gap-space-xs whitespace-nowrap" id="btn-start-match" title="Ôn ghép cặp nhanh 20 từ có âm thanh">
+                <span class="material-symbols-outlined text-[19px]">style</span>
+                <span>Ghép cặp 20 từ</span>
+              </button>`;
+            })()}
             <button type="button" class="w-full sm:w-auto min-h-[48px] px-space-md py-3 rounded-xl bg-paper-muted border border-border-subtle text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors flex items-center justify-center gap-space-xs" id="btnToggleGoalEdit" aria-expanded="false" aria-controls="goalEditBox">
               <span class="material-symbols-outlined text-[18px] text-outline">tune</span>
               <span>Mục tiêu</span>
@@ -2191,7 +2213,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task1Pct}%"></span></div>
             </a>
-            <a href="#hoc" class="home-mission-card sm:col-span-2 ${task2Done ? 'is-done' : ''}" data-mission="review" title="Ôn lại thẻ từ vựng đến hạn hôm nay">
+            <a href="#hoc/ghep-cap" class="home-mission-card sm:col-span-2 ${task2Done ? 'is-done' : ''}" data-mission="review" title="Ôn thẻ đến hạn nhanh bằng ghép cặp 20 từ">
               <div class="flex items-center justify-between text-xs gap-1">
                 <span class="font-semibold text-on-surface truncate">${task2Done ? '✓ ' : ''}Ôn thẻ (${fmt(reviewedToday)}/${fmt(targetRev)})</span>
                 <span class="font-code font-bold shrink-0 ${task2Done ? 'text-secondary' : 'text-primary'}">${task2Pct}%</span>
@@ -2707,10 +2729,19 @@ VIEWS["trang-chu"] = () => {
     };
   }
 
-  // Start study button handler + clickable flashcard mission cards (uses live todayCounts() so auto-saved goal edits apply immediately)
+  // Start study & fast match button handlers + clickable flashcard mission cards
+  const startMatchBtn = $("#btn-start-match");
+  if (startMatchBtn) {
+    startMatchBtn.onclick = () => {
+      S.session = null;
+      S.matchSession = null;
+      location.hash = "#hoc/ghep-cap";
+    };
+  }
   const startBtn = $("#btn-start-study");
   if (startBtn) {
     startBtn.onclick = () => {
+      S.matchSession = null;
       const liveC = todayCounts();
       if (liveC.total) prepareStudySession("all", liveC.total);
       location.hash = "#hoc";
@@ -2722,8 +2753,13 @@ VIEWS["trang-chu"] = () => {
     card.onclick = (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
       const liveC = todayCounts();
+      if (kind === "review") {
+        S.session = null;
+        S.matchSession = null;
+        return; // navigates to #hoc/ghep-cap
+      }
+      S.matchSession = null;
       if (kind === "streak" && liveC.total > 0) prepareStudySession("all", liveC.total);
-      else if (kind === "review" && liveC.due > 0) prepareStudySession("review", liveC.due);
       else if (kind === "new" && liveC.fresh > 0) prepareStudySession("new", liveC.fresh);
     };
   });
@@ -2979,7 +3015,11 @@ function playChime(success = true) {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
-    const ctx = new AudioCtx();
+    if (!window._chimeCtx || window._chimeCtx.state === "closed") {
+      window._chimeCtx = new AudioCtx();
+    }
+    const ctx = window._chimeCtx;
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -3048,40 +3088,775 @@ function getClozeChoices(targetWord, targetBand) {
 }
 
 function prepareStudySession(mode, totalCount) {
+  S.matchSession = null;
+  if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
+  if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+  window._matchSeq = (window._matchSeq || 0) + 1;
   S.session = { answered: 0, shown: false, start: totalCount, lastNote: null, mode, newKeys: new Set(), queue: [] };
   S.session.current = nextCard(Date.now());
 }
 
-VIEWS["hoc"] = () => {
+// =========================================================================
+// FAST 20-WORD AUDIO MATCH REVIEW MODE (4 boards × 5 pairs, SRS-integrated)
+// =========================================================================
+const MATCH_ROUND_SIZE = 20;
+const MATCH_BOARD_SIZE = 5;
+
+function getMatchPref(key, fallback) {
+  try {
+    const v = localStorage.getItem(key);
+    if (v === "1") return true;
+    if (v === "0") return false;
+  } catch (e) {}
+  return fallback;
+}
+function setMatchPref(key, val) {
+  try { localStorage.setItem(key, val ? "1" : "0"); } catch (e) {}
+}
+function shuffleMatchArr(arr) {
+  const out = arr.slice();
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+function fmtMatchElapsed(ms) {
+  const sec = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return m > 0 ? `${m}p ${String(s).padStart(2, "0")}s` : `${s}s`;
+}
+function shortMatchMeaning(n) {
+  const raw = String(meaningOf(n) || "").replace(/\s+/g, " ").trim();
+  if (!raw) return { short: "", full: "" };
+  const short = raw.length > 72 ? raw.slice(0, 69).replace(/[\s,;·\-]+$/, "") + "…" : raw;
+  return { short, full: raw };
+}
+function countDueMatchWords(q) {
+  const queue = q || buildQueue(Date.now());
+  const seen = new Set();
+  for (const r of [...queue.learn, ...queue.review]) {
+    const n = r && r.n;
+    if (!n || n.kind !== "vocab" || !n.w || seen.has(n.w)) continue;
+    if (n.deck && n.deck.id === "bo-thu") continue;
+    if (!shortMatchMeaning(n).short) continue;
+    seen.add(n.w);
+  }
+  return seen.size;
+}
+function collectMatchPool(scope = "review", limit = MATCH_ROUND_SIZE) {
+  const now = Date.now();
+  const q = buildQueue(now);
+  const picked = [];
+  const seenW = new Set();
+  const pushNote = (n, source, cardType) => {
+    if (!n || n.kind !== "vocab" || !n.w || seenW.has(n.w)) return false;
+    if (n.deck && n.deck.id === "bo-thu") return false;
+    const m = shortMatchMeaning(n);
+    if (!m.short) return false;
+    const it = itemOf(n);
+    seenW.add(n.w);
+    picked.push({
+      id: n.key,
+      n,
+      w: n.w,
+      py: it.py || pyOf(n.w) || "",
+      pos: it.pos || "",
+      meaning: m.short,
+      fullMeaning: m.full,
+      source,
+      cardType: cardType || (typesOf(n)[0] && typesOf(n)[0][0]) || "rec"
+    });
+    return picked.length >= limit;
+  };
+
+  if (scope === "review" || scope === "all") {
+    for (const r of q.learn) if (pushNote(r.n, "due", r.t)) return picked;
+    for (const r of q.review) if (pushNote(r.n, "due", r.t)) return picked;
+  }
+  if ((scope === "all" || (scope === "review" && picked.length === 0)) && picked.length < limit) {
+    for (const r of q.fresh) if (pushNote(r.n, "new", r.t)) return picked;
+  }
+  if ((scope === "practice" || picked.length === 0) && picked.length < limit) {
+    const learned = shuffleMatchArr(S.notes.filter((n) => n.kind === "vocab" && noteLevel(n) > 0 && !(n.deck && n.deck.id === "bo-thu")));
+    for (const n of learned) if (pushNote(n, "practice")) return picked;
+  }
+  if (picked.length === 0) {
+    const fallback = shuffleMatchArr(activeNotes().filter((n) => n.kind === "vocab" && !(n.deck && n.deck.id === "bo-thu")));
+    for (const n of fallback) if (pushNote(n, "practice")) return picked;
+  }
+  return picked;
+}
+function buildMatchBoards(items, boardSize = MATCH_BOARD_SIZE) {
+  const numBoards = Math.max(1, Math.ceil(items.length / boardSize));
+  const buckets = Array.from({ length: numBoards }, () => []);
+  const bucketMeanings = Array.from({ length: numBoards }, () => new Set());
+  // Spread items with identical normalized meanings into separate boards whenever possible
+  for (const raw of items) {
+    const item = Object.assign({}, raw);
+    const mk = fold(item.meaning);
+    let targetIdx = -1;
+    for (let b = 0; b < numBoards; b++) {
+      if (buckets[b].length < boardSize && !bucketMeanings[b].has(mk)) {
+        targetIdx = b;
+        break;
+      }
+    }
+    if (targetIdx === -1) {
+      targetIdx = buckets.findIndex((arr) => arr.length < boardSize);
+      if (targetIdx === -1) targetIdx = numBoards - 1;
+    }
+    buckets[targetIdx].push(item);
+    bucketMeanings[targetIdx].add(mk);
+  }
+
+  return buckets.filter((slice) => slice.length > 0).map((slice) => {
+    // Disambiguate any remaining colliding meanings within the same board using a hint that actually differs
+    const groups = new Map();
+    for (const it of slice) {
+      const k = fold(it.meaning);
+      if (!groups.has(k)) groups.set(k, []);
+      groups.get(k).push(it);
+    }
+    for (const dupes of groups.values()) {
+      if (dupes.length <= 1) continue;
+      const posSet = new Set(dupes.map((d) => d.pos || ""));
+      const usePos = posSet.size === dupes.length && !posSet.has("");
+      for (const it of dupes) {
+        const hint = usePos ? it.pos : (it.py || it.pos || (it.n && it.n.band) || "");
+        if (hint) it.meaning = `${it.meaning} (${hint})`;
+      }
+    }
+    return {
+      items: slice,
+      left: shuffleMatchArr(slice.map((it) => ({ id: it.id, w: it.w, py: it.py, matched: false }))),
+      right: shuffleMatchArr(slice.map((it) => ({ id: it.id, meaning: it.meaning, fullMeaning: it.fullMeaning, matched: false })))
+    };
+  });
+}
+
+async function gradeMatchWord(entry, hadMistake, isRetry = false) {
+  // Reinforcement retry rounds and free-practice mode never alter SRS schedules or inflate stats
+  if (isRetry || !entry || entry.source === "practice") return;
+  const now = Date.now();
+  const n = entry.n;
+  if (!n) return;
+  if (!S.srs) S.srs = new Map();
+  if (!S.cards) S.cards = new Map();
+  const validTypes = typesOf(n).map(([t]) => t);
+  const wasNewWord = noteLevel(n) === 0;
+  const grade = hadMistake ? 1 : 3;
+  const tomorrow0 = dayStart(now) + DAY;
+  const gradeAll = S.settings.gradeAll !== false;
+
+  // Only grade the primary/queued skill card plus sibling skills that are actually due today (never touch unstarted wri/clo or future cards)
+  const targetSet = new Set();
+  if (entry.cardType && validTypes.includes(entry.cardType)) targetSet.add(entry.cardType);
+  else if (validTypes[0]) targetSet.add(validTypes[0]);
+
+  if (gradeAll) {
+    for (const t of validTypes) {
+      const st = S.srs.get(cardId(n, t));
+      if (st && st.state !== "new" && (st.state === "learn" || st.state === "relearn" || (st.due || 0) < tomorrow0)) {
+        targetSet.add(t);
+      }
+    }
+  }
+
+  const entries = [];
+  for (const t of targetSet) {
+    const cid = cardId(n, t);
+    const prev = S.srs.get(cid);
+    const base = Object.assign(typeof freshState === "function" ? freshState() : { due: now, ivl: 0, reps: 0, ease: 2.5, lapses: 0, state: "new" }, prev, { w: n.w });
+    let next = (typeof schedule === "function") ? schedule(base, grade, now) : base;
+    next.w = n.w;
+    next.firstSeen = (prev && (prev.firstSeen || prev.last)) || now;
+    // When matched cleanly with 0 mistakes, graduate past today's due window & clear stale learning FSRS payload so next review reads review state cleanly
+    if (!hadMistake && (next.state === "learn" || next.state === "relearn" || (next.due || 0) < tomorrow0)) {
+      next.state = "review";
+      next.ivl = Math.max(1, next.ivl || 1);
+      next.step = 0;
+      next.due = Math.max(next.due || 0, tomorrow0);
+      delete next.fsrs;
+    }
+    S.srs.set(cid, next);
+    S.cards.set(cid, next);
+    markWordSeen(n.key, cid);
+    entries.push([cid, next]);
+  }
+  if (entries.length === 1) {
+    await Store.put("srs", entries[0][0], entries[0][1]);
+  } else if (entries.length > 1) {
+    await Store.putMany("srs", entries);
+  }
+  await saveKin(n, entries);
+  await bumpReviewStats(now, grade, wasNewWord);
+  updateBadge();
+}
+
+async function startMatchSession(opts = {}) {
+  const scope = opts.scope || "review";
+  const seq = (window._matchSeq = (window._matchSeq || 0) + 1);
+  if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
+  if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+  S.session = null;
+
+  let items = Array.isArray(opts.customItems) && opts.customItems.length
+    ? opts.customItems.map((it) => Object.assign({}, it))
+    : collectMatchPool(scope, MATCH_ROUND_SIZE);
+
+  // If pool is empty because meanings aren't loaded yet, fetch Vietnamese meanings for due/active notes once
+  if (!items.length && typeof ensureVi === "function") {
+    const q = buildQueue(Date.now());
+    const missing = [...q.learn, ...q.review, ...q.fresh].slice(0, 40).map((r) => r.n.w).filter(Boolean);
+    if (missing.length) {
+      try { await ensureVi(missing); } catch (e) {}
+      if (window._matchSeq !== seq) return;
+      items = collectMatchPool(scope, MATCH_ROUND_SIZE);
+    }
+  }
+
+  if (!items.length) {
+    S.matchSession = null;
+    showToast("Chưa có từ vựng nào có nghĩa để ghép cặp. Hãy bật ít nhất 1 cấp độ TOCFL trong Thư mục.");
+    location.hash = "#hoc";
+    return;
+  }
+
+  const byId = new Map(items.map((it) => [it.id, it]));
+  const isPractice = scope === "practice" || items.every((it) => it.source === "practice");
+  S.matchSession = {
+    seq,
+    scope: isPractice ? "practice" : scope,
+    isRetry: scope === "retry",
+    isPractice,
+    items,
+    byId,
+    boards: buildMatchBoards(items, MATCH_BOARD_SIZE),
+    boardIdx: 0,
+    matchedTotal: 0,
+    mistakes: {},
+    wrongTaps: 0,
+    gradedIds: new Set(),
+    _gradeChain: Promise.resolve(),
+    startedAt: Date.now(),
+    finishedAt: 0,
+    finished: false,
+    audioOn: getMatchPref("shth-match-audio", true),
+    showPinyin: getMatchPref("shth-match-py", false)
+  };
+  renderMatchView();
+}
+
+function renderMatchView() {
+  const ms = S.matchSession;
+  if (!ms) { VIEWS["hoc"](); return; }
+  if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
+  if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+  window.onkeydown = null;
+
+  // --- SUMMARY SCREEN ---
+  if (ms.finished) {
+    const renderSummary = () => {
+      if (S.matchSession !== ms) return;
+      const total = ms.items.length;
+      const missedItems = ms.items.filter((it) => (ms.mistakes[it.id] || 0) > 0);
+      const cleanCount = total - missedItems.length;
+      const accPct = total ? Math.round((cleanCount / total) * 100) : 100;
+      const elapsed = fmtMatchElapsed((ms.finishedAt || Date.now()) - ms.startedAt);
+      const cAfter = todayCounts();
+      const dueMatchAfter = countDueMatchWords(cAfter.q);
+      const stAfter = todayStats();
+      const reviewedToday = Math.max(0, stAfter.reviews - stAfter.newCards);
+      const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
+      const revDone = reviewedToday >= targetRev || (cAfter.due === 0 && stAfter.reviews > 0);
+      const revPct = revDone ? 100 : Math.min(99, Math.floor((reviewedToday / targetRev) * 100));
+
+      setView(`
+        <div class="w-full max-w-3xl mx-auto px-margin-mobile md:px-margin py-space-lg md:py-space-xl flex flex-col gap-space-lg">
+          <section class="bg-paper-card rounded-2xl p-space-lg md:p-space-xl border border-border-subtle shadow-sm flex flex-col gap-space-md">
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div class="flex items-center gap-3">
+                <div class="w-14 h-14 rounded-2xl bg-jade-subtle text-secondary flex items-center justify-center shrink-0 border border-secondary/20">
+                  <span class="material-symbols-outlined text-[32px]" aria-hidden="true">${missedItems.length === 0 ? "emoji_events" : "verified"}</span>
+                </div>
+                <div>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-secondary">${ms.isRetry ? "Hoàn thành củng cố từ nhầm" : (ms.isPractice ? "Hoàn thành ôn luyện tự do" : "Hoàn thành lượt ghép cặp")}</span>
+                  <h1 class="font-headline-lg text-2xl font-bold text-on-surface m-0 mt-0.5">${fmt(total)}/${fmt(total)} từ đã ghép xong!</h1>
+                </div>
+              </div>
+              <span class="home-band-status-pill bg-jade-subtle text-secondary border border-secondary/20 font-code">${accPct}% đúng ngay</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-xl bg-jade-subtle border border-secondary/20 flex flex-col">
+                <span class="text-xs font-semibold text-secondary uppercase">Chuẩn ngay lần đầu</span>
+                <span class="font-headline-lg text-2xl font-bold text-secondary mt-1">${fmt(cleanCount)}/${fmt(total)}</span>
+                <span class="text-xs text-on-surface-variant">${missedItems.length ? `${fmt(missedItems.length)} từ có nhầm` : "Không sai từ nào!"}</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-subtle border border-tertiary/30 flex flex-col">
+                <span class="text-xs font-semibold text-tertiary uppercase">Thời gian</span>
+                <span class="font-headline-lg text-2xl font-bold text-tertiary mt-1 font-code">${esc(elapsed)}</span>
+                <span class="text-xs text-on-surface-variant">${ms.boards.length} bàn × ghép nhanh</span>
+              </div>
+              <div class="p-3.5 rounded-xl bg-paper-muted border border-border-subtle flex flex-col">
+                <span class="text-xs font-semibold text-on-surface-variant uppercase">Nhiệm vụ ôn hôm nay</span>
+                <span class="font-headline-lg text-2xl font-bold ${revDone ? "text-secondary" : "text-primary"} mt-1 font-code">${fmt(reviewedToday)}/${fmt(targetRev)}</span>
+                <div class="w-full h-1.5 rounded-full bg-surface-container mt-1.5 overflow-hidden">
+                  <div class="h-full rounded-full ${revDone ? "bg-secondary" : "bg-primary-container"}" style="width:${revPct}%"></div>
+                </div>
+              </div>
+            </div>
+
+            ${missedItems.length ? `
+              <div class="flex flex-col gap-2.5 pt-3 border-t border-border-subtle">
+                <div class="flex items-center justify-between gap-2 flex-wrap">
+                  <h2 class="text-sm font-bold text-primary m-0 flex items-center gap-1.5">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">error_outline</span>
+                    <span>Từ nhầm trong lượt vừa rồi (${fmt(missedItems.length)} từ${ms.isPractice || ms.isRetry ? "" : " · đã đưa về mục Ôn lại"})</span>
+                  </h2>
+                  <button type="button" id="btnRetryMissedMatch" class="min-h-[40px] px-3.5 py-1.5 rounded-lg bg-cinnabar-subtle hover:bg-primary-container text-primary hover:text-on-primary text-xs font-semibold border border-primary/20 transition-colors inline-flex items-center gap-1">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">replay</span>
+                    <span>Ghép lại ${fmt(missedItems.length)} từ nhầm</span>
+                  </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${missedItems.map((it) => `
+                    <div class="p-2.5 rounded-xl bg-paper-base border border-border-subtle flex items-center justify-between gap-2 min-w-0">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                          <a href="#tu/${encodeURIComponent(it.w)}" class="font-serif text-base font-bold text-on-surface hover:text-primary no-underline" lang="zh-Hant">${esc(it.w)}</a>
+                          <span class="font-code text-xs text-primary">${esc(it.py)}</span>
+                        </div>
+                        <div class="text-xs text-on-surface-variant truncate" title="${esc(it.fullMeaning)}">${esc(it.fullMeaning)}</div>
+                      </div>
+                      <button type="button" class="w-10 h-10 rounded-full bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+                      </button>
+                    </div>
+                  `).join("")}
+                </div>
+              </div>
+            ` : `
+              <div class="p-3 rounded-xl bg-jade-subtle text-secondary text-xs font-semibold flex items-center gap-2 border border-secondary/20">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check_circle</span>
+                <span>${ms.isRetry ? "Tuyệt vời! Bạn đã nhớ trọn vẹn toàn bộ các từ vừa nhầm." : (ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS hiện tại." : "Xuất sắc! Toàn bộ từ đã được tự động đẩy lịch ôn dài hơn theo thuật toán SRS.")}</span>
+              </div>
+            `}
+
+            <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-2 border-t border-border-subtle">
+              <button type="button" id="btnNextMatchRound" class="w-full sm:w-auto sm:flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
+                <span>${dueMatchAfter > 0 ? `Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, dueMatchAfter))} từ đến hạn (còn ${fmt(dueMatchAfter)}) →` : (cAfter.fresh > 0 ? `Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, cAfter.fresh))} từ mới hôm nay →` : "Ôn luyện thêm 20 từ đã học →")}</span>
+              </button>
+              <button type="button" id="btnMatchToFlashcard" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-muted hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_carousel</span>
+                <span>Flashcard chi tiết</span>
+              </button>
+              <a href="#trang-chu" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 no-underline transition-colors">
+                <span>Trang chủ</span>
+              </a>
+            </div>
+          </section>
+        </div>
+      `);
+
+      const btnRetry = $("#btnRetryMissedMatch");
+      if (btnRetry) btnRetry.onclick = () => startMatchSession({ scope: "retry", customItems: missedItems });
+      const btnNext = $("#btnNextMatchRound");
+      if (btnNext) btnNext.onclick = () => startMatchSession({ scope: dueMatchAfter > 0 ? "review" : (cAfter.fresh > 0 ? "all" : "practice") });
+      const btnFc = $("#btnMatchToFlashcard");
+      if (btnFc) btnFc.onclick = () => {
+        S.matchSession = null;
+        const liveC = todayCounts();
+        if (liveC.total > 0) prepareStudySession("all", liveC.total);
+        if (location.hash !== "#hoc") location.hash = "#hoc";
+        else VIEWS["hoc"]();
+      };
+    };
+
+    ms._gradeChain.then(renderSummary, renderSummary);
+    return;
+  }
+
+  // --- ACTIVE MATCH BOARD ---
+  const board = ms.boards[ms.boardIdx];
+  if (!board) {
+    ms.finished = true;
+    ms.finishedAt = Date.now();
+    renderMatchView();
+    return;
+  }
+
+  const totalWords = ms.items.length;
+  const pct = totalWords ? Math.round((ms.matchedTotal / totalWords) * 100) : 0;
+  const rightLabels = ["A", "B", "C", "D", "E"];
+  const scopeLabel = ms.isRetry ? "Củng cố từ nhầm" : (ms.isPractice ? "Ôn luyện tự do" : "Ôn nhanh");
+
+  setView(`
+    <div class="w-full max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-md md:py-space-lg flex flex-col gap-space-md">
+      <!-- Top Mode Switcher & Controls -->
+      <section class="bg-paper-card rounded-2xl p-3.5 sm:p-space-md border border-border-subtle shadow-sm flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface-container p-1 rounded-xl">
+            <button type="button" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg bg-paper-card text-primary shadow-sm text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" aria-pressed="true">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">style</span>
+              <span class="sm:hidden">Ghép cặp</span>
+              <span class="hidden sm:inline">Ghép cặp nhanh</span>
+            </button>
+            <button type="button" id="btnSwitchToFlashcard" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg text-on-surface-variant hover:text-on-surface text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors" aria-pressed="false">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_carousel</span>
+              <span class="sm:hidden">Flashcard</span>
+              <span class="hidden sm:inline">Flashcard chi tiết</span>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnMatchAudio" aria-pressed="${ms.audioOn}" title="Tự phát âm giọng Đài Loan khi bấm chữ Hán" class="min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.audioOn ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ms.audioOn ? "volume_up" : "volume_off"}</span>
+                <span>Âm thanh</span>
+              </button>
+              <button type="button" id="btnMatchPinyin" aria-pressed="${ms.showPinyin}" title="Ẩn hoặc hiện phiên âm Pinyin dưới chữ Hán" class="min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}">
+                <span class="font-code text-[11px]">Pīnyīn</span>
+              </button>
+            </div>
+            <button type="button" id="btnMatchStop" class="min-h-[40px] px-3 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle transition-colors">
+              Dừng
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code font-bold" id="matchBoardPill">Bàn ${ms.boardIdx + 1}/${ms.boards.length}</span>
+            <span class="text-on-surface-variant font-medium">${esc(scopeLabel)} · <strong class="text-on-surface font-code" id="matchMatchedCount">${ms.matchedTotal}/${totalWords}</strong> từ</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <span id="matchStatusHint" class="text-xs font-semibold text-secondary" role="status">Chọn 1 chữ Hán và nghĩa tương ứng</span>
+            <span class="font-code text-xs px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-semibold" id="matchTimerDisplay">${fmtMatchElapsed(Date.now() - ms.startedAt)}</span>
+          </div>
+        </div>
+
+        <div class="w-full h-2 rounded-full bg-surface-container overflow-hidden">
+          <div class="h-full rounded-full bg-secondary transition-all duration-300" id="matchProgressBar" style="width:${pct}%"></div>
+        </div>
+      </section>
+
+      <!-- 2-Column 5-Pair Match Board -->
+      <section class="bg-paper-card rounded-2xl p-3.5 sm:p-space-lg border border-border-subtle shadow-sm flex flex-col gap-3">
+        <div class="grid grid-cols-2 gap-3 text-[11px] font-bold uppercase tracking-wider text-outline px-1">
+          <span class="flex items-center gap-1 min-w-0"><span class="material-symbols-outlined text-[15px] text-secondary shrink-0" aria-hidden="true">translate</span> <span class="truncate">Chữ Hán · nghe</span></span>
+          <span class="flex items-center gap-1 min-w-0"><span class="material-symbols-outlined text-[15px] text-primary shrink-0" aria-hidden="true">menu_book</span> <span class="truncate">Nghĩa tiếng Việt</span></span>
+        </div>
+
+        <div class="match-board-grid" id="matchBoardGrid">
+          <div class="match-col" id="matchLeftCol">
+            ${board.left.map((tile, idx) => `
+              <button type="button" class="match-tile${tile.matched ? " is-matched" : ""}" data-match-side="left" data-match-id="${esc(tile.id)}" data-match-idx="${idx}" ${tile.matched ? "disabled" : ""}>
+                <span class="match-tile-badge hidden sm:inline">${idx + 1}</span>
+                <span class="material-symbols-outlined match-tile-audio-dot" aria-hidden="true">${tile.matched ? "check_circle" : "volume_up"}</span>
+                <span class="match-tile-han" lang="zh-Hant">${esc(tile.w)}</span>
+                <span class="match-tile-py${ms.showPinyin ? "" : " hidden"}">${esc(tile.py)}</span>
+              </button>
+            `).join("")}
+          </div>
+          <div class="match-col" id="matchRightCol">
+            ${board.right.map((tile, idx) => `
+              <button type="button" class="match-tile${tile.matched ? " is-matched" : ""}" data-match-side="right" data-match-id="${esc(tile.id)}" data-match-idx="${idx}" title="${esc(tile.fullMeaning)}" ${tile.matched ? "disabled" : ""}>
+                <span class="match-tile-badge hidden sm:inline">${rightLabels[idx] || idx + 1}</span>
+                <span class="match-tile-meaning">${esc(tile.meaning)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+      </section>
+
+      <footer class="hidden sm:flex items-center justify-center gap-3 text-xs text-outline">
+        <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">1–5</kbd> Chọn chữ Hán</span>
+        <span>•</span>
+        <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">A–E</kbd> Chọn nghĩa</span>
+        <span>•</span>
+        <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">Esc</kbd> Bỏ chọn</span>
+      </footer>
+    </div>
+  `);
+
+  // Live stopwatch
+  window._matchClock = setInterval(() => {
+    if (S.matchSession !== ms || ms.finished) { clearInterval(window._matchClock); window._matchClock = null; return; }
+    const el = $("#matchTimerDisplay");
+    if (el) el.textContent = fmtMatchElapsed(Date.now() - ms.startedAt);
+  }, 1000);
+
+  // Controls
+  const btnAudio = $("#btnMatchAudio");
+  if (btnAudio) {
+    btnAudio.onclick = () => {
+      ms.audioOn = !ms.audioOn;
+      setMatchPref("shth-match-audio", ms.audioOn);
+      if (!ms.audioOn && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      btnAudio.setAttribute("aria-pressed", String(ms.audioOn));
+      btnAudio.className = `min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.audioOn ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
+      const ic = btnAudio.querySelector(".material-symbols-outlined");
+      if (ic) ic.textContent = ms.audioOn ? "volume_up" : "volume_off";
+    };
+  }
+  const btnPy = $("#btnMatchPinyin");
+  if (btnPy) {
+    btnPy.onclick = () => {
+      ms.showPinyin = !ms.showPinyin;
+      setMatchPref("shth-match-py", ms.showPinyin);
+      btnPy.setAttribute("aria-pressed", String(ms.showPinyin));
+      btnPy.className = `min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
+      document.querySelectorAll(".match-tile-py").forEach((el) => el.classList.toggle("hidden", !ms.showPinyin));
+    };
+  }
+  const btnStop = $("#btnMatchStop");
+  if (btnStop) {
+    btnStop.onclick = async () => {
+      btnStop.disabled = true;
+      await ms._gradeChain.catch(() => {});
+      if (S.matchSession !== ms) return;
+      S.matchSession = null;
+      if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+      location.hash = "#trang-chu";
+    };
+  }
+  const btnToFc = $("#btnSwitchToFlashcard");
+  if (btnToFc) {
+    btnToFc.onclick = async () => {
+      btnToFc.disabled = true;
+      await ms._gradeChain.catch(() => {});
+      if (S.matchSession !== ms) return;
+      S.matchSession = null;
+      if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+      const liveC = todayCounts();
+      if (liveC.total > 0) prepareStudySession("all", liveC.total);
+      if (location.hash !== "#hoc") location.hash = "#hoc";
+      else VIEWS["hoc"]();
+    };
+  }
+
+  // Interactive tile selection & pairing (in-place DOM state, zero flicker)
+  let selLeft = null;
+  let selRight = null;
+  let firstSide = null;
+  let locked = false;
+  const statusEl = $("#matchStatusHint");
+
+  const clearSelection = () => {
+    if (selLeft) selLeft.btn.classList.remove("is-selected");
+    if (selRight) selRight.btn.classList.remove("is-selected");
+    selLeft = null;
+    selRight = null;
+    firstSide = null;
+  };
+
+  const evaluatePair = () => {
+    if (!selLeft || !selRight) return;
+    const L = selLeft;
+    const R = selRight;
+    const startedSide = firstSide || "left";
+    selLeft = null;
+    selRight = null;
+    firstSide = null;
+    L.btn.classList.remove("is-selected");
+    R.btn.classList.remove("is-selected");
+
+    // Defense-in-depth for exact synonym meanings on the same board: swap right tile ids if meaning text is identical
+    let isMatch = L.tile.id === R.tile.id;
+    if (!isMatch) {
+      const trueRight = board.right.find((t) => !t.matched && t.id === L.tile.id);
+      if (trueRight && fold(trueRight.meaning) === fold(R.tile.meaning)) {
+        const otherId = R.tile.id;
+        R.tile.id = L.tile.id;
+        trueRight.id = otherId;
+        R.btn.dataset.matchId = R.tile.id;
+        const trueBtn = document.querySelector(`[data-match-side="right"][data-match-idx="${board.right.indexOf(trueRight)}"]`);
+        if (trueBtn) trueBtn.dataset.matchId = trueRight.id;
+        isMatch = true;
+      }
+    }
+
+    if (isMatch) {
+      L.tile.matched = true;
+      R.tile.matched = true;
+      L.btn.classList.add("is-correct");
+      R.btn.classList.add("is-correct");
+      L.btn.disabled = true;
+      R.btn.disabled = true;
+      const dot = L.btn.querySelector(".match-tile-audio-dot");
+      if (dot) dot.textContent = "check_circle";
+      if (ms.audioOn) playChime(true);
+
+      ms.matchedTotal++;
+      const cntEl = $("#matchMatchedCount");
+      if (cntEl) cntEl.textContent = `${ms.matchedTotal}/${totalWords}`;
+      const barEl = $("#matchProgressBar");
+      if (barEl) barEl.style.width = `${Math.round((ms.matchedTotal / totalWords) * 100)}%`;
+      if (statusEl) {
+        statusEl.className = "text-xs font-semibold text-secondary";
+        statusEl.textContent = `✓ Chuẩn xác! (${L.tile.w})`;
+      }
+
+      const entry = ms.byId.get(L.tile.id);
+      if (entry && !ms.gradedIds.has(entry.id)) {
+        ms.gradedIds.add(entry.id);
+        const hadMistake = (ms.mistakes[entry.id] || 0) > 0;
+        ms._gradeChain = ms._gradeChain.then(() => gradeMatchWord(entry, hadMistake, ms.isRetry)).catch((err) => console.warn("Match grade failed:", err));
+      }
+
+      const boardCleared = board.left.every((t) => t.matched);
+      setTimeout(() => {
+        if (S.matchSession !== ms) return;
+        L.btn.classList.remove("is-correct");
+        R.btn.classList.remove("is-correct");
+        L.btn.classList.add("is-matched");
+        R.btn.classList.add("is-matched");
+      }, 220);
+
+      if (boardCleared) {
+        locked = true;
+        window._matchTimer = setTimeout(() => {
+          if (S.matchSession !== ms) return;
+          if (ms.boardIdx + 1 < ms.boards.length) {
+            ms.boardIdx++;
+            renderMatchView();
+          } else {
+            ms.finished = true;
+            ms.finishedAt = Date.now();
+            renderMatchView();
+          }
+        }, 380);
+      }
+    } else {
+      locked = true;
+      ms.wrongTaps++;
+      const promptId = startedSide === "right" ? R.tile.id : L.tile.id;
+      ms.mistakes[promptId] = (ms.mistakes[promptId] || 0) + 1;
+      L.btn.classList.add("is-wrong");
+      R.btn.classList.add("is-wrong");
+      if (ms.audioOn) playChime(false);
+      if (statusEl) {
+        statusEl.className = "text-xs font-semibold text-primary";
+        statusEl.textContent = "Chưa khớp — thử ghép lại nhé!";
+      }
+      window._matchTimer = setTimeout(() => {
+        if (S.matchSession !== ms) return;
+        L.btn.classList.remove("is-wrong");
+        R.btn.classList.remove("is-wrong");
+        locked = false;
+      }, 420);
+    }
+  };
+
+  const activateTile = (side, idx) => {
+    if (locked || S.matchSession !== ms) return;
+    const list = side === "left" ? board.left : board.right;
+    const tile = list[idx];
+    if (!tile || tile.matched) return;
+    const btn = document.querySelector(`[data-match-side="${side}"][data-match-idx="${idx}"]`);
+    if (!btn || btn.disabled) return;
+
+    if (side === "left") {
+      if (ms.audioOn) say(tile.w);
+      if (selLeft && selLeft.idx === idx) {
+        selLeft.btn.classList.remove("is-selected");
+        selLeft = null;
+        if (!selRight) firstSide = null;
+        return;
+      }
+      if (selLeft) selLeft.btn.classList.remove("is-selected");
+      selLeft = { idx, tile, btn };
+      if (!firstSide) firstSide = "left";
+      btn.classList.add("is-selected");
+    } else {
+      if (selRight && selRight.idx === idx) {
+        selRight.btn.classList.remove("is-selected");
+        selRight = null;
+        if (!selLeft) firstSide = null;
+        return;
+      }
+      if (selRight) selRight.btn.classList.remove("is-selected");
+      selRight = { idx, tile, btn };
+      if (!firstSide) firstSide = "right";
+      btn.classList.add("is-selected");
+    }
+
+    if (selLeft && selRight) evaluatePair();
+  };
+
+  document.querySelectorAll("[data-match-side]").forEach((btn) => {
+    btn.onclick = () => activateTile(btn.dataset.matchSide, Number(btn.dataset.matchIdx));
+  });
+
+  window.onkeydown = (e) => {
+    if (S.matchSession !== ms || ms.finished) return;
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = e.target && e.target.tagName;
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (e.target && e.target.isContentEditable)) return;
+    if (e.key === "Escape") { clearSelection(); return; }
+    if (e.key >= "1" && e.key <= "5") {
+      const i = Number(e.key) - 1;
+      if (i < board.left.length) { e.preventDefault(); activateTile("left", i); }
+      return;
+    }
+    const lower = String(e.key || "").toLowerCase();
+    const rIdx = ["a", "b", "c", "d", "e"].indexOf(lower);
+    if (rIdx >= 0 && rIdx < board.right.length) {
+      e.preventDefault();
+      activateTile("right", rIdx);
+    }
+  };
+}
+
+VIEWS["hoc"] = (arg) => {
+  if (arg === "ghep-cap") {
+    if (S.matchSession) { renderMatchView(); return; }
+    const cNow = todayCounts();
+    const dueMatchNow = countDueMatchWords(cNow.q);
+    startMatchSession({ scope: dueMatchNow > 0 ? "review" : (cNow.fresh > 0 ? "all" : "practice") });
+    return;
+  }
+  if (S.matchSession) {
+    S.matchSession = null;
+    if (window._matchTimer) { clearTimeout(window._matchTimer); window._matchTimer = null; }
+    if (window._matchClock) { clearInterval(window._matchClock); window._matchClock = null; }
+  }
   if (!S.session) {
     const c = todayCounts();
+    const dueMatch = countDueMatchWords(c.q);
     const st = todayStats();
     const targetNew = Math.max(1, Number(S.settings.newPerDay || 8));
-    const targetRev = Math.max(1, Number(S.settings.reviewPerDay || 50));
+    const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
 
     setView(`
       <div class="max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-xl flex flex-col gap-space-lg">
         <section class="bg-paper-card rounded-2xl p-space-lg md:p-space-xl border border-border-subtle shadow-sm flex flex-col gap-space-md">
           <div class="flex items-center gap-2">
             <span class="w-1.5 h-5 rounded-full bg-primary-container"></span>
-            <h1 class="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface">Phiên học Flashcards hôm nay</h1>
+            <h1 class="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface">Phiên học &amp; Ôn tập hôm nay</h1>
           </div>
           <p class="font-body-md text-sm text-on-surface-variant">
-            Ôn thẻ đến hạn trước để củng cố trí nhớ dài hạn (Spaced Repetition), sau đó nạp thêm thẻ mới theo mục tiêu mỗi ngày.
+            Chọn <strong>Ghép cặp nhanh 20 từ</strong> (4 bàn × 5 cặp có phát âm Đài Loan) để ôn tốc độ cao và tự động cập nhật lịch SRS, hoặc dùng <strong>Flashcard chi tiết</strong> khi học từ mới &amp; tập viết nét.
           </p>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md my-space-sm">
-            <div class="p-space-md rounded-2xl bg-amber-subtle border border-amber-subtle flex flex-col">
+            <div class="p-space-md rounded-2xl bg-amber-subtle border border-tertiary/30 flex flex-col">
               <span class="text-xs font-semibold text-tertiary uppercase">Đến hạn ôn</span>
               <span class="font-headline-lg text-2xl font-bold text-tertiary mt-1">${fmt(c.due)} <small class="text-xs font-normal">thẻ</small></span>
-              <span class="text-xs text-on-surface-variant mt-0.5">Mục tiêu: ${targetRev} thẻ</span>
+              <span class="text-xs text-on-surface-variant mt-0.5">Mục tiêu: ${fmt(targetRev)} thẻ</span>
             </div>
-            <div class="p-space-md rounded-2xl bg-cinnabar-subtle border border-cinnabar-subtle flex flex-col">
+            <div class="p-space-md rounded-2xl bg-cinnabar-subtle border border-primary/20 flex flex-col">
               <span class="text-xs font-semibold text-primary uppercase">Thẻ mới hôm nay</span>
               <span class="font-headline-lg text-2xl font-bold text-primary mt-1">${fmt(c.fresh)} <small class="text-xs font-normal">thẻ</small></span>
-              <span class="text-xs text-on-surface-variant mt-0.5">Mục tiêu: ${targetNew} thẻ</span>
+              <span class="text-xs text-on-surface-variant mt-0.5">Mục tiêu: ${fmt(targetNew)} thẻ</span>
             </div>
-            <div class="p-space-md rounded-2xl bg-jade-subtle border border-jade-subtle flex flex-col">
+            <div class="p-space-md rounded-2xl bg-jade-subtle border border-secondary/20 flex flex-col">
               <span class="text-xs font-semibold text-secondary uppercase">Đã trả lời hôm nay</span>
               <span class="font-headline-lg text-2xl font-bold text-secondary mt-1">${fmt(st.reviews)} <small class="text-xs font-normal">lượt</small></span>
               <span class="text-xs text-on-surface-variant mt-0.5">Tính vào mục tiêu</span>
@@ -3089,32 +3864,36 @@ VIEWS["hoc"] = () => {
           </div>
 
           <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 pt-space-sm">
+            <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startMatch">
+              <span class="material-symbols-outlined text-[20px]">style</span>
+              <span>${dueMatch > 0 ? `Ghép cặp ôn nhanh (${fmt(Math.min(MATCH_ROUND_SIZE, dueMatch))}/${fmt(dueMatch)} từ)` : (c.fresh > 0 ? `Ghép cặp nhanh (${fmt(Math.min(MATCH_ROUND_SIZE, c.fresh))} từ)` : "Ghép cặp ôn luyện 20 từ")}</span>
+            </button>
             ${c.fresh > 0 ? `
-              <button class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-secondary text-white font-semibold hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startNew">
+              <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-secondary text-white font-semibold hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startNew">
                 <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
-                <span>Học từ mới (${fmt(c.fresh)} thẻ)</span>
+                <span>Học từ mới Flashcard (${fmt(c.fresh)} thẻ)</span>
               </button>
             ` : (c.q.freshTotal > 0 ? `
-              <button class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-jade-subtle text-secondary border border-secondary/30 font-semibold hover:bg-secondary hover:text-white transition-all flex items-center justify-center gap-2 text-sm" id="btnAddMoreNew">
+              <button type="button" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-jade-subtle text-secondary border border-secondary/30 font-semibold hover:bg-secondary hover:text-white transition-all flex items-center justify-center gap-2 text-sm" id="btnAddMoreNew">
                 <span class="material-symbols-outlined text-[20px]">add_circle</span>
                 <span>+10 thẻ mới hôm nay (còn ${fmt(c.q.freshTotal)})</span>
               </button>
             ` : '')}
             ${c.due > 0 ? `
-              <button class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-amber-subtle text-tertiary border border-tertiary/30 font-semibold hover:bg-tertiary hover:text-white transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startReview">
+              <button type="button" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-amber-subtle text-tertiary border border-tertiary/30 font-semibold hover:bg-tertiary hover:text-white transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startReview">
                 <span class="material-symbols-outlined text-[20px]">history_edu</span>
-                <span>Ôn thẻ đến hạn (${fmt(c.due)} thẻ)</span>
+                <span>Flashcard đến hạn (${fmt(c.due)})</span>
               </button>
             ` : ''}
             ${c.total > 0 ? `
-              <button class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-6 rounded-xl bg-primary-container text-on-primary font-semibold hover:bg-primary transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="start">
+              <button type="button" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-paper-muted text-on-surface border border-border-subtle font-semibold hover:bg-surface-container transition-all flex items-center justify-center gap-2 text-sm" id="start">
                 <span class="material-symbols-outlined text-[20px]">play_circle</span>
-                <span>Bắt đầu phiên học (${fmt(c.total)} thẻ)</span>
+                <span>Flashcard toàn bộ (${fmt(c.total)})</span>
               </button>
             ` : `
               <div class="w-full p-4 rounded-xl bg-jade-subtle text-secondary font-medium flex items-center gap-2 text-sm">
                 <span class="material-symbols-outlined text-[20px]">task_alt</span>
-                <span>${c.q.freshTotal ? `Đã đạt chỉ tiêu ${fmt(targetNew)} thẻ mới hôm nay (còn ${fmt(c.q.freshTotal)} thẻ chờ). Bấm "+10 thẻ mới" hoặc tăng trong Cài đặt để học thêm.` : `Đã hoàn thành toàn bộ thẻ hôm nay! Vào Thư mục để đưa thêm band vào lịch học.`}</span>
+                <span>${c.q.freshTotal ? `Đã đạt chỉ tiêu ${fmt(targetNew)} thẻ mới hôm nay (còn ${fmt(c.q.freshTotal)} thẻ chờ). Bấm "+10 thẻ mới" hoặc dùng Ghép cặp ôn luyện thêm.` : `Đã hoàn thành toàn bộ thẻ hôm nay! Bạn vẫn có thể bấm Ghép cặp để ôn luyện tự do.`}</span>
               </div>
             `}
             <a href="#cai-dat" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-paper-muted text-on-surface font-semibold hover:bg-surface-container transition-colors flex items-center justify-center gap-2 text-sm no-underline">
@@ -3130,6 +3909,8 @@ VIEWS["hoc"] = () => {
       prepareStudySession(mode, totalCount);
       renderCard();
     };
+    const bMatch = $("#startMatch");
+    if (bMatch) bMatch.onclick = () => { location.hash = "#hoc/ghep-cap"; };
     const b = $("#start");
     if (b) b.onclick = () => launchSession("all", c.total);
     const bNew = $("#startNew");
@@ -3172,11 +3953,21 @@ function renderCard() {
               +10 từ mới nữa (còn ${fmt(cAfter.q.freshTotal)})
             </button>
           ` : '')}
-          ${cAfter.due > 0 ? `
-            <button type="button" id="btnContinueReview" class="px-5 py-2.5 rounded-xl bg-amber-subtle text-tertiary border border-tertiary/30 font-semibold hover:bg-tertiary hover:text-white transition-colors text-sm">
-              Ôn thẻ đến hạn (${fmt(cAfter.due)})
-            </button>
-          ` : ''}
+          ${(() => {
+            const dmAfter = countDueMatchWords(cAfter.q);
+            return `
+            ${dmAfter > 0 ? `
+              <button type="button" id="btnContinueMatch" class="px-5 py-2.5 rounded-xl bg-jade-subtle text-secondary border border-secondary/30 font-semibold hover:bg-secondary hover:text-white transition-colors text-sm inline-flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">style</span>
+                <span>Ghép cặp nhanh (${fmt(Math.min(MATCH_ROUND_SIZE, dmAfter))}/${fmt(dmAfter)})</span>
+              </button>
+            ` : ''}
+            ${cAfter.due > 0 ? `
+              <button type="button" id="btnContinueReview" class="px-5 py-2.5 rounded-xl bg-amber-subtle text-tertiary border border-tertiary/30 font-semibold hover:bg-tertiary hover:text-white transition-colors text-sm">
+                Ôn Flashcard (${fmt(cAfter.due)})
+              </button>
+            ` : ''}`;
+          })()}
           <a href="#trang-chu" class="px-6 py-2.5 rounded-xl bg-primary-container text-on-primary font-semibold hover:bg-primary transition-colors shadow-sm text-sm">
             Về Trang chủ
           </a>
@@ -3199,6 +3990,11 @@ function renderCard() {
       S.session = { answered: 0, shown: false, start: c2.fresh, lastNote: null, mode: "new", newKeys: new Set(), queue: [] };
       S.session.current = nextCard(Date.now());
       renderCard();
+    };
+    const bContMatch = $("#btnContinueMatch");
+    if (bContMatch) bContMatch.onclick = () => {
+      S.session = null;
+      location.hash = "#hoc/ghep-cap";
     };
     const bContRev = $("#btnContinueReview");
     if (bContRev) bContRev.onclick = () => {
@@ -3466,7 +4262,11 @@ function renderCard() {
               <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
               <span>Mức nhớ: <strong>${LEVELS[curLvl]}</strong></span>
             </div>
-            <button type="button" class="text-xs text-secondary hover:text-primary transition-colors font-semibold underline ml-2" id="btnNextWord" title="Chuyển sang từ tiếp theo">
+            <button type="button" class="min-h-[40px] px-3 py-1 rounded-lg bg-jade-subtle text-secondary hover:bg-secondary hover:text-white border border-secondary/20 text-xs font-semibold inline-flex items-center gap-1 transition-colors" id="btnSwitchToMatch" title="Chuyển sang chế độ Ghép cặp nhanh 20 từ có âm thanh">
+              <span class="material-symbols-outlined text-[15px]" aria-hidden="true">style</span>
+              <span>Ghép cặp 20 từ</span>
+            </button>
+            <button type="button" class="text-xs text-secondary hover:text-primary transition-colors font-semibold underline ml-1" id="btnNextWord" title="Chuyển sang từ tiếp theo">
               Từ tiếp →
             </button>
             <button type="button" class="text-xs text-outline hover:text-primary transition-colors underline ml-1" id="btnStopSession">
@@ -3744,6 +4544,15 @@ function renderCard() {
       ss.current = nextCard(Date.now());
       renderCard();
       window.scrollTo(0, 0);
+    };
+  }
+
+  // Bind switch-to-match button
+  const btnSwitchMatch = $("#btnSwitchToMatch");
+  if (btnSwitchMatch) {
+    btnSwitchMatch.onclick = () => {
+      S.session = null;
+      location.hash = "#hoc/ghep-cap";
     };
   }
 
