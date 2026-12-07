@@ -891,6 +891,92 @@ function todayCounts() {
   return { q, due, fresh: q.fresh.length, total: due + q.fresh.length };
 }
 
+function computeReviewForecast(now = Date.now(), numDays = 7) {
+  const safeDays = Math.max(1, Math.floor(Number(numDays) || 7));
+  const wdNames = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  const today0 = dayStart(now);
+  const todayDate = new Date(today0);
+  const dayStarts = Array.from({ length: safeDays + 1 }, (_, i) => {
+    const d = new Date(todayDate);
+    d.setDate(d.getDate() + i);
+    return dayStart(d.getTime());
+  });
+  const days = Array.from({ length: safeDays }, (_, i) => {
+    const d = new Date(todayDate);
+    d.setDate(d.getDate() + i);
+    const wd = wdNames[d.getDay()];
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    return {
+      idx: i,
+      date: dd,
+      month: mm,
+      wd,
+      shortLabel: i === 0 ? "Nay" : (i === 1 ? "Mai" : wd),
+      label: i === 0 ? `Hôm nay (${wd}, ${dd}/${mm})` : (i === 1 ? `Ngày mai (${wd}, ${dd}/${mm})` : `${wd}, ngày ${dd}/${mm}`),
+      isToday: i === 0,
+      cards: 0,
+      overdue: 0,
+      wordSet: new Set()
+    };
+  });
+
+  if (S.srs) {
+    const wordSkill = new Set();
+    const wsKey = (n, t) => (n.deck && n.deck.id === "bo-thu" ? "bo-thu:" : "") + n.w + "~" + t;
+    for (const [id, s] of S.srs) {
+      if (!s || s.state === "new" || typeof s.state !== "string") continue;
+      if (s.due == null) continue;
+      const due = Number(s.due);
+      if (!Number.isFinite(due)) continue;
+      const n = noteFromCard(id); if (!n) continue;
+      const t = id.split("~").pop();
+      if (!typesOf(n).some(([k]) => k === t) || id !== cardId(n, t)) continue;
+      const wk = wsKey(n, t);
+      if (wordSkill.has(wk)) continue;
+      wordSkill.add(wk);
+      if (due < dayStarts[1]) {
+        days[0].cards++;
+        if (due < dayStarts[0]) days[0].overdue++;
+        if (n.w) days[0].wordSet.add(n.w);
+      } else if (due < dayStarts[safeDays]) {
+        for (let k = 1; k < safeDays; k++) {
+          if (due >= dayStarts[k] && due < dayStarts[k + 1]) {
+            days[k].cards++;
+            if (n.w) days[k].wordSet.add(n.w);
+            break;
+          }
+        }
+      }
+    }
+  }
+
+  const outDays = days.map((d) => ({
+    idx: d.idx,
+    date: d.date,
+    month: d.month,
+    wd: d.wd,
+    shortLabel: d.shortLabel,
+    label: d.label,
+    isToday: d.isToday,
+    cards: d.cards,
+    overdue: d.overdue,
+    words: d.wordSet.size
+  }));
+  const totalCards = outDays.reduce((acc, d) => acc + d.cards, 0);
+  const totalWords = outDays.reduce((acc, d) => acc + d.words, 0);
+  const peak = outDays.reduce((best, d) => (d.cards > best.cards ? d : best), outDays[0]);
+  const peakTies = peak.cards > 0 ? outDays.filter((d) => d.cards === peak.cards).length : 0;
+  return {
+    days: outDays,
+    totalCards,
+    totalWords,
+    avgCards: Math.round(totalCards / safeDays),
+    peak,
+    peakTies
+  };
+}
+
 // ---------------- card rendering ----------------
 function frontHTML(r) {
   const n = r.n, it = itemOf(n);
@@ -1906,6 +1992,28 @@ VIEWS["trang-chu"] = () => {
   const activeDays30 = days30.filter((d) => d.revs > 0).length;
   const habitPct = Math.round((activeDays30 / 30) * 100);
 
+  // B4: 7-day SRS Workload Forecast
+  const forecast7 = computeReviewForecast(Date.now(), 7);
+  const forecastScaleMax = Math.max(1, forecast7.peak.cards, Math.round(targetRev * 1.1));
+  const forecastTargetPct = Math.min(100, Math.round((targetRev / forecastScaleMax) * 100));
+  const overDaysCount = forecast7.days.filter((d) => d.cards > targetRev).length;
+  const forecastHeavy = forecast7.peak.cards > Math.max(targetRev + 10, Math.round(targetRev * 1.4)) || forecast7.avgCards > Math.round(targetRev * 1.25);
+  const forecastMild = !forecastHeavy && overDaysCount > 0;
+  const dueMatchCountNow = typeof countDueMatchWords === "function" ? countDueMatchWords(c.q) : 0;
+  const fmtForecastShort = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1).replace(".", ",")}k` : fmt(n));
+  const renderForecastDetailHTML = (d) => {
+    const estMin = d.cards > 0 ? Math.max(1, Math.round((d.words || d.cards) / 7)) : 0;
+    const overdueTag = d.isToday && d.overdue > 0 ? ` <span class="text-primary font-semibold">(${fmt(d.overdue)} quá hạn)</span>` : "";
+    const meta = d.cards > 0
+      ? `<strong>${fmt(d.cards)}</strong> thẻ · <strong>${fmt(d.words)}</strong> từ${overdueTag} · ~${estMin} phút`
+      : `Không có thẻ đến hạn — ngày nhẹ nhàng để học từ mới hoặc nghe Shadowing`;
+    const ctaHref = dueMatchCountNow > 0 ? "#hoc/ghep-cap" : "#hoc";
+    const cta = d.isToday && d.cards > 0
+      ? ` <a href="${ctaHref}" class="inline-flex items-center min-h-[40px] sm:min-h-[32px] px-2 -my-1 rounded-lg text-primary hover:bg-cinnabar-subtle font-semibold no-underline whitespace-nowrap transition-colors">Ôn ngay →</a>`
+      : "";
+    return `<span><strong>${esc(d.label)}</strong></span><span class="font-code text-on-surface text-xs sm:text-[13px] inline-flex items-center flex-wrap gap-x-1">${meta}${cta}</span>`;
+  };
+
   const mockCountNow = ((window._MOCK_TESTS && window._MOCK_TESTS.length) || 0) + (S.packs || []).filter((p) => p && p.kind === "exam").length;
   const inboxCount = S.inbox ? S.inbox.size : 0;
   const topicCount = Array.isArray(S.topics) ? S.topics.length : 0;
@@ -2459,6 +2567,76 @@ VIEWS["trang-chu"] = () => {
         </section>
       </div>
 
+      <!-- 3b. B4: 7-Day SRS Workload Forecast -->
+      <section class="p-3.5 sm:p-space-lg rounded-xl bg-paper-card border border-border-subtle shadow-sm flex flex-col gap-space-md" id="homeForecastCard" aria-label="Dự báo khối lượng ôn 7 ngày tới">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-space-sm min-w-0">
+            <span class="w-1.5 h-5 rounded-full bg-tertiary shrink-0"></span>
+            <h2 class="font-headline-md text-headline-md text-on-surface m-0">Dự báo khối lượng ôn 7 ngày tới</h2>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap text-xs">
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-paper-base border border-border-subtle text-on-surface-variant font-code">
+              <span class="home-forecast-legend-dash" aria-hidden="true"></span>
+              <span>Mục tiêu: <strong class="text-on-surface">${fmt(targetRev)}</strong> thẻ/ngày</span>
+            </span>
+            <a href="#cai-dat" class="min-h-[40px] inline-flex items-center px-2.5 py-1 rounded-lg text-primary hover:bg-cinnabar-subtle font-semibold no-underline transition-colors">Đổi mục tiêu →</a>
+          </div>
+        </div>
+
+        <div class="home-forecast-chart-wrap">
+          <div class="home-forecast-bars" id="homeForecastGrid" role="group" aria-label="Biểu đồ số thẻ đến hạn ôn trong 7 ngày tới">
+            <div class="home-forecast-target-line" style="bottom: calc(var(--fc-bottom) + (${forecastTargetPct} * var(--fc-inner-h) / 100));" aria-hidden="true"></div>
+            ${forecast7.days.map((d) => {
+              const isOver = d.cards > targetRev;
+              const minBarPct = isOver ? 8 : Math.min(8, Math.max(3, forecastTargetPct));
+              const barPct = d.cards > 0 ? Math.max(minBarPct, Math.round((d.cards / forecastScaleMax) * 100)) : 0;
+              const barCls = d.cards === 0 ? "is-empty" : (isOver ? "is-overload" : (d.isToday ? "is-today" : "is-normal"));
+              return `
+                <button type="button" class="home-forecast-col${d.isToday ? " is-selected" : ""}" data-forecast-idx="${d.idx}" aria-pressed="${d.isToday}" title="${esc(d.label)}: ${fmt(d.cards)} thẻ (${fmt(d.words)} từ)" aria-label="${esc(d.label)}: ${fmt(d.cards)} thẻ, ${fmt(d.words)} từ">
+                  <span class="home-forecast-val font-code${isOver ? " text-primary" : (d.cards > 0 ? " text-on-surface" : " text-outline")}">${fmtForecastShort(d.cards)}</span>
+                  <span class="home-forecast-track">
+                    <span class="home-forecast-fill ${barCls}" style="height:${d.cards > 0 ? `${barPct}%` : "4px"}"></span>
+                  </span>
+                  <span class="home-forecast-day${d.isToday ? " is-today" : ""}">${esc(d.shortLabel)}</span>
+                  <span class="home-forecast-date font-code">${d.date}/${d.month}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+        </div>
+
+        <div class="home-heat-detail" id="homeForecastDetail" role="status">
+          ${renderForecastDetailHTML(forecast7.days[0])}
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch">
+          <div class="md:col-span-7 home-heat-stats">
+            <div class="home-heat-stat">
+              <span class="text-xs text-on-surface-variant">Tổng 7 ngày</span>
+              <strong class="font-code text-sm text-on-surface">${fmt(forecast7.totalCards)} thẻ</strong>
+            </div>
+            <div class="home-heat-stat">
+              <span class="text-xs text-on-surface-variant">Trung bình/ngày</span>
+              <strong class="font-code text-sm text-on-surface">${fmt(forecast7.avgCards)} thẻ</strong>
+            </div>
+            <div class="home-heat-stat">
+              <span class="text-xs text-on-surface-variant">Đỉnh tải</span>
+              <strong class="font-code text-sm ${(forecastHeavy || forecastMild) ? "text-primary" : "text-secondary"}">${forecast7.peak.cards > 0 ? `${fmt(forecast7.peak.cards)} (${esc(forecast7.peak.shortLabel)}${forecast7.peakTies > 1 ? ` +${forecast7.peakTies - 1}` : ""})` : "0 thẻ"}</strong>
+            </div>
+          </div>
+          <div id="homeForecastTip" class="md:col-span-5 p-3 rounded-xl border text-xs flex items-center gap-2 ${(forecastHeavy || forecastMild) ? "bg-amber-subtle border-tertiary/30 text-tertiary font-medium" : "bg-jade-subtle border-secondary/20 text-secondary font-medium"}">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">${forecastHeavy ? "warning" : (forecastMild ? "info" : "check_circle")}</span>
+            <span>${forecast7.totalCards === 0
+              ? "Chưa có thẻ ôn trong 7 ngày tới — hãy học vài từ mới để bắt đầu lịch SRS!"
+              : (forecastHeavy
+                ? `Đỉnh tải ${esc(forecast7.peak.label)} (${fmt(forecast7.peak.cards)} thẻ) — nên dùng Ghép cặp nhanh 20 từ hoặc tạm giảm số thẻ mới.`
+                : (forecastMild
+                  ? `Có ${fmt(overDaysCount)} ngày vượt nhẹ mục tiêu (đỉnh ${fmt(forecast7.peak.cards)} thẻ vào ${esc(forecast7.peak.shortLabel)}) — chỉ cần 1–2 lượt Ghép cặp nhanh là xong.`
+                  : `Khối lượng ôn 7 ngày tới cân bằng (~${fmt(forecast7.avgCards)} thẻ/ngày), duy trì nhịp học hiện tại rất tốt!`))}</span>
+          </div>
+        </div>
+      </section>
+
       <!-- 4. Quick Practice Shortcuts (4 Distinct Modules) -->
       <section class="flex flex-col gap-space-md" aria-label="Lối tắt luyện tập">
         <div class="flex items-center justify-between flex-wrap gap-2">
@@ -2717,6 +2895,24 @@ VIEWS["trang-chu"] = () => {
           ? `#tu/${encodeURIComponent(q.lookup)}`
           : `#tu-dien/${encodeURIComponent(q.lookup)}`;
       }
+    };
+  }
+
+  // Interactive 7-day forecast selection
+  const fcGrid = $("#homeForecastGrid");
+  const fcDetail = $("#homeForecastDetail");
+  if (fcGrid && fcDetail) {
+    fcGrid.onclick = (e) => {
+      const col = e.target.closest("[data-forecast-idx]");
+      if (!col) return;
+      const d = forecast7.days[Number(col.dataset.forecastIdx)];
+      if (!d) return;
+      fcGrid.querySelectorAll("[data-forecast-idx]").forEach((el) => {
+        const active = el === col;
+        el.classList.toggle("is-selected", active);
+        el.setAttribute("aria-pressed", String(active));
+      });
+      fcDetail.innerHTML = renderForecastDetailHTML(d);
     };
   }
 

@@ -1193,6 +1193,145 @@ a.home-mission-card.is-done:hover {
   gap: 0.5rem;
 }
 
+/* B4: 7-Day SRS Workload Forecast Chart */
+.home-forecast-legend-dash {
+  display: inline-block;
+  flex-shrink: 0;
+  width: 14px;
+  height: 0;
+  border-top: 2px dashed var(--amber);
+}
+.home-forecast-chart-wrap {
+  position: relative;
+  width: 100%;
+  padding: 0.2rem 0;
+}
+.home-forecast-bars {
+  --fc-bottom: 39.8px;
+  --fc-inner-h: 80px;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.15rem;
+  align-items: end;
+}
+@media (min-width: 640px) {
+  .home-forecast-bars {
+    --fc-bottom: 42.2px;
+    gap: 0.65rem;
+  }
+}
+.home-forecast-target-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed rgba(154, 95, 12, 0.6);
+  pointer-events: none;
+  z-index: 3;
+}
+.home-forecast-col {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.2rem;
+  min-width: 0;
+  min-height: 148px;
+  padding: 0.35rem 0.1rem;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+@media (min-width: 640px) {
+  .home-forecast-col {
+    min-height: 152px;
+    padding: 0.4rem 0.2rem;
+  }
+}
+.home-forecast-col:hover {
+  background: var(--paper-muted);
+}
+.home-forecast-col.is-selected {
+  background: var(--paper-muted);
+  border-color: rgba(168, 38, 31, 0.35);
+}
+.home-forecast-val {
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .home-forecast-val { font-size: 12px; }
+}
+.home-forecast-track {
+  width: 100%;
+  max-width: 36px;
+  height: 84px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(44, 42, 41, 0.045);
+  overflow: hidden;
+  padding: 2px;
+}
+.home-forecast-fill {
+  width: 100%;
+  border-radius: 6px;
+  transition: height 0.35s ease;
+}
+.home-forecast-fill.is-today { background: var(--secondary); }
+.home-forecast-fill.is-normal { background: #3b8d6e; }
+.home-forecast-fill.is-overload { background: var(--primary-container); }
+.home-forecast-fill.is-empty { background: var(--border-subtle); opacity: 0.55; }
+.home-forecast-day {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--on-surface);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.home-forecast-day.is-today {
+  color: var(--primary);
+  font-weight: 700;
+}
+@media (min-width: 640px) {
+  .home-forecast-day { font-size: 12px; }
+}
+.home-forecast-date {
+  font-size: 9.5px;
+  color: var(--outline);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .home-forecast-date { font-size: 10.5px; }
+}
+.home-forecast-col:hover .home-forecast-date,
+.home-forecast-col.is-selected .home-forecast-date,
+.home-forecast-col:hover .home-forecast-val.text-outline,
+.home-forecast-col.is-selected .home-forecast-val.text-outline {
+  color: var(--on-surface-variant);
+}
+:root[data-theme="dark"] .home-forecast-target-line {
+  border-top-color: rgba(251, 191, 36, 0.58);
+}
+:root[data-theme="dark"] .home-forecast-track {
+  background: rgba(255, 255, 255, 0.055);
+}
+:root[data-theme="dark"] .home-forecast-col.is-selected {
+  border-color: rgba(226, 125, 120, 0.5);
+}
+:root[data-theme="dark"] .home-forecast-fill.is-today { background: #4ade80; }
+:root[data-theme="dark"] .home-forecast-fill.is-normal { background: #22c55e; }
+:root[data-theme="dark"] .home-forecast-fill.is-overload { background: #e27d78; }
+:root[data-theme="dark"] .bg-tertiary { background-color: var(--amber) !important; }
+
 .home-metric-card {
   padding: 1.15rem 1.25rem;
   border-radius: 14px;
