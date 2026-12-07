@@ -3114,6 +3114,16 @@ function getMatchPref(key, fallback) {
 function setMatchPref(key, val) {
   try { localStorage.setItem(key, val ? "1" : "0"); } catch (e) {}
 }
+function getMatchRatePref() {
+  try {
+    const v = Number(localStorage.getItem("shth-match-rate"));
+    if (v === 0.75 || v === 1) return v;
+  } catch (e) {}
+  return 1;
+}
+function setMatchRatePref(rate) {
+  try { localStorage.setItem("shth-match-rate", String(rate)); } catch (e) {}
+}
 function shuffleMatchArr(arr) {
   const out = arr.slice();
   for (let i = out.length - 1; i > 0; i--) {
@@ -3333,6 +3343,8 @@ async function startMatchSession(opts = {}) {
 
   const byId = new Map(items.map((it) => [it.id, it]));
   const isPractice = scope === "practice" || items.every((it) => it.source === "practice");
+  const listenMode = typeof opts.listenMode === "boolean" ? opts.listenMode : getMatchPref("shth-match-listen", false);
+  const audioOn = listenMode ? true : getMatchPref("shth-match-audio", true);
   S.matchSession = {
     seq,
     scope: isPractice ? "practice" : scope,
@@ -3351,7 +3363,9 @@ async function startMatchSession(opts = {}) {
     startedAt: Date.now(),
     finishedAt: 0,
     finished: false,
-    audioOn: getMatchPref("shth-match-audio", true),
+    listenMode,
+    speechRate: getMatchRatePref(),
+    audioOn,
     showPinyin: getMatchPref("shth-match-py", false)
   };
   renderMatchView();
@@ -3401,7 +3415,7 @@ function renderMatchView() {
                   <span class="material-symbols-outlined text-[32px]" aria-hidden="true">${missedItems.length === 0 ? "emoji_events" : "verified"}</span>
                 </div>
                 <div>
-                  <span class="text-xs font-semibold uppercase tracking-wider text-secondary">${ms.isRetry ? "Hoàn thành củng cố từ nhầm" : (ms.isPractice ? "Hoàn thành ôn luyện tự do" : "Hoàn thành lượt ghép cặp")}</span>
+                  <span class="text-xs font-semibold uppercase tracking-wider text-secondary">${ms.isRetry ? "Hoàn thành củng cố từ nhầm" : (ms.isPractice ? (ms.listenMode ? "Hoàn thành Nghe ghép tự do" : "Hoàn thành ôn luyện tự do") : (ms.listenMode ? "Hoàn thành lượt Nghe ghép nghĩa" : "Hoàn thành lượt ghép cặp"))}</span>
                   <h1 class="font-headline-lg text-2xl font-bold text-on-surface m-0 mt-0.5">${fmt(total)}/${fmt(total)} từ đã ghép xong!</h1>
                 </div>
               </div>
@@ -3459,7 +3473,7 @@ function renderMatchView() {
                         </div>
                         <div class="text-xs text-on-surface-variant truncate" title="${esc(it.fullMeaning)}">${esc(it.fullMeaning)}</div>
                       </div>
-                      <button type="button" class="w-10 h-10 rounded-full bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
+                      <button type="button" class="w-10 h-10 rounded-full bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" data-rate="${ms.speechRate || 1}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
                         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
                       </button>
                     </div>
@@ -3513,7 +3527,7 @@ function renderMatchView() {
                         <div class="text-xs text-on-surface-variant truncate" title="${esc(it.fullMeaning)}">${esc(it.fullMeaning)}</div>
                       </div>
                       <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
+                        <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" data-rate="${ms.speechRate || 1}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
                           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
                         </button>
                         <select class="min-h-[40px] flex-1 sm:flex-none px-2.5 py-1 rounded-lg bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface" data-match-set-lvl="${esc(it.id)}" aria-label="Chỉnh mức nhớ cho ${esc(it.w)}">
@@ -3529,8 +3543,8 @@ function renderMatchView() {
 
             <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-2.5 pt-2 border-t border-border-subtle">
               <button type="button" id="btnNextMatchRound" class="w-full sm:w-auto sm:flex-1 min-h-[46px] px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-sm font-semibold shadow-sm inline-flex items-center justify-center gap-1.5 transition-colors">
-                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">style</span>
-                <span id="btnNextMatchRoundLabel">${dueMatchAfter > 0 ? `Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, dueMatchAfter))} từ đến hạn (còn ${fmt(dueMatchAfter)}) →` : (cAfter.fresh > 0 ? `Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, cAfter.fresh))} từ mới hôm nay →` : "Ôn luyện thêm 20 từ đã học →")}</span>
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${ms.listenMode ? "headphones" : "style"}</span>
+                <span id="btnNextMatchRoundLabel">${dueMatchAfter > 0 ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ôn tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, dueMatchAfter))} từ đến hạn (còn ${fmt(dueMatchAfter)}) →` : (cAfter.fresh > 0 ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ghép tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, cAfter.fresh))} từ mới hôm nay →` : (ms.listenMode ? "Nghe ghép thêm 20 từ đã học →" : "Ôn luyện thêm 20 từ đã học →"))}</span>
               </button>
               <button type="button" id="btnMatchToFlashcard" class="w-full sm:w-auto min-h-[46px] px-4 py-2.5 rounded-xl bg-paper-muted hover:bg-surface-container text-on-surface border border-border-subtle text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">view_carousel</span>
@@ -3550,10 +3564,10 @@ function renderMatchView() {
         const liveC = todayCounts();
         const liveDue = countDueMatchWords(liveC.q);
         lbl.textContent = liveDue > 0
-          ? `Ôn tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, liveDue))} từ đến hạn (còn ${fmt(liveDue)}) →`
+          ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ôn tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveDue))} từ đến hạn (còn ${fmt(liveDue)}) →`
           : (liveC.fresh > 0
-            ? `Ghép tiếp ${fmt(Math.min(MATCH_ROUND_SIZE, liveC.fresh))} từ mới hôm nay →`
-            : "Ôn luyện thêm 20 từ đã học →");
+            ? `${ms.listenMode ? "Nghe ghép tiếp" : "Ghép tiếp"} ${fmt(Math.min(MATCH_ROUND_SIZE, liveC.fresh))} từ mới hôm nay →`
+            : (ms.listenMode ? "Nghe ghép thêm 20 từ đã học →" : "Ôn luyện thêm 20 từ đã học →"));
       };
       const detEl = $("#matchLevelDetails");
       const detToggleEl = $("#matchLevelDetailsToggle");
@@ -3563,12 +3577,12 @@ function renderMatchView() {
         };
       }
       const btnRetry = $("#btnRetryMissedMatch");
-      if (btnRetry) btnRetry.onclick = () => startMatchSession({ scope: "retry", customItems: missedItems });
+      if (btnRetry) btnRetry.onclick = () => startMatchSession({ scope: "retry", customItems: missedItems, listenMode: ms.listenMode });
       const btnNext = $("#btnNextMatchRound");
       if (btnNext) btnNext.onclick = () => {
         const liveC = todayCounts();
         const liveDue = countDueMatchWords(liveC.q);
-        startMatchSession({ scope: liveDue > 0 ? "review" : (liveC.fresh > 0 ? "all" : "practice") });
+        startMatchSession({ scope: liveDue > 0 ? "review" : (liveC.fresh > 0 ? "all" : "practice"), listenMode: ms.listenMode });
       };
       const btnFc = $("#btnMatchToFlashcard");
       if (btnFc) btnFc.onclick = () => {
@@ -3614,6 +3628,9 @@ function renderMatchView() {
   }
 
   // --- ACTIVE MATCH BOARD ---
+  while (ms.boardIdx < ms.boards.length && ms.boards[ms.boardIdx].left.every((t) => t.matched)) {
+    ms.boardIdx++;
+  }
   const board = ms.boards[ms.boardIdx];
   if (!board) {
     ms.finished = true;
@@ -3625,7 +3642,7 @@ function renderMatchView() {
   const totalWords = ms.items.length;
   const pct = totalWords ? Math.round((ms.matchedTotal / totalWords) * 100) : 0;
   const rightLabels = ["A", "B", "C", "D", "E"];
-  const scopeLabel = ms.isRetry ? "Củng cố từ nhầm" : (ms.isPractice ? "Ôn luyện tự do" : "Ôn nhanh");
+  const scopeLabel = ms.isRetry ? "Củng cố từ nhầm" : (ms.isPractice ? "Ôn luyện tự do" : (ms.listenMode ? "Nghe ghép nghĩa" : "Ôn nhanh"));
 
   setView(`
     <div class="w-full max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-md md:py-space-lg flex flex-col gap-space-md">
@@ -3634,9 +3651,9 @@ function renderMatchView() {
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <div class="w-full sm:w-auto grid grid-cols-2 sm:inline-flex items-center gap-1 bg-surface-container p-1 rounded-xl">
             <button type="button" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg bg-paper-card text-primary shadow-sm text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap" aria-pressed="true">
-              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">style</span>
-              <span class="sm:hidden">Ghép cặp</span>
-              <span class="hidden sm:inline">Ghép cặp nhanh</span>
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ms.listenMode ? "headphones" : "style"}</span>
+              <span class="sm:hidden">${ms.listenMode ? "Nghe ghép" : "Ghép cặp"}</span>
+              <span class="hidden sm:inline">${ms.listenMode ? "Nghe ghép nghĩa" : "Ghép cặp nhanh"}</span>
             </button>
             <button type="button" id="btnSwitchToFlashcard" class="min-h-[40px] px-2.5 sm:px-3 py-1 rounded-lg text-on-surface-variant hover:text-on-surface text-xs font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors" aria-pressed="false">
               <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_carousel</span>
@@ -3645,17 +3662,24 @@ function renderMatchView() {
             </button>
           </div>
 
-          <div class="flex items-center justify-between sm:justify-end gap-1.5 flex-wrap">
-            <div class="flex items-center gap-1.5">
-              <button type="button" id="btnMatchAudio" aria-pressed="${ms.audioOn}" title="Tự phát âm giọng Đài Loan khi bấm chữ Hán" class="min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.audioOn ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}">
-                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ms.audioOn ? "volume_up" : "volume_off"}</span>
-                <span>Âm thanh</span>
+          <div class="flex items-center justify-between sm:justify-end gap-1 sm:gap-1.5 flex-wrap">
+            <div class="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+              <button type="button" id="btnMatchListen" aria-pressed="${ms.listenMode}" title="Ẩn chữ Hán, chỉ nghe phát âm Đài Loan để ghép nghĩa (luyện phản xạ nghe TOCFL)" class="min-h-[40px] px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border whitespace-nowrap transition-colors ${ms.listenMode ? "bg-secondary text-white border-secondary shadow-sm" : "bg-paper-base text-on-surface-variant hover:text-secondary hover:bg-jade-subtle border-border-subtle"}">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">headphones</span>
+                <span>Ẩn chữ</span>
               </button>
-              <button type="button" id="btnMatchPinyin" aria-pressed="${ms.showPinyin}" title="Ẩn hoặc hiện phiên âm Pinyin dưới chữ Hán" class="min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}">
+              <button type="button" id="btnMatchRate" aria-pressed="${ms.speechRate < 1}" aria-label="Tốc độ phát âm ${ms.speechRate < 1 ? "0.75x chậm" : "1x chuẩn"}" title="Đổi tốc độ đọc tiếng Trung (1x chuẩn ↔ 0.75x chậm)" class="min-h-[40px] min-w-[40px] px-2 py-1 rounded-lg text-xs font-code font-bold inline-flex items-center justify-center border whitespace-nowrap transition-colors ${ms.speechRate < 1 ? "bg-amber-subtle text-tertiary border-tertiary/30" : "bg-paper-base text-on-surface-variant border-border-subtle hover:bg-surface-container"}">
+                ${ms.speechRate < 1 ? "0.75x" : "1x"}
+              </button>
+              <button type="button" id="btnMatchAudio" aria-pressed="${ms.audioOn}" aria-label="${ms.listenMode ? "Âm thanh luôn bật khi ẩn chữ" : (ms.audioOn ? "Tắt tự động phát âm" : "Bật tự động phát âm")}" ${ms.listenMode ? 'disabled' : ''} title="${ms.listenMode ? "Âm thanh luôn bật trong chế độ Nghe ghép nghĩa" : "Tự phát âm giọng Đài Loan khi bấm chữ Hán"}" class="min-h-[40px] min-w-[40px] px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 border whitespace-nowrap transition-colors ${ms.audioOn ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"} ${ms.listenMode ? "opacity-75 cursor-not-allowed" : ""}">
+                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${ms.audioOn ? "volume_up" : "volume_off"}</span>
+                <span class="hidden sm:inline">Âm thanh</span>
+              </button>
+              <button type="button" id="btnMatchPinyin" aria-pressed="${ms.showPinyin}" title="Ẩn hoặc hiện phiên âm Pinyin dưới chữ Hán" class="min-h-[40px] px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border whitespace-nowrap transition-colors ${ms.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}">
                 <span class="font-code text-[11px]">Pīnyīn</span>
               </button>
             </div>
-            <button type="button" id="btnMatchStop" class="min-h-[40px] px-3 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle transition-colors">
+            <button type="button" id="btnMatchStop" class="min-h-[40px] px-2 sm:px-2.5 py-1 rounded-lg text-xs font-medium text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle whitespace-nowrap transition-colors">
               Dừng
             </button>
           </div>
@@ -3664,10 +3688,10 @@ function renderMatchView() {
         <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code font-bold" id="matchBoardPill">Bàn ${ms.boardIdx + 1}/${ms.boards.length}</span>
-            <span class="text-on-surface-variant font-medium">${esc(scopeLabel)} · <strong class="text-on-surface font-code" id="matchMatchedCount">${ms.matchedTotal}/${totalWords}</strong> từ</span>
+            <span class="text-on-surface-variant font-medium"><span id="matchScopeLabel">${esc(scopeLabel)}</span> · <strong class="text-on-surface font-code" id="matchMatchedCount">${ms.matchedTotal}/${totalWords}</strong> từ</span>
           </div>
           <div class="flex items-center gap-2.5">
-            <span id="matchStatusHint" class="text-xs font-semibold text-secondary" role="status">Chọn 1 chữ Hán và nghĩa tương ứng</span>
+            <span id="matchStatusHint" class="text-xs font-semibold text-secondary" role="status">${ms.listenMode ? "Bấm loa để nghe rồi chọn nghĩa tương ứng" : "Chọn 1 chữ Hán và nghĩa tương ứng"}</span>
             <span class="font-code text-xs px-2 py-0.5 rounded-md bg-surface-container text-on-surface font-semibold" id="matchTimerDisplay">${fmtMatchElapsed(Date.now() - ms.startedAt)}</span>
           </div>
         </div>
@@ -3679,21 +3703,31 @@ function renderMatchView() {
 
       <!-- 2-Column 5-Pair Match Board -->
       <section class="bg-paper-card rounded-2xl p-3.5 sm:p-space-lg border border-border-subtle shadow-sm flex flex-col gap-3">
-        <div class="grid grid-cols-2 gap-3 text-[11px] font-bold uppercase tracking-wider text-outline px-1">
-          <span class="flex items-center gap-1 min-w-0"><span class="material-symbols-outlined text-[15px] text-secondary shrink-0" aria-hidden="true">translate</span> <span class="truncate">Chữ Hán · nghe</span></span>
+        <div class="grid grid-cols-2 gap-3 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant px-1">
+          <span class="flex items-center gap-1 min-w-0" id="matchLeftColHeader">
+            <span class="material-symbols-outlined text-[15px] text-secondary shrink-0" aria-hidden="true">${ms.listenMode ? "headphones" : "translate"}</span>
+            <span class="truncate">${ms.listenMode ? "Nghe phát âm · chọn loa" : "Chữ Hán · nghe"}</span>
+          </span>
           <span class="flex items-center gap-1 min-w-0"><span class="material-symbols-outlined text-[15px] text-primary shrink-0" aria-hidden="true">menu_book</span> <span class="truncate">Nghĩa tiếng Việt</span></span>
         </div>
 
         <div class="match-board-grid" id="matchBoardGrid">
           <div class="match-col" id="matchLeftCol">
-            ${board.left.map((tile, idx) => `
-              <button type="button" class="match-tile${tile.matched ? " is-matched" : ""}" data-match-side="left" data-match-id="${esc(tile.id)}" data-match-idx="${idx}" ${tile.matched ? "disabled" : ""}>
+            ${board.left.map((tile, idx) => {
+              const masked = ms.listenMode && !tile.matched;
+              return `
+              <button type="button" class="match-tile${tile.matched ? " is-matched" : ""}${masked ? " is-listen-masked" : ""}" data-match-side="left" data-match-id="${esc(tile.id)}" data-match-idx="${idx}" aria-label="${masked ? `Nghe từ số ${idx + 1}` : esc(tile.w)}" ${tile.matched ? "disabled" : ""}>
                 <span class="match-tile-badge hidden sm:inline">${idx + 1}</span>
                 <span class="material-symbols-outlined match-tile-audio-dot" aria-hidden="true">${tile.matched ? "check_circle" : "volume_up"}</span>
-                <span class="match-tile-han" lang="zh-Hant">${esc(tile.w)}</span>
-                <span class="match-tile-py${ms.showPinyin ? "" : " hidden"}">${esc(tile.py)}</span>
+                <span class="match-tile-listen-face${masked ? "" : " hidden"}">
+                  <span class="match-tile-listen-ring"><span class="material-symbols-outlined text-[22px]" aria-hidden="true">volume_up</span></span>
+                  <span class="text-xs font-semibold text-on-surface-variant">Nghe từ #${idx + 1}</span>
+                </span>
+                <span class="match-tile-han${masked ? " hidden" : ""}" lang="zh-Hant">${esc(tile.w)}</span>
+                <span class="match-tile-py${(ms.showPinyin && !masked) ? "" : " hidden"}">${esc(tile.py)}</span>
               </button>
-            `).join("")}
+            `;
+            }).join("")}
           </div>
           <div class="match-col" id="matchRightCol">
             ${board.right.map((tile, idx) => `
@@ -3709,7 +3743,7 @@ function renderMatchView() {
       <div class="flex flex-col items-center justify-center gap-1.5 text-center text-xs text-on-surface-variant">
         <div>${ms.isPractice ? "Chế độ ôn luyện tự do · không ảnh hưởng lịch SRS" : (ms.isRetry ? "Củng cố lại các từ vừa nhầm" : "Đúng ngay → tự tăng bậc nhớ & giãn lịch SRS · Nhầm → về Mới học để ôn lại")}</div>
         <div class="hidden sm:flex items-center justify-center gap-3">
-          <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">1–5</kbd> Chọn chữ Hán</span>
+          <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">1–5</kbd> ${ms.listenMode ? "Nghe & chọn loa" : "Chọn chữ Hán"}</span>
           <span>•</span>
           <span><kbd class="font-code px-1.5 py-0.5 rounded bg-surface-container text-on-surface">A–E</kbd> Chọn nghĩa</span>
           <span>•</span>
@@ -3726,19 +3760,67 @@ function renderMatchView() {
     if (el) el.textContent = fmtMatchElapsed(Date.now() - ms.startedAt);
   }, 1000);
 
+  // Interactive board state (declared before controls so btnListen can guard on locked)
+  let selLeft = null;
+  let selRight = null;
+  let firstSide = null;
+  let locked = false;
+  const statusEl = $("#matchStatusHint");
+
   // Controls
+  const btnListen = $("#btnMatchListen");
+  const btnRate = $("#btnMatchRate");
   const btnAudio = $("#btnMatchAudio");
+  const syncAudioBtnUI = () => {
+    if (!btnAudio) return;
+    btnAudio.disabled = !!ms.listenMode;
+    btnAudio.setAttribute("aria-pressed", String(ms.audioOn));
+    btnAudio.setAttribute("aria-label", ms.listenMode ? "Âm thanh luôn bật khi ẩn chữ" : (ms.audioOn ? "Tắt tự động phát âm" : "Bật tự động phát âm"));
+    btnAudio.title = ms.listenMode ? "Âm thanh luôn bật trong chế độ Nghe ghép nghĩa" : "Tự phát âm giọng Đài Loan khi bấm chữ Hán";
+    btnAudio.className = `min-h-[40px] min-w-[40px] px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1 border whitespace-nowrap transition-colors ${ms.audioOn ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"} ${ms.listenMode ? "opacity-75 cursor-not-allowed" : ""}`;
+    const ic = btnAudio.querySelector(".material-symbols-outlined");
+    if (ic) ic.textContent = ms.audioOn ? "volume_up" : "volume_off";
+  };
+  if (btnListen) {
+    btnListen.onclick = () => {
+      if (locked) return;
+      ms.listenMode = !ms.listenMode;
+      setMatchPref("shth-match-listen", ms.listenMode);
+      ms.audioOn = ms.listenMode ? true : getMatchPref("shth-match-audio", true);
+      if (!ms.audioOn && "speechSynthesis" in window) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      if (ms.listenMode && !("speechSynthesis" in window)) {
+        showToast("Trình duyệt không hỗ trợ đọc tự động — hãy tắt \"Ẩn chữ\" nếu không nghe thấy.");
+      }
+      try {
+        history.replaceState(null, "", ms.listenMode ? "#hoc/nghe-ghep" : "#hoc/ghep-cap");
+      } catch (e) {}
+      renderMatchView();
+      const nextListen = $("#btnMatchListen");
+      if (nextListen) nextListen.focus();
+    };
+  }
+  if (btnRate) {
+    btnRate.onclick = () => {
+      ms.speechRate = ms.speechRate < 1 ? 1 : 0.75;
+      setMatchRatePref(ms.speechRate);
+      btnRate.textContent = ms.speechRate < 1 ? "0.75x" : "1x";
+      btnRate.setAttribute("aria-pressed", String(ms.speechRate < 1));
+      btnRate.setAttribute("aria-label", `Tốc độ phát âm ${ms.speechRate < 1 ? "0.75x chậm" : "1x chuẩn"}`);
+      btnRate.className = `min-h-[40px] min-w-[40px] px-2 py-1 rounded-lg text-xs font-code font-bold inline-flex items-center justify-center border whitespace-nowrap transition-colors ${ms.speechRate < 1 ? "bg-amber-subtle text-tertiary border-tertiary/30" : "bg-paper-base text-on-surface-variant border-border-subtle hover:bg-surface-container"}`;
+      showToast(ms.speechRate < 1 ? "Tốc độ phát âm: 0.75x (chậm, rõ thanh điệu)" : "Tốc độ phát âm: 1x (chuẩn Đài Loan)");
+    };
+  }
   if (btnAudio) {
     btnAudio.onclick = () => {
+      if (ms.listenMode) return;
       ms.audioOn = !ms.audioOn;
       setMatchPref("shth-match-audio", ms.audioOn);
       if (!ms.audioOn && "speechSynthesis" in window) {
         try { window.speechSynthesis.cancel(); } catch (e) {}
       }
-      btnAudio.setAttribute("aria-pressed", String(ms.audioOn));
-      btnAudio.className = `min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.audioOn ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
-      const ic = btnAudio.querySelector(".material-symbols-outlined");
-      if (ic) ic.textContent = ms.audioOn ? "volume_up" : "volume_off";
+      syncAudioBtnUI();
     };
   }
   const btnPy = $("#btnMatchPinyin");
@@ -3747,8 +3829,12 @@ function renderMatchView() {
       ms.showPinyin = !ms.showPinyin;
       setMatchPref("shth-match-py", ms.showPinyin);
       btnPy.setAttribute("aria-pressed", String(ms.showPinyin));
-      btnPy.className = `min-h-[40px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border transition-colors ${ms.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
-      document.querySelectorAll(".match-tile-py").forEach((el) => el.classList.toggle("hidden", !ms.showPinyin));
+      btnPy.className = `min-h-[40px] px-2 sm:px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 border whitespace-nowrap transition-colors ${ms.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
+      document.querySelectorAll('[data-match-side="left"]').forEach((btn) => {
+        const isMasked = btn.classList.contains("is-listen-masked");
+        const pyEl = btn.querySelector(".match-tile-py");
+        if (pyEl) pyEl.classList.toggle("hidden", !ms.showPinyin || isMasked);
+      });
     };
   }
   const btnStop = $("#btnMatchStop");
@@ -3778,11 +3864,6 @@ function renderMatchView() {
   }
 
   // Interactive tile selection & pairing (in-place DOM state, zero flicker)
-  let selLeft = null;
-  let selRight = null;
-  let firstSide = null;
-  let locked = false;
-  const statusEl = $("#matchStatusHint");
 
   const clearSelection = () => {
     if (selLeft) selLeft.btn.classList.remove("is-selected");
@@ -3821,6 +3902,16 @@ function renderMatchView() {
     if (isMatch) {
       L.tile.matched = true;
       R.tile.matched = true;
+      // Reveal hidden Hanzi & Pinyin immediately upon matching in Listening Match mode!
+      L.btn.classList.remove("is-listen-masked");
+      L.btn.setAttribute("aria-label", L.tile.w);
+      const lf = L.btn.querySelector(".match-tile-listen-face");
+      if (lf) lf.classList.add("hidden");
+      const hf = L.btn.querySelector(".match-tile-han");
+      if (hf) hf.classList.remove("hidden");
+      const pf = L.btn.querySelector(".match-tile-py");
+      if (pf) pf.classList.toggle("hidden", !ms.showPinyin);
+
       L.btn.classList.add("is-correct");
       R.btn.classList.add("is-correct");
       L.btn.disabled = true;
@@ -3902,8 +3993,20 @@ function renderMatchView() {
     if (!btn || btn.disabled) return;
 
     if (side === "left") {
-      if (ms.audioOn) say(tile.w);
+      if (ms.audioOn || ms.listenMode) {
+        say(tile.w, ms.speechRate || 1);
+        if (btn._speakTimer) clearTimeout(btn._speakTimer);
+        btn.classList.remove("is-speaking");
+        void btn.offsetWidth;
+        btn.classList.add("is-speaking");
+        btn._speakTimer = setTimeout(() => {
+          btn.classList.remove("is-speaking");
+          btn._speakTimer = null;
+        }, 460);
+      }
       if (selLeft && selLeft.idx === idx) {
+        // In Listening Match mode, re-tapping the selected audio tile replays pronunciation cleanly instead of deselecting!
+        if (ms.listenMode) return;
         selLeft.btn.classList.remove("is-selected");
         selLeft = null;
         if (!selRight) firstSide = null;
@@ -3954,11 +4057,32 @@ function renderMatchView() {
 }
 
 VIEWS["hoc"] = (arg) => {
-  if (arg === "ghep-cap") {
-    if (S.matchSession) { renderMatchView(); return; }
+  if (arg === "ghep-cap" || arg === "nghe-ghep") {
+    const wantListen = arg === "nghe-ghep";
+    setMatchPref("shth-match-listen", wantListen);
+    if (S.matchSession && !S.matchSession.finished) {
+      if (S.matchSession.listenMode !== wantListen) {
+        S.matchSession.listenMode = wantListen;
+        S.matchSession.audioOn = wantListen ? true : getMatchPref("shth-match-audio", true);
+        if (!S.matchSession.audioOn && "speechSynthesis" in window) {
+          try { window.speechSynthesis.cancel(); } catch (e) {}
+        }
+        if (wantListen && !("speechSynthesis" in window)) {
+          showToast("Trình duyệt không hỗ trợ đọc tự động — hãy tắt \"Ẩn chữ\" nếu không nghe thấy.");
+        }
+      }
+      renderMatchView();
+      return;
+    }
+    if (wantListen && !("speechSynthesis" in window)) {
+      showToast("Trình duyệt không hỗ trợ đọc tự động — hãy tắt \"Ẩn chữ\" nếu không nghe thấy.");
+    }
     const cNow = todayCounts();
     const dueMatchNow = countDueMatchWords(cNow.q);
-    startMatchSession({ scope: dueMatchNow > 0 ? "review" : (cNow.fresh > 0 ? "all" : "practice") });
+    startMatchSession({
+      scope: dueMatchNow > 0 ? "review" : (cNow.fresh > 0 ? "all" : "practice"),
+      listenMode: wantListen
+    });
     return;
   }
   if (S.matchSession) {
@@ -4007,6 +4131,10 @@ VIEWS["hoc"] = (arg) => {
               <span class="material-symbols-outlined text-[20px]">style</span>
               <span>${dueMatch > 0 ? `Ghép cặp ôn nhanh (${fmt(Math.min(MATCH_ROUND_SIZE, dueMatch))}/${fmt(dueMatch)} từ)` : (c.fresh > 0 ? `Ghép cặp nhanh (${fmt(Math.min(MATCH_ROUND_SIZE, c.fresh))} từ)` : "Ghép cặp ôn luyện 20 từ")}</span>
             </button>
+            <button type="button" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-jade-subtle text-secondary border border-secondary/30 font-semibold hover:bg-secondary hover:text-white transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startListenMatch" title="Ẩn chữ Hán — chỉ nghe phát âm Đài Loan để ghép nghĩa (luyện nghe TOCFL)">
+              <span class="material-symbols-outlined text-[20px]">headphones</span>
+              <span>Nghe ghép nghĩa (ẩn chữ)</span>
+            </button>
             ${c.fresh > 0 ? `
               <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-secondary text-white font-semibold hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startNew">
                 <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
@@ -4049,7 +4177,9 @@ VIEWS["hoc"] = (arg) => {
       renderCard();
     };
     const bMatch = $("#startMatch");
-    if (bMatch) bMatch.onclick = () => { location.hash = "#hoc/ghep-cap"; };
+    if (bMatch) bMatch.onclick = () => { setMatchPref("shth-match-listen", false); location.hash = "#hoc/ghep-cap"; };
+    const bListenMatch = $("#startListenMatch");
+    if (bListenMatch) bListenMatch.onclick = () => { location.hash = "#hoc/nghe-ghep"; };
     const b = $("#start");
     if (b) b.onclick = () => launchSession("all", c.total);
     const bNew = $("#startNew");
