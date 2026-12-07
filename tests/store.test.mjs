@@ -430,3 +430,39 @@ test("mergeSettings dictation doneMap is a commutative lattice (ok > miss > skip
   assert.equal(ab.dictation.pos.t1, 3);
   assert.equal(ba.dictation.pos.t1, 3);
 });
+
+test("importAll merge keeps both completed dictation lessons and newer re-practice timestamps across sync", async () => {
+  const Store = createStore();
+  const yesterday = 1796000000000;
+  const today1 = 1796500000000;
+  const today2 = 1796500060000;
+  await Store.put("kv", "settings", {
+    dictPerDay: 2,
+    goalsUpdatedAt: today1,
+    dictation: {
+      doneMap: { a_tu_gioi_thieu: { "0": "ok", "7": "ok" }, a_mua_tra_sua: { "7": "miss" } },
+      pos: { a_tu_gioi_thieu: 7, a_mua_tra_sua: 7 },
+      completed: { a_tu_gioi_thieu: today1, a_mua_tra_sua: today2 },
+      completedRemoved: {},
+    },
+  });
+  // Older remote snapshot has only yesterday's timestamp on lesson 1 and no completed entry on lesson 2
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          dictation: {
+            doneMap: { a_tu_gioi_thieu: { "0": "ok" } },
+            pos: { a_tu_gioi_thieu: 3 },
+            completed: { a_tu_gioi_thieu: yesterday },
+          },
+        },
+      },
+    }),
+    "merge"
+  );
+  const s = plain(await Store.get("kv", "settings"));
+  assert.equal(s.dictation.completed.a_tu_gioi_thieu, today1);
+  assert.equal(s.dictation.completed.a_mua_tra_sua, today2);
+  assert.equal(s.dictPerDay, 2);
+});

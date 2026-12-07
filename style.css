@@ -2236,6 +2236,7 @@ html.dark .sb-more .rich-ex, [data-theme="dark"] .sb-more .rich-ex { background:
 :root[data-theme="dark"] .border-outline-variant { border-color: var(--border-subtle) !important; }
 :root[data-theme="dark"] .border-secondary\/30,
 :root[data-theme="dark"] .border-secondary\/20 { border-color: rgba(74, 222, 128, 0.35) !important; }
+:root[data-theme="dark"] .border-tertiary\/30 { border-color: rgba(251, 191, 36, 0.35) !important; }
 :root[data-theme="dark"] .group:hover .group-hover\:text-primary { color: var(--primary) !important; }
 :root[data-theme="dark"] .hover\:border-primary\/35:hover { border-color: rgba(226, 125, 120, 0.45) !important; }
 :root[data-theme="dark"] header,

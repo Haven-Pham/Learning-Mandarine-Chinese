@@ -1076,7 +1076,8 @@ async function handleSyncSetup(rawHash) {
     location.hash = "#cai-dat";
   }
 }
-function route() {
+function route(opts) {
+  const preserveScroll = Boolean(opts && opts.preserveScroll === true);
   const rawHash = location.hash.slice(1);
   if (rawHash.startsWith("sync-setup")) {
     handleSyncSetup(rawHash);
@@ -1115,7 +1116,14 @@ function route() {
   });
   const fn = VIEWS[name] || VIEWS["trang-chu"];
   if (name !== "hoc") S.session = null;
-  fn(arg); window.scrollTo(0, 0); updateBadge();
+  const savedScrollY = preserveScroll ? window.scrollY : 0;
+  const ret = fn(arg);
+  if (preserveScroll) {
+    Promise.resolve(ret).then(() => window.scrollTo(0, savedScrollY)).catch(() => {});
+  } else {
+    window.scrollTo(0, 0);
+  }
+  updateBadge();
 }
 addEventListener("hashchange", route);
 function updateBadge() {
@@ -1793,7 +1801,7 @@ VIEWS["trang-chu"] = () => {
     .reduce((sum, m) => sum + (m && typeof m === "object" ? Object.keys(m).length : 0), 0);
   const dictCompletedMap = (dictSettings.completed && typeof dictSettings.completed === "object" && !Array.isArray(dictSettings.completed))
     ? dictSettings.completed : {};
-  const dictListLoaded = Array.isArray(window._DICT_TOPICS) ? window._DICT_TOPICS : null;
+  const dictListLoaded = (window._DICT_TOPICS_FULL && Array.isArray(window._DICT_TOPICS)) ? window._DICT_TOPICS : null;
   const dictValidIds = dictListLoaded ? new Set(dictListLoaded.map((t) => t.id)) : null;
   const dictCompletedTopics = dictListLoaded
     ? dictListLoaded.filter((t) => {
@@ -2207,7 +2215,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task4Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task4Done ? (grammarToday >= targetGrammar ? 'Đã đạt mục tiêu hôm nay' : 'Đã xong toàn bộ ngữ pháp') : `Còn ${fmt(Math.max(0, targetGrammar - grammarToday))} mẫu cần học`}</span>
+                <span class="truncate">${task4Done ? (grammarToday >= targetGrammar ? 'Đã đạt mục tiêu hôm nay' : 'Đã xong toàn bộ ngữ pháp') : (grammarToday === 0 && grammarTotalDone > 0 ? `Còn ${fmt(targetGrammar)} mẫu hôm nay · tổng xong ${fmt(grammarTotalDone)}` : `Còn ${fmt(Math.max(0, targetGrammar - grammarToday))} mẫu cần học`)}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task4Done ? 'text-secondary' : 'text-primary'}">${task4Done ? '✓ Xong' : 'Học ngay →'}</span>
               </div>
             </a>
@@ -2221,7 +2229,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task5Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task5Done ? (dictToday >= targetDict ? 'Đã đạt mục tiêu hôm nay' : 'Đã xong toàn bộ bài nghe') : `Còn ${fmt(Math.max(0, targetDict - dictToday))} bài cần xong`}</span>
+                <span class="truncate">${task5Done ? (dictToday >= targetDict ? 'Đã đạt mục tiêu hôm nay' : 'Đã xong toàn bộ bài nghe') : (dictToday === 0 && dictCompletedTopics > 0 ? `Còn ${fmt(targetDict)} bài hôm nay · tổng xong ${fmt(dictCompletedTopics)}` : `Còn ${fmt(Math.max(0, targetDict - dictToday))} bài cần xong`)}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task5Done ? 'text-secondary' : 'text-primary'}">${task5Done ? '✓ Xong' : 'Luyện nghe →'}</span>
               </div>
             </a>
@@ -2535,11 +2543,11 @@ VIEWS["trang-chu"] = () => {
   `);
 
   // Async hydrate live counts for shortcuts without re-rendering whole view
-  if (!window._DICT_TOPICS && typeof getDictationTopics === "function") {
+  if ((!window._DICT_TOPICS_FULL || !window._DICT_TOPICS) && typeof getDictationTopics === "function") {
     getDictationTopics().then((arr) => {
       if (window._homeRenderSeq !== homeRenderSeq) return;
       const el = $("#home-dict-count");
-      if (el && Array.isArray(arr) && arr.length) {
+      if (window._DICT_TOPICS_FULL && el && Array.isArray(arr) && arr.length) {
         const ds = (S.settings && S.settings.dictation) || {};
         const dm = (ds.doneMap && typeof ds.doneMap === "object" && !Array.isArray(ds.doneMap)) ? ds.doneMap : {};
         const cm = (ds.completed && typeof ds.completed === "object" && !Array.isArray(ds.completed)) ? ds.completed : {};
@@ -2550,7 +2558,14 @@ VIEWS["trang-chu"] = () => {
         }).length;
         const doneSentsNow = Object.values(dm).reduce((sum, m) => sum + (m && typeof m === "object" ? Object.keys(m).length : 0), 0);
         el.textContent = `${fmt(arr.length)} chủ đề${doneTopicsNow ? ` · xong ${fmt(doneTopicsNow)} bài` : (doneSentsNow ? ` · xong ${fmt(doneSentsNow)} câu` : "")}`;
-        if (doneTopicsNow >= arr.length && !allDictMastered && !isUserEditingForm()) {
+        const validNow = window._DICT_TOPICS_FULL ? new Set(arr.map((t) => t.id)) : null;
+        const dictTodayNow = countCompletedToday(cm, Date.now(), validNow);
+        const shouldRefreshHome = Boolean(window._DICT_TOPICS_FULL) && (
+          (doneTopicsNow >= arr.length && !allDictMastered) ||
+          dictTodayNow !== dictToday ||
+          (doneTopicsNow !== dictCompletedTopics && dictToday === 0)
+        );
+        if (shouldRefreshHome && !isUserEditingForm()) {
           const h = location.hash;
           if (!h || h === "#" || h === "#trang-chu") VIEWS["trang-chu"]();
         }
@@ -2565,6 +2580,18 @@ VIEWS["trang-chu"] = () => {
       if (el && typeof GRAMMAR_MASTER_LIST !== "undefined") {
         const doneNow = typeof activeGrammarDoneCount === "function" ? activeGrammarDoneCount() : 0;
         el.textContent = `${fmt(GRAMMAR_MASTER_LIST.length)} mẫu câu${doneNow ? ` · đã học ${fmt(doneNow)}` : ""}`;
+        const validGramNow = window._grammarDataLoaded ? new Set(GRAMMAR_MASTER_LIST.map((g) => g.id)) : null;
+        const gramTodayNow = countCompletedToday(S.settings && S.settings.grammarDone, Date.now(), validGramNow);
+        const allGramNow = GRAMMAR_MASTER_LIST.length > 0 && doneNow >= GRAMMAR_MASTER_LIST.length;
+        const shouldRefreshGram = Boolean(window._grammarDataLoaded) && (
+          (allGramNow && !allGrammarMastered) ||
+          gramTodayNow !== grammarToday ||
+          (doneNow !== grammarTotalDone && grammarToday === 0)
+        );
+        if (shouldRefreshGram && !isUserEditingForm()) {
+          const h = location.hash;
+          if (!h || h === "#" || h === "#trang-chu") VIEWS["trang-chu"]();
+        }
       }
     }).catch(() => {});
   }
@@ -6017,7 +6044,10 @@ window.toggleGrammarDone = function(id) {
     remMap[id] = Math.max(Date.now(), (Number(map[id]) || 0) + 1);
     delete map[id];
   }
-  saveSettings().catch(() => {});
+  saveSettings().catch((err) => {
+    console.error("Failed to save grammar completion:", err);
+    if (typeof showToast === "function") showToast("Không lưu được tiến độ vào bộ nhớ trình duyệt.");
+  });
   if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
 
   const item = GRAMMAR_MASTER_LIST.find((g) => g.id === id);
@@ -8442,16 +8472,19 @@ const BUILTIN_DICTATION_TOPICS = [
 const BUILTIN_MOCK_TESTS = [];
 
 async function getDictationTopics() {
-  if (window._DICT_TOPICS && window._DICT_TOPICS.length) return window._DICT_TOPICS;
+  if (window._DICT_TOPICS_FULL && window._DICT_TOPICS && window._DICT_TOPICS.length) return window._DICT_TOPICS;
   try {
     const res = await fetch("data/dictation_topics.json");
     if (res.ok) {
-      window._DICT_TOPICS = await res.json();
-      return window._DICT_TOPICS;
+      const data = await res.json();
+      if (Array.isArray(data) && data.length) {
+        window._DICT_TOPICS = data;
+        window._DICT_TOPICS_FULL = true;
+        return window._DICT_TOPICS;
+      }
     }
   } catch (e) {}
-  window._DICT_TOPICS = BUILTIN_DICTATION_TOPICS;
-  return window._DICT_TOPICS;
+  return (window._DICT_TOPICS && window._DICT_TOPICS.length) ? window._DICT_TOPICS : BUILTIN_DICTATION_TOPICS;
 }
 
 async function getMockTests() {
@@ -8733,7 +8766,10 @@ VIEWS["chinh-ta"] = async () => {
   const saveDict = () => {
     const s = getDictSaved();
     s.last = d.passageId; s.pos[d.passageId] = d.sentenceIdx;
-    saveSettings().catch(() => {});
+    saveSettings().catch((err) => {
+      console.error("Failed to save dictation progress:", err);
+      if (typeof showToast === "function") showToast("Không lưu được tiến độ vào bộ nhớ trình duyệt.");
+    });
     if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
   };
 
@@ -8777,6 +8813,7 @@ VIEWS["chinh-ta"] = async () => {
   };
 
   const curTopic = allTopics.find(t => t.id === d.passageId) || allTopics[0];
+  d.passageId = curTopic.id;
   d.curTopic = curTopic;
   const curBandKey = topicBandOf(curTopic);
   const curMeta = BAND_META[curBandKey] || BAND_META.B1;
@@ -8796,6 +8833,10 @@ VIEWS["chinh-ta"] = async () => {
     const tot = (t.sentences && t.sentences.length) || 0;
     return Boolean(getDictSaved().completed[t.id]) || (tot > 0 && topicOkCountFor(t) >= tot);
   };
+  const isTopicDoneToday = (t) => {
+    const ts = Number(getDictSaved().completed[t.id]);
+    return Number.isFinite(ts) && ts >= 1000000000 && dayKey(ts) === dayKey(Date.now());
+  };
 
   // Overall progress across all topics
   const totalSentencesAll = allTopics.reduce((sum, t) => sum + ((t.sentences && t.sentences.length) || 0), 0);
@@ -8803,13 +8844,14 @@ VIEWS["chinh-ta"] = async () => {
   const totalDonePct = totalSentencesAll ? Math.round((totalDoneAll / totalSentencesAll) * 100) : 0;
   const completedTopicsCount = allTopics.filter((t) => isTopicCompleted(t)).length;
   const completedTopicsPct = allTopics.length ? Math.round((completedTopicsCount / allTopics.length) * 100) : 0;
-  const validDictIds = new Set(allTopics.map((t) => t.id));
+  const validDictIds = window._DICT_TOPICS_FULL ? new Set(allTopics.map((t) => t.id)) : null;
   const dictTodayNow = countCompletedToday(getDictSaved().completed, Date.now(), validDictIds);
   const dictTargetNow = dailyDictTarget();
   const dictTodayDone = dictTodayNow >= dictTargetNow;
   const scopedDictTopics = allTopics.filter((t) => (d.bandFilter === "all" || topicBandOf(t) === d.bandFilter) && (d.topicCategory === "all" || (t.category || "dialogue") === d.topicCategory));
   const scopedCompletedCount = scopedDictTopics.filter((t) => isTopicCompleted(t)).length;
   const curTopicCompleted = isTopicCompleted(curTopic);
+  const curTopicDoneToday = isTopicDoneToday(curTopic);
   const curTopicAllOk = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
   const curTopicDoneDate = formatShortDate(getDictSaved().completed[curTopic.id]);
   const curTopicIdx = allTopics.findIndex((t) => t.id === curTopic.id);
@@ -8823,9 +8865,12 @@ VIEWS["chinh-ta"] = async () => {
     ? "min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-full bg-primary-container text-on-primary text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
     : "min-h-[36px] inline-flex items-center px-3 py-1.5 rounded-full bg-paper-card text-on-surface-variant hover:bg-paper-muted text-xs font-medium border border-border-subtle transition-colors whitespace-nowrap";
 
+  // Normalize dictation text: ignore punctuation/spaces/ASCII case and treat Taiwan standard variant 台≡臺
+  const normDictText = (s) => clean(s).replace(/[『』（）()—…・~'’·\-]/g, "").replace(/台/g, "臺").toLowerCase();
+
   function diffMarks(target, typed) {
-    const cleanTarget = clean(target);
-    const cleanTyped = clean(typed);
+    const cleanTarget = normDictText(target);
+    const cleanTyped = normDictText(typed);
     if (!cleanTyped) {
       return `<span class="text-on-surface font-semibold">${esc(target)}</span>`;
     }
@@ -8844,10 +8889,15 @@ VIEWS["chinh-ta"] = async () => {
       else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
       else j++;
     }
+    const normTarget = String(target || "").normalize("NFC");
     let cleanIdx = 0;
-    return [...target].map((c) => {
-      if (!clean(c)) return `<span class="text-outline font-normal">${esc(c)}</span>`;
-      const isOk = ok[cleanIdx++];
+    return [...normTarget].map((c) => {
+      const nc = normDictText(c);
+      if (!nc) return `<span class="text-outline font-normal">${esc(c)}</span>`;
+      const len = [...nc].length;
+      let isOk = true;
+      for (let k = 0; k < len; k++) if (!ok[cleanIdx + k]) isOk = false;
+      cleanIdx += len;
       return isOk ? `<span class="text-secondary font-bold">${esc(c)}</span>` : `<span class="wrongc font-bold">${esc(c)}</span>`;
     }).join("");
   }
@@ -8868,7 +8918,7 @@ VIEWS["chinh-ta"] = async () => {
 
     const filtered = allTopics.filter(t => {
       if (d.bandFilter !== "all" && topicBandOf(t) !== d.bandFilter) return false;
-      if (d.topicCategory !== "all" && t.category !== d.topicCategory) return false;
+      if (d.topicCategory !== "all" && (t.category || "dialogue") !== d.topicCategory) return false;
       if (d.statusFilter === "done" && !isTopicCompleted(t)) return false;
       if (d.statusFilter === "todo" && isTopicCompleted(t)) return false;
       if (qRaw) {
@@ -8917,6 +8967,7 @@ VIEWS["chinh-ta"] = async () => {
             const okN = topicOkCountFor(top);
             const totN = (top.sentences && top.sentences.length) || 0;
             const isComplete = isTopicCompleted(top);
+            const isDoneToday = isTopicDoneToday(top);
             const compTs = getDictSaved().completed[top.id];
             const doneDate = compTs ? formatShortDate(compTs) : "";
             const pct = isComplete ? 100 : (totN ? Math.round((okN / totN) * 100) : 0);
@@ -8925,11 +8976,13 @@ VIEWS["chinh-ta"] = async () => {
                 <div class="flex flex-col gap-1.5 min-w-0 w-full">
                   <div class="flex items-center justify-between gap-1.5 flex-wrap">
                     <span class="home-band-tier-pill">${esc(top.categoryName || "Hội thoại")}</span>
-                    ${isComplete
-                      ? `<span class="home-band-status-pill bg-jade-subtle text-secondary">${doneDate ? `✓ Hoàn thành · ${doneDate}` : "✓ Hoàn thành"}</span>`
-                      : (okN > 0
-                        ? `<span class="home-band-status-pill bg-amber-subtle text-tertiary font-code">${okN}/${totN} câu</span>`
-                        : `<span class="text-[11px] font-code text-outline">${totN} câu</span>`)}
+                    ${isDoneToday
+                      ? `<span class="home-band-status-pill bg-jade-subtle text-secondary">✓ Hoàn thành hôm nay</span>`
+                      : (isComplete
+                        ? `<span class="home-band-status-pill bg-jade-subtle text-secondary">${doneDate ? `✓ Đã học · ${doneDate}` : "✓ Đã học"}</span>`
+                        : (okN > 0
+                          ? `<span class="home-band-status-pill bg-amber-subtle text-tertiary font-code">${okN}/${totN} câu</span>`
+                          : `<span class="text-[11px] font-code text-outline">${totN} câu</span>`))}
                   </div>
                   <div class="text-sm font-semibold dicta-topic-title font-serif leading-snug line-clamp-2 break-words">${esc(top.title)}</div>
                 </div>
@@ -9055,7 +9108,7 @@ VIEWS["chinh-ta"] = async () => {
                 <div class="flex items-center gap-1.5 flex-wrap text-xs">
                   <span class="home-band-tier-pill">${esc(curTopic.band)}</span>
                   <span class="home-band-status-pill bg-jade-subtle text-secondary">${esc(curTopic.categoryName || "Hội thoại")}</span>
-                  <span id="dictLessonDonePill" class="${curTopicCompleted ? 'inline-flex' : 'hidden'} items-center gap-1 px-2 py-0.5 rounded-full bg-jade-subtle text-secondary text-xs font-semibold border border-secondary/20">✓ Đã hoàn thành</span>
+                  <span id="dictLessonDonePill" class="${curTopicCompleted ? 'inline-flex' : 'hidden'} items-center gap-1 px-2 py-0.5 rounded-full ${curTopicDoneToday ? 'bg-jade-subtle text-secondary border-secondary/20' : 'bg-amber-subtle text-tertiary border-tertiary/30'} text-xs font-semibold border">${curTopicDoneToday ? '✓ Đã tính hôm nay' : (curTopicDoneDate ? `✓ Đã học · ${curTopicDoneDate}` : '✓ Đã học trước đó')}</span>
                 </div>
                 <h1 class="font-headline-md text-lg sm:text-xl font-bold text-on-surface font-serif mt-1.5 mb-0 leading-snug break-words">${esc(curTopic.title)}</h1>
               </div>
@@ -9172,7 +9225,13 @@ VIEWS["chinh-ta"] = async () => {
           <div class="${d.viewMode === 'transcript' ? 'flex' : 'hidden'} dicta-lesson-card ${curMeta.tier} flex-col gap-3 p-4 sm:p-space-lg" id="transcript-container">
             <div class="flex items-center justify-between gap-2 border-b border-border-subtle pb-2.5 flex-wrap">
               <h2 class="font-headline-md text-base sm:text-lg text-on-surface font-bold font-serif m-0">Toàn bộ Transcript · ${esc(curTopic.title)}</h2>
-              <span class="home-band-tier-pill font-code">${curTopic.sentences.length} câu</span>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="home-band-tier-pill font-code">${curTopic.sentences.length} câu</span>
+                <button type="button" id="btn-transcript-complete" aria-pressed="${curTopicDoneToday}" class="min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${curTopicDoneToday ? 'bg-secondary text-white hover:bg-secondary/90' : 'bg-jade-subtle text-secondary hover:bg-secondary hover:text-white border border-secondary/30'}">
+                  <span class="material-symbols-outlined text-[15px]" aria-hidden="true">${curTopicDoneToday ? 'check_circle' : 'task_alt'}</span>
+                  <span id="btn-transcript-complete-label">${curTopicDoneToday ? 'Đã tính hôm nay' : (curTopicCompleted ? 'Ghi nhận hôm nay' : 'Hoàn thành bài')}</span>
+                </button>
+              </div>
             </div>
             <div class="flex flex-col gap-2 max-h-[560px] overflow-y-auto pr-1 custom-scrollbar">
               ${curTopic.sentences.map((s, idx) => {
@@ -9194,6 +9253,21 @@ VIEWS["chinh-ta"] = async () => {
                   </div>
                 `;
               }).join("")}
+            </div>
+          </div>
+
+          <!-- Lesson Completion Banner (sibling of both Dictation & Transcript cards so visible in either mode) -->
+          <div class="hidden flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-jade-subtle border border-secondary/30 text-xs shadow-sm" id="dictCompletionBanner" role="status">
+            <div class="flex items-start gap-2 min-w-0">
+              <span class="material-symbols-outlined text-secondary text-[20px] shrink-0 mt-0.5" aria-hidden="true">verified</span>
+              <div class="min-w-0">
+                <div class="font-bold text-secondary" id="dictCompletionBannerTitle">✓ Đã tính vào nhiệm vụ chép chính tả hôm nay!</div>
+                <div class="text-on-surface-variant mt-0.5" id="dictCompletionBannerSub">Hôm nay: ${fmt(dictTodayNow)}/${fmt(dictTargetNow)} bài</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap shrink-0">
+              ${nextUnfinishedTopic ? `<a href="#chinh-ta/${encodeURIComponent(nextUnfinishedTopic.id)}" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-secondary hover:bg-secondary/90 text-white font-semibold no-underline inline-flex items-center gap-1 transition-colors"><span>Bài tiếp theo →</span></a>` : ''}
+              <a href="#trang-chu" class="min-h-[36px] px-3 py-1.5 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle font-semibold no-underline inline-flex items-center gap-1 transition-colors"><span>Trang chủ</span></a>
             </div>
           </div>
         </div>
@@ -9225,9 +9299,12 @@ VIEWS["chinh-ta"] = async () => {
               <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-primary-container inline-block"></span>Đang làm</span>
             </div>
             <div class="pt-2.5 border-t border-border-subtle flex flex-col gap-2">
-              <button type="button" id="btn-toggle-dict-complete" aria-pressed="${curTopicCompleted}" title="${curTopicCompleted ? (curTopicAllOk ? 'Đã chép đúng toàn bộ câu trong bài' : 'Bấm để bỏ đánh dấu hoàn thành') : 'Đánh dấu đã hoàn thành bài nghe này'}" class="min-h-[40px] w-full px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${curTopicCompleted ? 'bg-secondary text-white hover:bg-secondary/90 shadow-sm' : 'bg-paper-base hover:bg-jade-subtle text-on-surface hover:text-secondary border border-border-subtle'}">
-                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${curTopicCompleted ? 'check_circle' : 'task_alt'}</span>
-                <span id="btn-toggle-dict-complete-label">${curTopicCompleted ? (curTopicAllOk ? `Đã hoàn thành (${curTopic.sentences.length}/${curTopic.sentences.length} câu)` : `Đã hoàn thành${curTopicDoneDate ? ' · ' + curTopicDoneDate : ''}`) : 'Đánh dấu hoàn thành bài'}</span>
+              <button type="button" id="btn-toggle-dict-complete" aria-pressed="${curTopicDoneToday}" title="${curTopicDoneToday ? (curTopicAllOk ? 'Bài này đã được tính vào nhiệm vụ hôm nay' : 'Bấm để bỏ đánh dấu hoàn thành') : (curTopicCompleted ? 'Bài đã học trước đó — bấm để ghi nhận ôn lại hôm nay' : 'Đánh dấu đã hoàn thành bài nghe này cho hôm nay')}" class="min-h-[40px] w-full px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${curTopicDoneToday ? 'bg-secondary text-white hover:bg-secondary/90 shadow-sm' : (curTopicCompleted ? 'bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30' : 'bg-paper-base hover:bg-jade-subtle text-on-surface hover:text-secondary border border-border-subtle')}">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${curTopicDoneToday ? 'check_circle' : 'task_alt'}</span>
+                <span id="btn-toggle-dict-complete-label">${curTopicDoneToday ? (curTopicAllOk ? `Đã tính hôm nay (${curTopic.sentences.length}/${curTopic.sentences.length} câu)` : 'Đã tính nhiệm vụ hôm nay') : (curTopicCompleted ? 'Ghi nhận hoàn thành hôm nay' : 'Đánh dấu hoàn thành bài')}</span>
+              </button>
+              <button type="button" id="btn-unmark-dict-complete" class="${curTopicCompleted && !curTopicDoneToday && !curTopicAllOk ? 'inline-flex' : 'hidden'} min-h-[36px] w-full px-3 py-1 rounded-lg text-[11px] font-medium text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle items-center justify-center gap-1 transition-colors">
+                <span>Bỏ đánh dấu đã học${curTopicDoneDate ? ` (${curTopicDoneDate})` : ''}</span>
               </button>
               ${nextUnfinishedTopic ? `
                 <a href="#chinh-ta/${encodeURIComponent(nextUnfinishedTopic.id)}" id="btn-next-unfinished-topic" class="${curTopicCompleted ? 'inline-flex' : 'hidden'} min-h-[38px] w-full px-3 py-1.5 rounded-xl bg-jade-subtle hover:bg-secondary hover:text-white text-secondary text-xs font-semibold items-center justify-between gap-2 no-underline border border-secondary/20 transition-colors">
@@ -9366,31 +9443,53 @@ VIEWS["chinh-ta"] = async () => {
     delete s.completed[topicId];
   };
 
-  const syncDictCompletionUI = () => {
+  const syncDictCompletionUI = (showBanner = false) => {
     const s = getDictSaved();
     const doneNow = isTopicCompleted(curTopic);
+    const doneTodayNow = isTopicDoneToday(curTopic);
     const allOkNow = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
+    const doneDate = formatShortDate(s.completed[curTopic.id]);
+    const todayCnt = countCompletedToday(s.completed, Date.now(), validDictIds);
+    const tgt = dailyDictTarget();
+    const todayOk = todayCnt >= tgt;
+
     const btnDone = $("#btn-toggle-dict-complete");
     if (btnDone) {
-      btnDone.setAttribute("aria-pressed", String(doneNow));
-      btnDone.title = doneNow
-        ? (allOkNow ? "Đã chép đúng toàn bộ câu trong bài" : "Bấm để bỏ đánh dấu hoàn thành")
-        : "Đánh dấu đã hoàn thành bài nghe này";
-      btnDone.className = `min-h-[40px] w-full px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${doneNow ? "bg-secondary text-white hover:bg-secondary/90 shadow-sm" : "bg-paper-base hover:bg-jade-subtle text-on-surface hover:text-secondary border border-border-subtle"}`;
+      btnDone.setAttribute("aria-pressed", String(doneTodayNow));
+      btnDone.title = doneTodayNow
+        ? (allOkNow ? "Bài này đã được tính vào nhiệm vụ hôm nay" : "Bấm để bỏ đánh dấu hoàn thành")
+        : (doneNow ? "Bài đã học trước đó — bấm để ghi nhận ôn lại hôm nay" : "Đánh dấu đã hoàn thành bài nghe này cho hôm nay");
+      btnDone.className = `min-h-[40px] w-full px-3 py-2 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors ${doneTodayNow ? "bg-secondary text-white hover:bg-secondary/90 shadow-sm" : (doneNow ? "bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30" : "bg-paper-base hover:bg-jade-subtle text-on-surface hover:text-secondary border border-border-subtle")}`;
       const iconEl = btnDone.querySelector(".material-symbols-outlined");
-      if (iconEl) iconEl.textContent = doneNow ? "check_circle" : "task_alt";
+      if (iconEl) iconEl.textContent = doneTodayNow ? "check_circle" : "task_alt";
       const lblEl = $("#btn-toggle-dict-complete-label");
       if (lblEl) {
-        const doneDate = formatShortDate(s.completed[curTopic.id]);
-        lblEl.textContent = doneNow
-          ? (allOkNow ? `Đã hoàn thành (${curTopic.sentences.length}/${curTopic.sentences.length} câu)` : `Đã hoàn thành${doneDate ? " · " + doneDate : ""}`)
-          : "Đánh dấu hoàn thành bài";
+        lblEl.textContent = doneTodayNow
+          ? (allOkNow ? `Đã tính hôm nay (${curTopic.sentences.length}/${curTopic.sentences.length} câu)` : "Đã tính nhiệm vụ hôm nay")
+          : (doneNow ? "Ghi nhận hoàn thành hôm nay" : "Đánh dấu hoàn thành bài");
       }
+    }
+    const btnUnmark = $("#btn-unmark-dict-complete");
+    if (btnUnmark) {
+      const showUnmark = doneNow && !doneTodayNow && !allOkNow;
+      btnUnmark.classList.toggle("hidden", !showUnmark);
+      btnUnmark.classList.toggle("inline-flex", showUnmark);
+    }
+    const btnTr = $("#btn-transcript-complete");
+    if (btnTr) {
+      btnTr.setAttribute("aria-pressed", String(doneTodayNow));
+      btnTr.className = `min-h-[36px] px-3 py-1 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition-colors ${doneTodayNow ? "bg-secondary text-white hover:bg-secondary/90" : "bg-jade-subtle text-secondary hover:bg-secondary hover:text-white border border-secondary/30"}`;
+      const trIcon = btnTr.querySelector(".material-symbols-outlined");
+      if (trIcon) trIcon.textContent = doneTodayNow ? "check_circle" : "task_alt";
+      const trLbl = $("#btn-transcript-complete-label");
+      if (trLbl) trLbl.textContent = doneTodayNow ? "Đã tính hôm nay" : (doneNow ? "Ghi nhận hôm nay" : "Hoàn thành bài");
     }
     const pill = $("#dictLessonDonePill");
     if (pill) {
       pill.classList.toggle("hidden", !doneNow);
       pill.classList.toggle("inline-flex", doneNow);
+      pill.className = `${doneNow ? "inline-flex" : "hidden"} items-center gap-1 px-2 py-0.5 rounded-full ${doneTodayNow ? "bg-jade-subtle text-secondary border-secondary/20" : "bg-amber-subtle text-tertiary border-tertiary/30"} text-xs font-semibold border`;
+      pill.textContent = doneTodayNow ? "✓ Đã tính hôm nay" : (doneDate ? `✓ Đã học · ${doneDate}` : "✓ Đã học trước đó");
     }
     const nextLink = $("#btn-next-unfinished-topic");
     if (nextLink) {
@@ -9399,45 +9498,63 @@ VIEWS["chinh-ta"] = async () => {
     }
     const todayPill = $("#dictTodayGoalPill");
     if (todayPill) {
-      const todayCnt = countCompletedToday(s.completed, Date.now(), validDictIds);
-      const tgt = dailyDictTarget();
-      const todayOk = todayCnt >= tgt;
       todayPill.className = `home-band-status-pill border font-code ${todayOk ? "bg-jade-subtle text-secondary border-secondary/20" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
       todayPill.textContent = todayOk
         ? `✓ Đạt mục tiêu ngày (${fmt(todayCnt)}/${fmt(tgt)})`
         : `Hôm nay: ${fmt(todayCnt)}/${fmt(tgt)} bài`;
     }
+    const banner = $("#dictCompletionBanner");
+    if (banner) {
+      if (showBanner && doneTodayNow) {
+        banner.classList.remove("hidden");
+        banner.classList.add("flex");
+      } else if (!doneTodayNow) {
+        banner.classList.add("hidden");
+        banner.classList.remove("flex");
+      }
+      const sub = $("#dictCompletionBannerSub");
+      if (sub) {
+        sub.textContent = todayOk
+          ? `Tuyệt vời! Bạn đã đạt mục tiêu hôm nay (${fmt(todayCnt)}/${fmt(tgt)} bài).`
+          : `Hôm nay: ${fmt(todayCnt)}/${fmt(tgt)} bài · Còn ${fmt(Math.max(0, tgt - todayCnt))} bài nữa để đạt mục tiêu.`;
+      }
+    }
+  };
+
+  const handleToggleDictComplete = () => {
+    const doneTodayNow = isTopicDoneToday(curTopic);
+    const allOkNow = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
+    if (!doneTodayNow) {
+      markTopicCompleted(curTopic.id);
+      saveDict();
+      syncDictCompletionUI(true);
+      const cnt = countCompletedToday(getDictSaved().completed, Date.now(), validDictIds);
+      showToast(`✓ Đã tính bài "${curTopic.title}" vào nhiệm vụ hôm nay (${fmt(cnt)}/${fmt(dailyDictTarget())} bài)!`);
+      return;
+    }
+    if (allOkNow) {
+      syncDictCompletionUI(true);
+      const cnt = countCompletedToday(getDictSaved().completed, Date.now(), validDictIds);
+      showToast(`Bài này đã được tính vào nhiệm vụ hôm nay (${fmt(cnt)}/${fmt(dailyDictTarget())} bài)!`);
+      return;
+    }
+    unmarkTopicCompleted(curTopic.id);
+    saveDict();
+    syncDictCompletionUI(false);
+    showToast(`Đã bỏ đánh dấu hoàn thành bài "${curTopic.title}".`);
   };
 
   const btnToggleDictComplete = $("#btn-toggle-dict-complete");
-  if (btnToggleDictComplete) {
-    btnToggleDictComplete.onclick = () => {
-      const s = getDictSaved();
-      const allOkNow = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
-      if (allOkNow) {
-        const prevTs = Number(s.completed[curTopic.id]);
-        if (!prevTs || dayKey(prevTs) !== dayKey(Date.now())) {
-          markTopicCompleted(curTopic.id);
-          saveDict();
-          syncDictCompletionUI();
-          showToast(`✓ Đã ghi nhận hoàn thành bài "${curTopic.title}" cho hôm nay!`);
-        } else {
-          syncDictCompletionUI();
-          showToast(`Bạn đã hoàn thành toàn bộ ${curTopic.sentences.length}/${curTopic.sentences.length} câu của bài này hôm nay!`);
-        }
-        return;
-      }
-      if (s.completed[curTopic.id]) {
-        unmarkTopicCompleted(curTopic.id);
-        saveDict();
-        syncDictCompletionUI();
-        showToast(`Đã bỏ đánh dấu hoàn thành bài "${curTopic.title}".`);
-      } else {
-        markTopicCompleted(curTopic.id);
-        saveDict();
-        syncDictCompletionUI();
-        showToast(`Đã đánh dấu hoàn thành bài "${curTopic.title}"!`);
-      }
+  if (btnToggleDictComplete) btnToggleDictComplete.onclick = handleToggleDictComplete;
+  const btnTranscriptComplete = $("#btn-transcript-complete");
+  if (btnTranscriptComplete) btnTranscriptComplete.onclick = handleToggleDictComplete;
+  const btnUnmarkDictComplete = $("#btn-unmark-dict-complete");
+  if (btnUnmarkDictComplete) {
+    btnUnmarkDictComplete.onclick = () => {
+      unmarkTopicCompleted(curTopic.id);
+      saveDict();
+      syncDictCompletionUI(false);
+      showToast(`Đã bỏ đánh dấu hoàn thành bài "${curTopic.title}".`);
     };
   }
 
@@ -9448,11 +9565,13 @@ VIEWS["chinh-ta"] = async () => {
       saveDict();
       VIEWS["chinh-ta"]();
     } else {
-      const prevTs = Number(getDictSaved().completed[curTopic.id]);
-      if (!prevTs || dayKey(prevTs) !== dayKey(Date.now())) markTopicCompleted(curTopic.id);
+      if (!isTopicDoneToday(curTopic)) markTopicCompleted(curTopic.id);
       saveDict();
-      syncDictCompletionUI();
-      showToast(`Đã lưu hoàn thành bài "${curTopic.title}"! Bạn có thể chuyển sang bài tiếp theo.`);
+      syncDictCompletionUI(true);
+      const bannerEl = $("#dictCompletionBanner");
+      if (bannerEl && typeof bannerEl.scrollIntoView === "function") bannerEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      const cnt = countCompletedToday(getDictSaved().completed, Date.now(), validDictIds);
+      showToast(`✓ Đã lưu hoàn thành bài "${curTopic.title}" (Hôm nay: ${fmt(cnt)}/${fmt(dailyDictTarget())} bài)!`);
     }
   };
 
@@ -9524,45 +9643,51 @@ VIEWS["chinh-ta"] = async () => {
   function handleCheck(isRevealOnly = false) {
     if (!txtInput) return;
     const typed = isRevealOnly ? "" : txtInput.value.trim();
-    const cleanTyped = clean(typed);
+    const cleanTyped = normDictText(typed);
     if (!isRevealOnly && !cleanTyped) {
       txtInput.focus();
       showToast("Hãy nhập hoặc viết tay câu bạn nghe được, hoặc bấm Xem đáp án.");
       return;
     }
-    const cleanTarget = clean(curSent.zh);
+    const cleanTarget = normDictText(curSent.zh);
     const isExact = !isRevealOnly && cleanTyped === cleanTarget && cleanTarget.length > 0;
-    const tradTyped = typeof toTraditionalTw === "function" ? clean(toTraditionalTw(typed)) : cleanTyped;
+    const tradTyped = typeof toTraditionalTw === "function" ? normDictText(toTraditionalTw(typed)) : cleanTyped;
     const isSimplifiedMatch = !isRevealOnly && !isExact && cleanTyped.length > 0 && tradTyped === cleanTarget;
 
     d.checked = true;
     const liveTopicDone = getTopicDone(curTopic.id);
     const wasPracticed = Boolean(liveTopicDone[d.sentenceIdx]);
+    const wasAllOkBefore = curTopic.sentences.length > 0 && topicOkCount() >= curTopic.sentences.length;
+    const wasAllPracticedBefore = curTopic.sentences.length > 0 && topicTotalCount() >= curTopic.sentences.length;
     if (isExact) {
       liveTopicDone[d.sentenceIdx] = "ok";
     } else if (!liveTopicDone[d.sentenceIdx]) {
       liveTopicDone[d.sentenceIdx] = isRevealOnly ? "skip" : "miss";
     }
     let justCompletedTopic = false;
-    // Auto-complete lesson once every sentence has been practiced (first finish, respecting explicit unmark), or on last sentence when re-practicing a prior day's lesson
+    // Auto-complete lesson for today when user finishes the final sentence, newly finishes all sentences (first finish), or newly reaches 100% ok
     if (curTopic.sentences.length > 0) {
       const sNow = getDictSaved();
       const prevTs = Number(sNow.completed[curTopic.id]);
+      const doneTodayAlready = Number.isFinite(prevTs) && prevTs >= 1000000000 && dayKey(prevTs) === dayKey(Date.now());
       const wasExplicitlyUnmarked = Boolean(sNow.completedRemoved[curTopic.id]);
-      const isFirstFinish = !prevTs && topicTotalCount() >= curTopic.sentences.length && (
-        !wasExplicitlyUnmarked || !wasPracticed || topicOkCount() >= curTopic.sentences.length || d.sentenceIdx >= curTopic.sentences.length - 1
-      );
-      const isRepracticeFinish = Boolean(prevTs) && dayKey(prevTs) !== dayKey(Date.now()) && d.sentenceIdx >= curTopic.sentences.length - 1;
-      if (isFirstFinish || isRepracticeFinish) {
+      const onLastSentence = d.sentenceIdx >= curTopic.sentences.length - 1;
+      const allPracticed = topicTotalCount() >= curTopic.sentences.length;
+      const allOk = topicOkCount() >= curTopic.sentences.length;
+      const newlyAllPracticed = !wasAllPracticedBefore && allPracticed;
+      const newlyAllOk = !wasAllOkBefore && allOk;
+      const allowAfterUnmark = !wasExplicitlyUnmarked || onLastSentence || !wasPracticed || newlyAllOk;
+      if (!doneTodayAlready && (onLastSentence || (!prevTs && newlyAllPracticed) || newlyAllOk) && allowAfterUnmark) {
         markTopicCompleted(curTopic.id);
         justCompletedTopic = true;
       }
     }
     updateScoreDOM();
-    syncDictCompletionUI();
+    syncDictCompletionUI(justCompletedTopic || (d.sentenceIdx >= curTopic.sentences.length - 1 && isTopicDoneToday(curTopic)));
     saveDict();
     if (justCompletedTopic) {
-      showToast(`Chúc mừng! Bạn đã hoàn thành bài "${curTopic.title}" (${topicOkCount()}/${curTopic.sentences.length} câu đúng)!`);
+      const cnt = countCompletedToday(getDictSaved().completed, Date.now(), validDictIds);
+      showToast(`Chúc mừng! Hoàn thành "${curTopic.title}" (${topicOkCount()}/${curTopic.sentences.length} đúng · Hôm nay ${fmt(cnt)}/${fmt(dailyDictTarget())} bài)!`);
     }
 
     const feedbackPanel = $("#feedback-panel");
@@ -9680,8 +9805,12 @@ VIEWS["chinh-ta"] = async () => {
   const bindTopicCardClicks = () => {
     document.querySelectorAll("[data-select-topic]").forEach((card) => {
       card.onclick = () => {
-        if (card.dataset.selectTopic !== d.passageId) { d._resumed = false; d.checked = false; d._lastPlayedKey = ""; }
-        d.passageId = card.dataset.selectTopic;
+        if (card.dataset.selectTopic !== d.passageId) {
+          d._resumed = false;
+          d.checked = false;
+          d._lastPlayedKey = "";
+          d.viewMode = "dictation";
+        }
         location.hash = "#chinh-ta/" + encodeURIComponent(card.dataset.selectTopic);
       };
     });
@@ -12226,7 +12355,15 @@ function isUserEditingForm() {
   const tag = document.activeElement && document.activeElement.tagName;
   if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
   const box = $("#goalEditBox");
-  return Boolean(box && !box.hidden);
+  if (box && !box.hidden) return true;
+  const gramBox = $("#grammarInlineAddBox");
+  return Boolean(gramBox && !gramBox.hidden);
+}
+function refreshViewAfterSync() {
+  if (!S.ready || isUserEditingForm()) return;
+  const h = location.hash;
+  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap";
+  if (isRefreshable) route({ preserveScroll: true });
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)
 function getTheme() { try { return localStorage.getItem("shth-theme") || "light"; } catch (e) { return "light"; } }
@@ -12257,8 +12394,6 @@ function initSyncUI() {
     try {
       await Sync.syncNow();
       updateBadge();
-      const h = location.hash;
-      if (h === "#trang-chu" || h === "" || h.startsWith("#cai-dat")) route();
     } catch (e) {
       alert("Lỗi đồng bộ: " + e.message);
     }
@@ -12276,10 +12411,7 @@ function initSyncUI() {
       setTimeout(() => {
         if (label) label.textContent = "Đồng bộ";
       }, 4000);
-      const h = location.hash;
-      if (S.ready && !isUserEditingForm() && (h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat"))) {
-        route();
-      }
+      refreshViewAfterSync();
     } else if (status === "error") {
       btn.classList.remove("syncing");
       btn.classList.remove("synced");
@@ -12339,8 +12471,6 @@ function initSyncUI() {
         if (typeof syncAllInboxNotes === "function") syncAllInboxNotes();
         fillMissingVi();
         updateBadge();
-        const h = location.hash;
-        if (!isUserEditingForm() && (h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat"))) route();
       }).catch((e) => console.warn("Initial sync background failed:", e));
     }
     if (S.storageError) $("#view").insertAdjacentHTML("afterbegin", `<div class="note">Trình duyệt chưa cho lưu tiến độ (có thể đang ở chế độ ẩn danh). Bạn vẫn học được, nhưng kết quả có thể không được giữ lại.</div>`);
