@@ -31,6 +31,7 @@ if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.onvoicesch
 function say(text, rate) {
   try {
     if (typeof window._stopReadAudio === "function") window._stopReadAudio();
+    if (typeof window._stopSpeakPlayback === "function") window._stopSpeakPlayback();
     if (!("speechSynthesis" in window) || !text) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = "zh-TW"; if (voice) u.voice = voice; u.rate = rate || 0.9; speechSynthesis.speak(u);
@@ -1196,6 +1197,13 @@ function route(opts) {
   if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
   window._readAudioSeq = (window._readAudioSeq || 0) + 1;
   window._stopReadAudio = null;
+  if (window._speakReflexTimer) { clearInterval(window._speakReflexTimer); window._speakReflexTimer = null; }
+  window._speakSeq = (window._speakSeq || 0) + 1;
+  if (typeof window._flushSpeakSwapSave === "function") { try { window._flushSpeakSwapSave(); } catch (e) {} }
+  window._flushSpeakSwapSave = null;
+  if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
+  window._stopSpeakMic = null;
+  window._stopSpeakPlayback = null;
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -2653,6 +2661,7 @@ VIEWS["trang-chu"] = () => {
           </div>
           <div class="flex items-center gap-2.5 flex-wrap">
             <a href="#doc-hieu" id="homeQuickReading" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-jade-subtle border border-secondary/30 text-xs font-semibold text-secondary hover:bg-secondary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_stories</span><span>Đọc hiểu bài dài →</span></a>
+            <a href="#giao-tiep" id="homeQuickSpeaking" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-cinnabar-subtle border border-primary/30 text-xs font-semibold text-primary hover:bg-primary-container hover:text-on-primary transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">record_voice_over</span><span>Phản xạ giao tiếp →</span></a>
             ${weakMatchCount > 0 ? `<a href="#hoc/tu-yeu" id="homeQuickWeakMatch" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-amber-subtle border border-tertiary/30 text-xs font-semibold text-tertiary hover:bg-tertiary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">target</span><span>Ghép từ hay quên (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatchCount))}) →</span></a>` : ""}
             ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : ""}
           </div>
@@ -3308,6 +3317,13 @@ function prepareStudySession(mode, totalCount) {
   if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
   window._readAudioSeq = (window._readAudioSeq || 0) + 1;
   window._stopReadAudio = null;
+  if (window._speakReflexTimer) { clearInterval(window._speakReflexTimer); window._speakReflexTimer = null; }
+  window._speakSeq = (window._speakSeq || 0) + 1;
+  if (typeof window._flushSpeakSwapSave === "function") { try { window._flushSpeakSwapSave(); } catch (e) {} }
+  window._flushSpeakSwapSave = null;
+  if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
+  window._stopSpeakMic = null;
+  window._stopSpeakPlayback = null;
   S.session = { answered: 0, shown: false, start: totalCount, lastNote: null, mode, newKeys: new Set(), queue: [] };
   S.session.current = nextCard(Date.now());
 }
@@ -3882,7 +3898,7 @@ function renderMatchView() {
                           ${curLvl === 0 ? `<option value="" selected disabled>Chưa học</option>` : ""}
                           ${levelOptions(curLvl, false)}
                         </select>
-                        ` : `<span class="px-2.5 py-1.5 rounded-lg bg-paper-muted text-on-surface-variant text-xs font-medium border border-border-subtle whitespace-nowrap">Từ bài đọc</span>`}
+                        ` : `<span class="px-2.5 py-1.5 rounded-lg bg-paper-muted text-on-surface-variant text-xs font-medium border border-border-subtle whitespace-nowrap">${String(it.id || "").startsWith("speak_") ? "Từ giao tiếp" : "Từ bài đọc"}</span>`}
                       </div>
                     </div>
                   `;
@@ -8819,6 +8835,13 @@ VIEWS["doc-hieu"] = async (arg) => {
   if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
   window._readAudioSeq = (window._readAudioSeq || 0) + 1;
   window._stopReadAudio = null;
+  if (window._speakReflexTimer) { clearInterval(window._speakReflexTimer); window._speakReflexTimer = null; }
+  window._speakSeq = (window._speakSeq || 0) + 1;
+  if (typeof window._flushSpeakSwapSave === "function") { try { window._flushSpeakSwapSave(); } catch (e) {} }
+  window._flushSpeakSwapSave = null;
+  if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
+  window._stopSpeakMic = null;
+  window._stopSpeakPlayback = null;
 
   if (!S.readUI) {
     S.readUI = {
@@ -9746,6 +9769,1052 @@ VIEWS["doc-hieu"] = async (arg) => {
     };
   });
   const sInp = $("#readSearchInput");
+  if (sInp) {
+    const refresh = () => {
+      ui.searchQuery = sInp.value || "";
+      refreshLibraryGrid();
+    };
+    sInp.oninput = refresh;
+    sInp.onsearch = refresh;
+  }
+};
+
+// =========================================================================
+// 4c. PHẢN XẠ GIAO TIẾP CỐT LÕI (C2: Pattern Swap + Timed Reflex + Collocations)
+// =========================================================================
+window._SPEAKING_SCENARIOS = window._SPEAKING_SCENARIOS || null;
+window._speakingLoadPromise = null;
+async function getSpeakingScenarios() {
+  if (Array.isArray(window._SPEAKING_SCENARIOS) && window._SPEAKING_SCENARIOS.length) {
+    return window._SPEAKING_SCENARIOS;
+  }
+  if (!window._speakingLoadPromise) {
+    window._speakingLoadPromise = getJSON("data/speaking_scenarios.json")
+      .then((arr) => {
+        if (Array.isArray(arr) && arr.length) window._SPEAKING_SCENARIOS = arr;
+        return window._SPEAKING_SCENARIOS || [];
+      })
+      .catch((err) => {
+        console.error("Failed to load speaking scenarios:", err);
+        window._speakingLoadPromise = null;
+        return [];
+      });
+  }
+  return window._speakingLoadPromise;
+}
+
+function getSpeakingSaved() {
+  if (!isPlainObj(S.settings)) S.settings = {};
+  if (!isPlainObj(S.settings.speaking)) S.settings.speaking = {};
+  const sp = S.settings.speaking;
+  if (!isPlainObj(sp.completed)) sp.completed = {};
+  if (!isPlainObj(sp.completedRemoved)) sp.completedRemoved = {};
+  if (!isPlainObj(sp.drillBest)) sp.drillBest = {};
+  if (typeof sp.swapsCount !== "number" || !Number.isFinite(sp.swapsCount) || sp.swapsCount < 0) sp.swapsCount = 0;
+  return sp;
+}
+
+VIEWS["giao-tiep"] = async (arg) => {
+  const renderSeq = (window._speakRenderSeq = (window._speakRenderSeq || 0) + 1);
+  if (window._speakReflexTimer) { clearInterval(window._speakReflexTimer); window._speakReflexTimer = null; }
+  window._speakSeq = (window._speakSeq || 0) + 1;
+  if (typeof window._flushSpeakSwapSave === "function") { try { window._flushSpeakSwapSave(); } catch (e) {} }
+  window._flushSpeakSwapSave = null;
+  if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
+  window._stopSpeakMic = null;
+  window._stopSpeakPlayback = null;
+
+  if (!S.speakUI) {
+    S.speakUI = {
+      bandFilter: "all",
+      statusFilter: "all",
+      searchQuery: "",
+      autoPlaySwap: true,
+      showPartnerAux: true,
+      swapSelection: {},
+      drillIndex: {},
+      drillResults: {},
+      drillHintOpen: {},
+      drillRevealed: {}
+    };
+  }
+  const ui = S.speakUI;
+  const scenarios = await getSpeakingScenarios();
+  if (window._speakRenderSeq !== renderSeq) return;
+  const curH = location.hash || "";
+  if (curH !== "#giao-tiep" && !curH.startsWith("#giao-tiep/")) return;
+
+  if (!scenarios.length) {
+    setView(`
+      <div class="max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-xl">
+        <div class="bg-paper-card rounded-2xl p-space-xl border border-border-subtle text-center flex flex-col items-center gap-3">
+          <span class="material-symbols-outlined text-[36px] text-primary" aria-hidden="true">record_voice_over</span>
+          <h1 class="font-headline-md text-xl font-bold text-on-surface m-0">Chưa tải được kho tình huống giao tiếp</h1>
+          <p class="text-sm text-on-surface-variant m-0">Vui lòng kiểm tra kết nối mạng và thử tải lại trang.</p>
+          <a href="#trang-chu" class="min-h-[40px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-xs font-semibold no-underline inline-flex items-center">Về Trang chủ</a>
+        </div>
+      </div>
+    `);
+    return;
+  }
+
+  const saveSpeaking = () => {
+    saveSettings().catch((err) => console.error("Failed to save speaking progress:", err));
+    if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+  };
+  const BAND_META = {
+    A2: { label: "Band A · A2", tier: "tier-a" },
+    B1: { label: "Band B · B1", tier: "tier-b" },
+    B2: { label: "Band B · B2", tier: "tier-indigo" }
+  };
+
+  const selectedId = arg ? String(arg).trim() : "";
+  const scenario = selectedId ? scenarios.find((s) => s.id === selectedId) : null;
+  if (selectedId && !scenario) {
+    showToast("Không tìm thấy tình huống giao tiếp yêu cầu.");
+    try { history.replaceState(null, "", "#giao-tiep"); } catch (e) {}
+  }
+
+  // ===================== MODE 1: SCENARIO STUDIO (#giao-tiep/:id) =====================
+  if (scenario) {
+    const savedInit = getSpeakingSaved();
+    const meta = BAND_META[scenario.band] || BAND_META.B1;
+    const isDoneInit = Boolean(savedInit.completed[scenario.id]);
+    const patterns = Array.isArray(scenario.patterns) ? scenario.patterns : [];
+    const drills = Array.isArray(scenario.reflexDrills) ? scenario.reflexDrills : [];
+    const vocabs = Array.isArray(scenario.vocab) ? scenario.vocab : [];
+    const vocabByWord = new Map(vocabs.map((v) => [v.w, v]));
+    const sIdx = scenarios.indexOf(scenario);
+    const prevScenario = sIdx > 0 ? scenarios[sIdx - 1] : null;
+    const nextScenario = scenarios[sIdx + 1] || scenarios.find((s) => !savedInit.completed[s.id] && s.id !== scenario.id) || null;
+
+    if (!ui.swapSelection[scenario.id]) ui.swapSelection[scenario.id] = {};
+    if (!ui.drillResults[scenario.id]) ui.drillResults[scenario.id] = {};
+    if (!ui.drillHintOpen[scenario.id]) ui.drillHintOpen[scenario.id] = {};
+    if (!ui.drillRevealed[scenario.id]) ui.drillRevealed[scenario.id] = {};
+    if (typeof ui.drillIndex[scenario.id] !== "number" || ui.drillIndex[scenario.id] < 0 || ui.drillIndex[scenario.id] >= drills.length) {
+      ui.drillIndex[scenario.id] = 0;
+    }
+
+    const assemblePattern = (pat, optIdx) => {
+      const opts = pat.options || [];
+      const opt = opts[optIdx] || opts[0] || { zh: "", py: "", vn: "" };
+      return {
+        opt,
+        fullZh: `${pat.prefix || ""}${opt.zh || ""}${pat.suffix || ""}`,
+        fullPy: `${pat.prefixPy || ""}${opt.py || ""}${pat.suffixPy || ""}`.replace(/\s+/g, " ").trim(),
+        fullVn: `${pat.prefixVn || ""}${opt.vn || ""}${pat.suffixVn || ""}`.replace(/\s+/g, " ").trim()
+      };
+    };
+
+    const renderPatternCardInner = (pat, pi) => {
+      const selIdx = Number(ui.swapSelection[scenario.id][pi] || 0);
+      const { fullZh, fullPy, fullVn, opt } = assemblePattern(pat, selIdx);
+      return `
+        <div class="flex items-start justify-between gap-2 flex-wrap">
+          <div class="flex flex-col gap-0.5 min-w-0">
+            <span class="font-code text-[11px] font-bold uppercase text-tertiary">Khung ${pi + 1}/${patterns.length}</span>
+            <div class="font-serif text-base font-bold text-on-surface" lang="zh-Hant">${esc(pat.frame)}</div>
+            <div class="text-xs text-on-surface-variant">${esc(pat.meaning)}</div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" id="speakPatPlay-${pi}" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors" data-say="${esc(fullZh)}" data-rate="0.95" aria-label="Nghe câu mẫu khung ${pi + 1}">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">volume_up</span>
+              <span>Nghe</span>
+            </button>
+            <button type="button" id="speakPatSlow-${pi}" class="w-10 h-10 rounded-xl bg-paper-card hover:bg-amber-subtle text-tertiary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(fullZh)}" data-rate="0.72" title="Nghe chậm 0.72x" aria-label="Nghe chậm khung ${pi + 1}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">record_voice_over</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-paper-card border border-border-subtle flex flex-col gap-1.5">
+          <div id="speakPatSent-${pi}" class="font-serif text-lg sm:text-xl font-semibold text-on-surface leading-relaxed" lang="zh-Hant">
+            ${esc(pat.prefix || "")}<span class="speak-slot-hl">${esc(opt.zh || "")}</span>${esc(pat.suffix || "")}
+          </div>
+          <div id="speakPatPy-${pi}" class="font-code text-xs text-primary leading-snug">${esc(fullPy)}</div>
+          <div id="speakPatVn-${pi}" class="text-xs sm:text-sm text-on-surface-variant leading-snug">${esc(fullVn)}</div>
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <span class="text-xs font-semibold text-outline">${esc(pat.slotLabel || "Chạm để hoán đổi cụm từ:")}</span>
+          <div class="flex flex-wrap gap-2">
+            ${(pat.options || []).map((o, oi) => `
+              <button type="button" class="speak-swap-chip ${oi === selIdx ? "is-selected" : ""}" data-speak-pat="${pi}" data-speak-opt="${oi}" aria-pressed="${oi === selIdx}">
+                <span class="font-serif text-sm font-bold text-on-surface" lang="zh-Hant">${esc(o.zh)}</span>
+                <span class="text-xs text-on-surface-variant">${esc(o.vn)}</span>
+              </button>
+            `).join("")}
+          </div>
+        </div>
+
+        ${pat.tip ? `
+          <div class="p-2.5 rounded-lg bg-amber-subtle/50 border border-tertiary/20 text-xs text-on-surface-variant flex items-start gap-1.5">
+            <span class="material-symbols-outlined text-[16px] text-tertiary shrink-0 mt-0.5" aria-hidden="true">lightbulb</span>
+            <span>${esc(pat.tip)}</span>
+          </div>
+        ` : ""}
+      `;
+    };
+
+    const renderVocabListHTML = () => vocabs.map((v) => {
+      const inBox = Boolean(S.noteByWord && S.noteByWord.has(v.w) && S.settings && S.settings.extra && S.settings.extra[v.w]);
+      return `
+        <div class="p-2.5 rounded-xl bg-paper-base border border-border-subtle flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0 flex-1 flex flex-col gap-0.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <strong class="font-serif text-sm font-bold text-on-surface" lang="zh-Hant">${esc(v.w)}</strong>
+              <span class="font-code text-xs text-primary">${esc(v.py || "")}</span>
+            </div>
+            <span class="text-xs text-on-surface-variant break-words">${esc(v.vn || "")}</span>
+            ${v.colloc ? `<span class="text-[11px] font-serif text-secondary font-semibold" lang="zh-Hant">Cụm nói: ${esc(v.colloc)}</span>` : ""}
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="w-10 h-10 rounded-full bg-paper-card text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle flex items-center justify-center border border-border-subtle transition-colors" data-say="${esc(v.colloc || v.w)}" data-rate="0.92" title="Nghe phát âm" aria-label="Nghe ${esc(v.w)}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+            </button>
+            <button type="button" class="w-10 h-10 rounded-full ${inBox ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-card text-on-surface-variant hover:text-secondary hover:bg-jade-subtle border-border-subtle"} flex items-center justify-center border transition-colors" data-speak-save-vocab="${esc(v.w)}" title="${inBox ? "Đã có trong Sổ từ" : "Lưu vào Sổ từ SRS"}" aria-label="${inBox ? "Đã lưu " + esc(v.w) : "Lưu " + esc(v.w) + " vào sổ từ"}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${inBox ? "bookmark_added" : "bookmark_add"}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    // Local mic recorder state for speaking reflex comparison
+    let micRec = null;
+    let micStream = null;
+    let micChunks = [];
+    let micAudioUrl = "";
+    let micAudioEl = null;
+    let micCapTimer = null;
+    let micRecording = false;
+    let micPending = false;
+    let micSessionId = 0;
+
+    const stopSpeakPlayback = () => {
+      if (micAudioEl) { try { micAudioEl.pause(); } catch (e) {} micAudioEl = null; }
+    };
+    window._stopSpeakPlayback = stopSpeakPlayback;
+
+    const cleanupMicAudio = (clearUrl = false) => {
+      if (micCapTimer) { clearTimeout(micCapTimer); micCapTimer = null; }
+      stopSpeakPlayback();
+      if (clearUrl) {
+        micSessionId++;
+        micPending = false;
+      }
+      if (micRec) {
+        const oldRec = micRec;
+        micRec = null;
+        if (clearUrl) {
+          oldRec.ondataavailable = null;
+          oldRec.onstop = null;
+        }
+        try { if (oldRec.state !== "inactive") oldRec.stop(); } catch (e) {}
+      }
+      if (micStream && clearUrl) {
+        try { micStream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+        micStream = null;
+      }
+      micRecording = false;
+      if (clearUrl && micAudioUrl) {
+        try { URL.revokeObjectURL(micAudioUrl); } catch (e) {}
+        micAudioUrl = "";
+      }
+    };
+    window._stopSpeakMic = (opts = {}) => cleanupMicAudio(opts.clearUrl !== false);
+
+    const stopReflexCountdown = () => {
+      if (window._speakReflexTimer) { clearInterval(window._speakReflexTimer); window._speakReflexTimer = null; }
+    };
+
+    const fluentCountOf = () => {
+      const resMap = ui.drillResults[scenario.id] || {};
+      return drills.filter((d) => resMap[d.id] === "ok").length;
+    };
+
+    const renderDrillCardHTML = () => {
+      const idx = ui.drillIndex[scenario.id] || 0;
+      const dr = drills[idx] || drills[0];
+      if (!dr) return "";
+      const resMap = ui.drillResults[scenario.id] || {};
+      const hintOpen = Boolean(ui.drillHintOpen[scenario.id][dr.id]);
+      const revealed = Boolean(ui.drillRevealed[scenario.id][dr.id]);
+      const curRes = resMap[dr.id] || "";
+      const fluentNow = fluentCountOf();
+
+      return `
+        <!-- Step Pills -->
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${drills.map((d, di) => {
+              const st = resMap[d.id];
+              const cls = `speak-step-pill ${di === idx ? "is-current" : ""} ${st === "ok" ? "is-ok" : (st === "again" ? "is-again" : "")}`;
+              return `<button type="button" class="${cls}" data-speak-step="${di}" aria-pressed="${di === idx}">Câu ${di + 1}${st === "ok" ? " ✓" : ""}</button>`;
+            }).join("")}
+          </div>
+          <span id="speakDrillProgressPill" class="px-2.5 py-1 rounded-lg bg-jade-subtle text-secondary font-code text-xs font-bold border border-secondary/20">
+            Trôi chảy: ${fluentNow}/${drills.length}
+          </span>
+        </div>
+
+        <!-- Partner Prompt Bubble -->
+        <div class="speak-partner-bubble flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold uppercase tracking-wide text-secondary inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">record_voice_over</span>
+              <span>Đối phương nói (Đài Loan):</span>
+            </span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btnSpeakPartnerAux" aria-pressed="${ui.showPartnerAux}" class="min-h-[40px] px-2.5 py-1 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface-variant border border-border-subtle text-xs font-semibold transition-colors">
+                ${ui.showPartnerAux ? "Ẩn Pinyin/Dịch" : "Hiện Pinyin/Dịch"}
+              </button>
+              <button type="button" class="w-10 h-10 rounded-full bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 flex items-center justify-center transition-colors" data-say="${esc(dr.partnerZh)}" data-rate="0.95" title="Nghe đối phương nói" aria-label="Nghe câu hỏi của đối phương">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+              </button>
+              <button type="button" class="w-10 h-10 rounded-full bg-paper-card hover:bg-amber-subtle text-tertiary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(dr.partnerZh)}" data-rate="0.72" title="Nghe chậm 0.72x" aria-label="Nghe chậm câu hỏi">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">replay</span>
+              </button>
+            </div>
+          </div>
+          <p class="font-serif text-lg sm:text-xl font-semibold text-on-surface m-0 leading-relaxed" lang="zh-Hant">${esc(dr.partnerZh)}</p>
+          <div class="flex flex-col gap-0.5 ${ui.showPartnerAux ? "" : "hidden"}" id="speakPartnerAuxBox">
+            <span class="font-code text-xs text-primary">${esc(dr.partnerPy || "")}</span>
+            <span class="text-xs sm:text-sm text-on-surface-variant">${esc(dr.partnerVn || "")}</span>
+          </div>
+        </div>
+
+        <!-- Learner Mission Box -->
+        <div class="p-3.5 rounded-xl bg-cinnabar-subtle/50 border border-primary/20 flex flex-col gap-2">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold uppercase tracking-wide text-primary inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">bolt</span>
+              <span>Nhiệm vụ phản xạ của bạn (nói to bằng tiếng Hoa):</span>
+            </span>
+            <button type="button" id="btnSpeakHint" aria-pressed="${hintOpen}" class="min-h-[40px] px-3 py-1 rounded-lg bg-paper-card hover:bg-amber-subtle text-tertiary border border-tertiary/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">lightbulb</span>
+              <span>${hintOpen ? "Ẩn gợi ý" : "Gợi ý khung & từ"}</span>
+            </button>
+          </div>
+          <p class="text-sm sm:text-base font-semibold text-on-surface m-0 leading-snug">${esc(dr.promptVn)}</p>
+          <div id="speakHintBox" class="p-2.5 rounded-lg bg-paper-card border border-border-subtle flex flex-col gap-1.5 ${hintOpen ? "" : "hidden"}">
+            <div class="text-xs text-on-surface-variant"><strong class="text-tertiary">Khung gợi ý:</strong> <span class="font-serif font-semibold text-on-surface" lang="zh-Hant">${esc(dr.patternHint || "")}</span></div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-semibold text-outline">Từ cốt lõi:</span>
+              ${(dr.keywords || []).map((kw) => `<button type="button" class="min-h-[40px] px-2.5 py-1 rounded-lg bg-paper-base hover:bg-jade-subtle border border-border-subtle font-serif text-xs font-semibold text-on-surface transition-colors" data-say="${esc(kw)}" data-rate="0.9" aria-label="Nghe từ ${esc(kw)}" lang="zh-Hant">${esc(kw)}</button>`).join("")}
+            </div>
+          </div>
+        </div>
+
+        <!-- Reflex Countdown + Optional Mic + Reveal Bar -->
+        <div class="flex flex-col gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnSpeakTimer" aria-pressed="false" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" id="iconSpeakTimer" aria-hidden="true">timer</span>
+              <span id="labelSpeakTimer">Bấm giờ phản xạ (5 giây)</span>
+            </button>
+            <button type="button" id="btnSpeakRec" aria-pressed="${micRecording}" class="min-h-[42px] px-3 py-2 rounded-xl bg-paper-card hover:bg-cinnabar-subtle text-on-surface hover:text-primary border border-border-subtle text-xs font-semibold inline-flex items-center gap-1.5 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" id="iconSpeakRec" aria-hidden="true">${micRecording ? "stop_circle" : "mic"}</span>
+              <span id="labelSpeakRec">${micRecording ? "Dừng thu âm" : "Thu âm giọng mình"}</span>
+            </button>
+            <button type="button" id="btnSpeakPlayRec" class="${micAudioUrl ? "" : "hidden "}min-h-[42px] px-3 py-2 rounded-xl bg-amber-subtle hover:bg-tertiary text-tertiary hover:text-white border border-tertiary/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+              <span>Nghe lại mình nói</span>
+            </button>
+            <button type="button" id="btnSpeakReveal" aria-pressed="${revealed}" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors sm:ml-auto">
+              <span class="material-symbols-outlined text-[18px]" id="iconSpeakReveal" aria-hidden="true">${revealed ? "visibility_off" : "visibility"}</span>
+              <span id="labelSpeakReveal">${revealed ? "Ẩn đáp án mẫu" : "Xem đáp án mẫu"}</span>
+            </button>
+          </div>
+          <div id="speakTimerBarWrap" class="hidden flex flex-col gap-1">
+            <div class="flex items-center justify-between text-xs font-semibold">
+              <span id="speakTimerStatus" class="text-primary" role="status">Nói to câu trả lời của bạn ngay bây giờ…</span>
+              <span id="speakTimerCount" class="font-code text-primary">5.0s</span>
+            </div>
+            <div class="speak-timer-track"><div id="speakTimerFill" class="speak-timer-fill" style="width:100%"></div></div>
+          </div>
+        </div>
+
+        <!-- Model Answer & Self-Check -->
+        <div id="speakModelBox" class="speak-model-box flex flex-col gap-2.5 ${revealed ? "" : "hidden"}">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-bold uppercase tracking-wide text-secondary">Đáp án chuẩn giọng Đài Loan:</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" class="min-h-[40px] px-3 py-1 rounded-xl bg-secondary hover:bg-secondary/90 text-white text-xs font-semibold inline-flex items-center gap-1 transition-colors" data-say="${esc(dr.modelZh)}" data-rate="0.95">
+                <span class="material-symbols-outlined text-[17px]" aria-hidden="true">volume_up</span>
+                <span>Nghe mẫu</span>
+              </button>
+              <button type="button" class="w-10 h-10 rounded-xl bg-paper-card hover:bg-amber-subtle text-tertiary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(dr.modelZh)}" data-rate="0.72" title="Nghe chậm 0.72x" aria-label="Nghe chậm đáp án mẫu">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">record_voice_over</span>
+              </button>
+            </div>
+          </div>
+          <div class="font-serif text-lg sm:text-xl font-bold text-on-surface leading-relaxed" lang="zh-Hant">${esc(dr.modelZh)}</div>
+          <div class="font-code text-xs text-primary">${esc(dr.modelPy || "")}</div>
+          <div class="text-xs sm:text-sm text-on-surface-variant">${esc(dr.modelVn || "")}</div>
+          ${dr.altZh ? `
+            <div class="pt-2 border-t border-secondary/20 flex items-center justify-between gap-2 flex-wrap text-xs">
+              <span class="text-on-surface-variant"><strong>Cách nói tự nhiên khác:</strong> <span class="font-serif text-sm text-on-surface" lang="zh-Hant">${esc(dr.altZh)}</span></span>
+              <button type="button" class="w-10 h-10 rounded-full bg-paper-card hover:bg-secondary text-secondary hover:text-white border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(dr.altZh)}" data-rate="0.95" title="Nghe cách nói khác" aria-label="Nghe cách nói khác">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+              </button>
+            </div>
+          ` : ""}
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-secondary/20">
+            <span class="text-xs font-semibold text-on-surface-variant">Bạn tự đánh giá phản xạ câu này:</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button type="button" id="btnSpeakRateAgain" aria-pressed="${curRes === "again"}" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${curRes === "again" ? "bg-amber-subtle text-tertiary border-tertiary shadow-sm" : "bg-paper-card text-on-surface-variant border-border-subtle hover:bg-amber-subtle hover:text-tertiary"}">
+                ↻ Cần luyện lại
+              </button>
+              <button type="button" id="btnSpeakRateOk" aria-pressed="${curRes === "ok"}" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-colors ${curRes === "ok" ? "bg-secondary text-white border-secondary shadow-sm" : "bg-paper-card text-secondary border-secondary/40 hover:bg-secondary hover:text-white"}">
+                ✓ Nói trôi chảy
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Drill Prev / Next -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="btnSpeakPrevDrill" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-paper-base hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-semibold transition-colors ${idx === 0 ? "opacity-40" : ""}" ${idx === 0 ? "disabled" : ""}>← Câu trước</button>
+          <button type="button" id="btnSpeakNextDrill" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-paper-base hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-semibold transition-colors ${idx >= drills.length - 1 ? "opacity-40" : ""}" ${idx >= drills.length - 1 ? "disabled" : ""}>Câu tiếp →</button>
+        </div>
+      `;
+    };
+
+    setView(`
+      <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-md w-full">
+        <!-- Top Bar -->
+        <section class="dicta-tier-scope ${meta.tier} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-border-subtle">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <a href="#giao-tiep" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs sm:text-sm font-semibold inline-flex items-center gap-1 no-underline whitespace-nowrap transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+              <span>Danh sách tình huống</span>
+            </a>
+            <span class="home-band-tier-pill">${esc(scenario.bandLabel || scenario.band)}</span>
+            <span class="home-band-status-pill bg-paper-card text-on-surface-variant border border-border-subtle font-code">${patterns.length} khung · ${drills.length} phản xạ</span>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btnSpeakMarkDone" aria-pressed="${isDoneInit}" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${isDoneInit ? "bg-secondary text-white border-secondary shadow-sm" : "bg-paper-card hover:bg-jade-subtle text-on-surface hover:text-secondary border-border-subtle"}">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${isDoneInit ? "check_circle" : "task_alt"}</span>
+              <span id="btnSpeakMarkDoneLabel">${isDoneInit ? "Đã hoàn thành" : "Đánh dấu đã luyện"}</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Main 8 + 4 Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+          <div class="lg:col-span-8 flex flex-col gap-space-md min-w-0">
+            <!-- Header Card -->
+            <section class="dicta-lesson-card ${meta.tier} p-4 sm:p-space-lg flex flex-col gap-2">
+              <span class="text-xs font-semibold text-on-surface-variant">${esc(scenario.categoryName || "Giao tiếp Đài Loan")}</span>
+              <h1 class="font-headline-lg text-2xl sm:text-3xl font-bold text-on-surface font-serif m-0 leading-snug" lang="zh-Hant">${esc(scenario.title)}</h1>
+              <p class="text-sm font-semibold text-on-surface-variant m-0">${esc(scenario.titleVn || "")}</p>
+              <p class="text-xs sm:text-sm text-on-surface-variant m-0 leading-relaxed">${esc(scenario.summary || "")}</p>
+            </section>
+
+            <!-- Part 1: Swappable Grammar Pattern Studio -->
+            <section class="bg-paper-card rounded-2xl p-4 sm:p-space-lg border border-border-subtle shadow-sm flex flex-col gap-3.5" id="speakPatternsSection">
+              <div class="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-border-subtle">
+                <div class="flex flex-col gap-0.5">
+                  <h2 class="font-headline-md text-base sm:text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-tertiary text-[20px]" aria-hidden="true">auto_awesome</span>
+                    <span>Bước 1 · Khung ngữ pháp hoán đổi (${patterns.length} khung)</span>
+                  </h2>
+                  <span class="text-xs text-on-surface-variant">Chạm vào từng cụm bên dưới để ghép câu mới ngay lập tức và đọc to theo giọng Đài Loan.</span>
+                </div>
+                <button type="button" id="btnSpeakAutoPlay" aria-pressed="${ui.autoPlaySwap}" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${ui.autoPlaySwap ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
+                  <span>Tự đọc khi đổi cụm</span>
+                </button>
+              </div>
+              <div class="flex flex-col gap-3">
+                ${patterns.map((pat, pi) => `
+                  <div class="p-3.5 sm:p-4 rounded-xl bg-paper-base border border-border-subtle flex flex-col gap-3" id="speakPatCard-${pi}">
+                    ${renderPatternCardInner(pat, pi)}
+                  </div>
+                `).join("")}
+              </div>
+            </section>
+
+            <!-- Part 2: Timed Speaking Reflex Drills -->
+            <section class="bg-paper-card rounded-2xl p-4 sm:p-space-lg border border-border-subtle shadow-sm flex flex-col gap-3.5" id="speakDrillsSection">
+              <div class="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-border-subtle">
+                <div class="flex flex-col gap-0.5">
+                  <h2 class="font-headline-md text-base sm:text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                    <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">bolt</span>
+                    <span>Bước 2 · Phản xạ tình huống thực chiến (${drills.length} câu)</span>
+                  </h2>
+                  <span class="text-xs text-on-surface-variant">Nghe đối phương nói → Bấm giờ 5 giây &amp; tự nói to → So sánh đáp án chuẩn Đài Loan.</span>
+                </div>
+              </div>
+              <div id="speakDrillHost" class="flex flex-col gap-3.5">
+                ${renderDrillCardHTML()}
+              </div>
+            </section>
+
+            <!-- Prev / Next Scenario Footer -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              ${prevScenario ? `<a href="#giao-tiep/${encodeURIComponent(prevScenario.id)}" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-semibold inline-flex items-center gap-1.5 no-underline max-w-[48%]"><span aria-hidden="true">←</span><span class="truncate">${esc(prevScenario.title)}</span></a>` : `<span></span>`}
+              ${nextScenario ? `<a href="#giao-tiep/${encodeURIComponent(nextScenario.id)}" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 no-underline max-w-[48%]"><span class="truncate">Tình huống tiếp: ${esc(nextScenario.title)}</span><span aria-hidden="true">→</span></a>` : ""}
+            </div>
+          </div>
+
+          <!-- Sticky Sidebar: Core Speaking Vocab & Fast Match Bridge -->
+          <aside class="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-space-md min-w-0">
+            <section class="bg-paper-card p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+                <h3 class="font-label-md text-xs font-bold text-on-surface uppercase m-0 flex items-center gap-1.5">
+                  <span class="w-1.5 h-3.5 rounded-full bg-secondary inline-block"></span>
+                  <span>Từ vựng &amp; cụm nói cốt lõi (${vocabs.length})</span>
+                </h3>
+                <button type="button" id="btnSpeakSaveAllVocab" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-cinnabar-subtle text-primary hover:bg-primary-container hover:text-on-primary text-xs font-semibold transition-colors">Lưu tất cả</button>
+              </div>
+              <div id="speakVocabList" class="flex flex-col gap-2">
+                ${renderVocabListHTML()}
+              </div>
+              ${vocabs.length >= 3 ? `
+                <button type="button" id="btnSpeakMatchVocab" class="min-h-[42px] w-full mt-1 px-3.5 py-2 rounded-xl bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">style</span>
+                  <span>Ghép cặp ${vocabs.length} từ tình huống này →</span>
+                </button>
+              ` : ""}
+            </section>
+          </aside>
+        </div>
+      </div>
+    `);
+
+    const syncMarkDoneUI = () => {
+      const doneNow = Boolean(getSpeakingSaved().completed[scenario.id]);
+      const btn = $("#btnSpeakMarkDone");
+      const lbl = $("#btnSpeakMarkDoneLabel");
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(doneNow));
+        btn.className = `min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${doneNow ? "bg-secondary text-white border-secondary shadow-sm" : "bg-paper-card hover:bg-jade-subtle text-on-surface hover:text-secondary border-border-subtle"}`;
+        const ic = btn.querySelector(".material-symbols-outlined");
+        if (ic) ic.textContent = doneNow ? "check_circle" : "task_alt";
+      }
+      if (lbl) lbl.textContent = doneNow ? "Đã hoàn thành" : "Đánh dấu đã luyện";
+    };
+
+    const btnDone = $("#btnSpeakMarkDone");
+    if (btnDone) {
+      btnDone.onclick = () => {
+        const curSaved = getSpeakingSaved();
+        if (curSaved.completed[scenario.id]) {
+          curSaved.completedRemoved[scenario.id] = Math.max(Date.now(), (Number(curSaved.completed[scenario.id]) || 0) + 1);
+          delete curSaved.completed[scenario.id];
+          showToast("Đã bỏ đánh dấu hoàn thành tình huống.");
+        } else {
+          curSaved.completed[scenario.id] = Math.max(Date.now(), (Number(curSaved.completedRemoved[scenario.id]) || 0) + 1);
+          delete curSaved.completedRemoved[scenario.id];
+          showToast(`✓ Đã đánh dấu hoàn thành "${scenario.title}"!`);
+        }
+        syncMarkDoneUI();
+        saveSpeaking();
+      };
+    }
+
+    // ---- Pattern Swapper Bindings (In-Place Update!) ----
+    const btnAutoPlay = $("#btnSpeakAutoPlay");
+    if (btnAutoPlay) {
+      btnAutoPlay.onclick = () => {
+        ui.autoPlaySwap = !ui.autoPlaySwap;
+        btnAutoPlay.setAttribute("aria-pressed", String(ui.autoPlaySwap));
+        btnAutoPlay.className = `min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${ui.autoPlaySwap ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-base text-on-surface-variant border-border-subtle"}`;
+      };
+    }
+
+    const flushSpeakSwapSave = () => {
+      if (window._speakSwapSaveTimer) {
+        clearTimeout(window._speakSwapSaveTimer);
+        window._speakSwapSaveTimer = null;
+        saveSpeaking();
+      }
+    };
+    window._flushSpeakSwapSave = flushSpeakSwapSave;
+    const bindPatternSwaps = () => {
+      document.querySelectorAll("[data-speak-pat][data-speak-opt]").forEach((btn) => {
+        btn.onclick = () => {
+          const pi = Number(btn.dataset.speakPat);
+          const oi = Number(btn.dataset.speakOpt);
+          const pat = patterns[pi];
+          if (!pat) return;
+          ui.swapSelection[scenario.id][pi] = oi;
+          const { fullZh, fullPy, fullVn, opt } = assemblePattern(pat, oi);
+          const sentEl = $(`#speakPatSent-${pi}`);
+          const pyEl = $(`#speakPatPy-${pi}`);
+          const vnEl = $(`#speakPatVn-${pi}`);
+          const playBtn = $(`#speakPatPlay-${pi}`);
+          const slowBtn = $(`#speakPatSlow-${pi}`);
+          if (sentEl) sentEl.innerHTML = `${esc(pat.prefix || "")}<span class="speak-slot-hl">${esc(opt.zh || "")}</span>${esc(pat.suffix || "")}`;
+          if (pyEl) pyEl.textContent = fullPy;
+          if (vnEl) vnEl.textContent = fullVn;
+          if (playBtn) playBtn.dataset.say = fullZh;
+          if (slowBtn) slowBtn.dataset.say = fullZh;
+          document.querySelectorAll(`[data-speak-pat="${pi}"]`).forEach((chip) => {
+            const on = Number(chip.dataset.speakOpt) === oi;
+            chip.classList.toggle("is-selected", on);
+            chip.setAttribute("aria-pressed", String(on));
+          });
+          const curSaved = getSpeakingSaved();
+          curSaved.swapsCount = Math.min(100000, (Number(curSaved.swapsCount) || 0) + 1);
+          if (window._speakSwapSaveTimer) clearTimeout(window._speakSwapSaveTimer);
+          window._speakSwapSaveTimer = setTimeout(() => {
+            window._speakSwapSaveTimer = null;
+            saveSpeaking();
+          }, 600);
+          if (ui.autoPlaySwap) say(fullZh, 0.95);
+        };
+      });
+    };
+    bindPatternSwaps();
+
+    // ---- Timed Reflex Drill Bindings ----
+    const drillHost = $("#speakDrillHost");
+    const refreshDrillView = () => {
+      stopReflexCountdown();
+      cleanupMicAudio(false);
+      if (!drillHost) return;
+      drillHost.innerHTML = renderDrillCardHTML();
+      bindDrillEvents();
+    };
+
+    const bindDrillEvents = () => {
+      if (!drillHost) return;
+      const idx = ui.drillIndex[scenario.id] || 0;
+      const dr = drills[idx] || drills[0];
+      if (!dr) return;
+
+      drillHost.querySelectorAll("[data-speak-step]").forEach((b) => {
+        b.onclick = () => {
+          cleanupMicAudio(true);
+          ui.drillIndex[scenario.id] = Number(b.dataset.speakStep) || 0;
+          refreshDrillView();
+        };
+      });
+
+      const btnAux = $("#btnSpeakPartnerAux");
+      if (btnAux) {
+        btnAux.onclick = () => {
+          ui.showPartnerAux = !ui.showPartnerAux;
+          btnAux.setAttribute("aria-pressed", String(ui.showPartnerAux));
+          btnAux.textContent = ui.showPartnerAux ? "Ẩn Pinyin/Dịch" : "Hiện Pinyin/Dịch";
+          const auxBox = $("#speakPartnerAuxBox");
+          if (auxBox) auxBox.classList.toggle("hidden", !ui.showPartnerAux);
+        };
+      }
+
+      const btnHint = $("#btnSpeakHint");
+      if (btnHint) {
+        btnHint.onclick = () => {
+          const next = !ui.drillHintOpen[scenario.id][dr.id];
+          ui.drillHintOpen[scenario.id][dr.id] = next;
+          btnHint.setAttribute("aria-pressed", String(next));
+          const lbl = btnHint.querySelector("span:last-child");
+          if (lbl) lbl.textContent = next ? "Ẩn gợi ý" : "Gợi ý khung & từ";
+          const hBox = $("#speakHintBox");
+          if (hBox) hBox.classList.toggle("hidden", !next);
+        };
+      }
+
+      const btnReveal = $("#btnSpeakReveal");
+      if (btnReveal) {
+        btnReveal.onclick = () => {
+          const next = !ui.drillRevealed[scenario.id][dr.id];
+          ui.drillRevealed[scenario.id][dr.id] = next;
+          if (next) {
+            stopReflexCountdown();
+            const tBtn = $("#btnSpeakTimer");
+            const tIc = $("#iconSpeakTimer");
+            const tLbl = $("#labelSpeakTimer");
+            if (tBtn && tBtn.getAttribute("aria-pressed") === "true") {
+              tBtn.setAttribute("aria-pressed", "false");
+              if (tIc) tIc.textContent = "timer";
+              if (tLbl) tLbl.textContent = "Bấm giờ lại (5 giây)";
+            }
+          }
+          btnReveal.setAttribute("aria-pressed", String(next));
+          const rIc = $("#iconSpeakReveal"), rLbl = $("#labelSpeakReveal");
+          if (rIc) rIc.textContent = next ? "visibility_off" : "visibility";
+          if (rLbl) rLbl.textContent = next ? "Ẩn đáp án mẫu" : "Xem đáp án mẫu";
+          const mBox = $("#speakModelBox");
+          if (mBox) mBox.classList.toggle("hidden", !next);
+        };
+      }
+
+      const btnTimer = $("#btnSpeakTimer");
+      if (btnTimer) {
+        btnTimer.onclick = () => {
+          const wrap = $("#speakTimerBarWrap");
+          const statusEl = $("#speakTimerStatus");
+          const countEl = $("#speakTimerCount");
+          const fillEl = $("#speakTimerFill");
+          const lblEl = $("#labelSpeakTimer");
+          const icEl = $("#iconSpeakTimer");
+          if (window._speakReflexTimer) {
+            stopReflexCountdown();
+            btnTimer.setAttribute("aria-pressed", "false");
+            if (icEl) icEl.textContent = "timer";
+            if (lblEl) lblEl.textContent = "Bấm giờ lại (5 giây)";
+            if (statusEl) statusEl.textContent = "Đã dừng — bấm \"Xem đáp án mẫu\" để so sánh câu của bạn!";
+            return;
+          }
+          const durationMs = 5000;
+          const startedAt = Date.now();
+          btnTimer.setAttribute("aria-pressed", "true");
+          if (icEl) icEl.textContent = "stop_circle";
+          if (lblEl) lblEl.textContent = "Nói xong · Dừng";
+          if (wrap) wrap.classList.remove("hidden");
+          if (statusEl) statusEl.textContent = "Nói to câu trả lời của bạn ngay bây giờ…";
+          if (countEl) countEl.textContent = "5.0s";
+          if (fillEl) fillEl.style.width = "100%";
+          window._speakReflexTimer = setInterval(() => {
+            const left = Math.max(0, durationMs - (Date.now() - startedAt));
+            if (countEl) countEl.textContent = `${(left / 1000).toFixed(1)}s`;
+            if (fillEl) fillEl.style.width = `${Math.round((left / durationMs) * 100)}%`;
+            if (left <= 0) {
+              stopReflexCountdown();
+              btnTimer.setAttribute("aria-pressed", "false");
+              if (icEl) icEl.textContent = "timer";
+              if (lblEl) lblEl.textContent = "Bấm giờ lại (5 giây)";
+              if (statusEl) statusEl.textContent = "Hết 5 giây! Hãy mở đáp án mẫu & nghe giọng chuẩn Đài Loan.";
+            }
+          }, 100);
+        };
+      }
+
+      const btnRec = $("#btnSpeakRec");
+      const btnPlayRec = $("#btnSpeakPlayRec");
+      if (btnRec) {
+        btnRec.onclick = async () => {
+          if (micRecording) {
+            cleanupMicAudio(false);
+            btnRec.setAttribute("aria-pressed", "false");
+            const ic = $("#iconSpeakRec"), lb = $("#labelSpeakRec");
+            if (ic) ic.textContent = "mic";
+            if (lb) lb.textContent = "Thu âm lại";
+            return;
+          }
+          if (micPending) return;
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+            showToast("Trình duyệt này chưa hỗ trợ ghi âm micro — bạn cứ nói to và so sánh với giọng mẫu nhé!");
+            return;
+          }
+          const mySeq = window._speakSeq;
+          const reqDrillIdx = idx;
+          cleanupMicAudio(true);
+          const thisSession = ++micSessionId;
+          micPending = true;
+          try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            micPending = false;
+            if (window._speakSeq !== mySeq || micSessionId !== thisSession || ui.drillIndex[scenario.id] !== reqDrillIdx) {
+              try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+              return;
+            }
+            if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+            micStream = stream;
+            const localChunks = [];
+            micChunks = localChunks;
+            const rec = new MediaRecorder(stream);
+            micRec = rec;
+            rec.ondataavailable = (ev) => {
+              if (thisSession !== micSessionId || window._speakSeq !== mySeq) return;
+              if (ev.data && ev.data.size > 0) localChunks.push(ev.data);
+            };
+            rec.onstop = () => {
+              try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {}
+              if (micStream === stream) micStream = null;
+              if (micRec === rec) micRec = null;
+              if (thisSession !== micSessionId || window._speakSeq !== mySeq || ui.drillIndex[scenario.id] !== reqDrillIdx) {
+                return;
+              }
+              micRecording = false;
+              if (localChunks.length) {
+                if (micAudioUrl) { try { URL.revokeObjectURL(micAudioUrl); } catch (e) {} }
+                micAudioUrl = URL.createObjectURL(new Blob(localChunks, { type: rec.mimeType || "audio/webm" }));
+                const pr = $("#btnSpeakPlayRec");
+                if (pr) pr.classList.remove("hidden");
+              }
+              const rBtn = $("#btnSpeakRec"), ic = $("#iconSpeakRec"), lb = $("#labelSpeakRec");
+              if (rBtn) rBtn.setAttribute("aria-pressed", "false");
+              if (ic) ic.textContent = "mic";
+              if (lb) lb.textContent = "Thu âm lại";
+            };
+            micRecording = true;
+            rec.start();
+            btnRec.setAttribute("aria-pressed", "true");
+            const ic = $("#iconSpeakRec"), lb = $("#labelSpeakRec");
+            if (ic) ic.textContent = "stop_circle";
+            if (lb) lb.textContent = "Dừng thu âm";
+            micCapTimer = setTimeout(() => { if (micRecording && thisSession === micSessionId) cleanupMicAudio(false); }, 20000);
+          } catch (err) {
+            micPending = false;
+            showToast("Không mở được micro — bạn vẫn có thể nói to và nghe đáp án mẫu.");
+          }
+        };
+      }
+      if (btnPlayRec) {
+        btnPlayRec.onclick = () => {
+          if (!micAudioUrl) return;
+          if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+          stopSpeakPlayback();
+          micAudioEl = new Audio(micAudioUrl);
+          micAudioEl.play().catch(() => {});
+        };
+      }
+
+      const recordDrillRating = (val) => {
+        ui.drillResults[scenario.id][dr.id] = val;
+        const okNow = fluentCountOf();
+        const curSaved = getSpeakingSaved();
+        if (okNow > (Number(curSaved.drillBest[scenario.id]) || 0)) {
+          curSaved.drillBest[scenario.id] = okNow;
+        }
+        if (okNow >= drills.length && !curSaved.completed[scenario.id]) {
+          curSaved.completed[scenario.id] = Math.max(Date.now(), (Number(curSaved.completedRemoved[scenario.id]) || 0) + 1);
+          delete curSaved.completedRemoved[scenario.id];
+          syncMarkDoneUI();
+          showToast(`🎉 Tuyệt vời! Bạn đã phản xạ trôi chảy trọn bộ "${scenario.title}"!`);
+        } else if (val === "ok") {
+          showToast(`✓ Đã đạt phản xạ câu ${idx + 1}/${drills.length}!`);
+        }
+        saveSpeaking();
+        refreshDrillView();
+      };
+
+      const btnOk = $("#btnSpeakRateOk");
+      const btnAgain = $("#btnSpeakRateAgain");
+      if (btnOk) btnOk.onclick = () => recordDrillRating("ok");
+      if (btnAgain) btnAgain.onclick = () => recordDrillRating("again");
+
+      const btnPrev = $("#btnSpeakPrevDrill");
+      const btnNext = $("#btnSpeakNextDrill");
+      if (btnPrev) btnPrev.onclick = () => { if (idx > 0) { cleanupMicAudio(true); ui.drillIndex[scenario.id] = idx - 1; refreshDrillView(); } };
+      if (btnNext) btnNext.onclick = () => { if (idx < drills.length - 1) { cleanupMicAudio(true); ui.drillIndex[scenario.id] = idx + 1; refreshDrillView(); } };
+    };
+    bindDrillEvents();
+
+    // ---- Sidebar Core Vocab Save & Fast Match Bridge ----
+    const bindVocabButtons = () => {
+      document.querySelectorAll("[data-speak-save-vocab]").forEach((btn) => {
+        btn.onclick = async () => {
+          const w = btn.dataset.speakSaveVocab;
+          const v = vocabByWord.get(w);
+          if (!v) return;
+          const already = Boolean(S.noteByWord && S.noteByWord.has(w) && S.settings && S.settings.extra && S.settings.extra[w]);
+          if (already) { showToast(`"${w}" đã có trong Sổ từ SRS!`); return; }
+          await saveWordToNotebook(v.w, v.py, v.vn, scenario.band || "Giao tiếp", { where: "Giao tiếp" });
+          const vHost = $("#speakVocabList");
+          if (vHost) { vHost.innerHTML = renderVocabListHTML(); bindVocabButtons(); }
+        };
+      });
+    };
+    bindVocabButtons();
+
+    const btnSaveAll = $("#btnSpeakSaveAllVocab");
+    if (btnSaveAll) {
+      btnSaveAll.onclick = async () => {
+        if (btnSaveAll.disabled) return;
+        btnSaveAll.disabled = true;
+        try {
+          let added = 0;
+          for (const v of vocabs) {
+            const already = Boolean(S.noteByWord && S.noteByWord.has(v.w) && S.settings && S.settings.extra && S.settings.extra[v.w]);
+            if (already) continue;
+            await saveWordToNotebook(v.w, v.py, v.vn, scenario.band || "Giao tiếp", { where: "Giao tiếp", silent: true, skipSave: true });
+            added++;
+          }
+          if (added > 0) { try { await saveSettings(); } catch (e) {} }
+          const vHost = $("#speakVocabList");
+          if (vHost) { vHost.innerHTML = renderVocabListHTML(); bindVocabButtons(); }
+          showToast(added > 0 ? `Đã lưu ${added} từ giao tiếp vào Sổ từ SRS!` : "Toàn bộ từ tình huống này đã có trong Sổ từ!");
+        } finally {
+          btnSaveAll.disabled = false;
+        }
+      };
+    }
+
+    const btnMatch = $("#btnSpeakMatchVocab");
+    if (btnMatch) {
+      btnMatch.onclick = () => {
+        const items = vocabs.map((v, i) => ({
+          id: `speak_${scenario.id}_${i}`,
+          n: S.noteByWord.get(v.w) || null,
+          w: v.w,
+          py: v.py || "",
+          pos: "",
+          meaning: v.vn || "",
+          fullMeaning: v.colloc ? `${v.vn} (${v.colloc})` : (v.vn || ""),
+          source: "practice",
+          lapses: 0,
+          cardType: "rec"
+        })).filter((it) => it.w && it.meaning);
+        if (!items.length) return;
+        stopReflexCountdown();
+        flushSpeakSwapSave();
+        window._flushSpeakSwapSave = null;
+        window._speakSeq = (window._speakSeq || 0) + 1;
+        cleanupMicAudio(true);
+        window._stopSpeakMic = null;
+        window._stopSpeakPlayback = null;
+        try { history.pushState(null, "", "#hoc/ghep-cap"); } catch (e) {}
+        document.querySelectorAll("[data-view]").forEach((a) => {
+          if (a.dataset.view === "thu-muc") a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+        startMatchSession({ scope: "practice", customItems: items, listenMode: false });
+      };
+    }
+    return;
+  }
+
+  // ===================== MODE 2: SPEAKING SCENARIO LIBRARY (#giao-tiep) =====================
+  const saved = getSpeakingSaved();
+  const completedCount = scenarios.filter((s) => Boolean(saved.completed[s.id])).length;
+  const swapsTotal = Number(saved.swapsCount) || 0;
+  const suggested = scenarios.find((s) => !saved.completed[s.id]) || scenarios[0];
+
+  const pillCls = (on) => on
+    ? "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-primary-container text-on-primary text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
+    : "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-paper-card text-on-surface-variant hover:bg-paper-muted text-xs font-medium border border-border-subtle transition-colors whitespace-nowrap";
+  const statusPillCls = (on) => on
+    ? "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
+    : "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-paper-card text-on-surface-variant hover:bg-paper-muted text-xs font-medium border border-border-subtle transition-colors whitespace-nowrap";
+
+  const renderLibraryGridHTML = () => {
+    const curSaved = getSpeakingSaved();
+    const q = String(ui.searchQuery || "").trim().toLowerCase();
+    const list = scenarios.filter((s) => {
+      if (ui.bandFilter !== "all" && s.band !== ui.bandFilter) return false;
+      const done = Boolean(curSaved.completed[s.id]);
+      if (ui.statusFilter === "done" && !done) return false;
+      if (ui.statusFilter === "todo" && done) return false;
+      if (q) {
+        const hay = `${s.title} ${s.titleVn} ${s.summary} ${s.categoryName} ${(s.patterns || []).map((p) => p.frame).join(" ")} ${(s.vocab || []).map((v) => v.w).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (!list.length) {
+      return `<div class="p-8 text-center text-sm text-on-surface-variant bg-paper-card rounded-2xl border border-border-subtle">Không tìm thấy tình huống giao tiếp phù hợp với bộ lọc hiện tại.</div>`;
+    }
+    return `
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
+        ${list.map((s) => {
+          const meta = BAND_META[s.band] || BAND_META.B1;
+          const done = Boolean(curSaved.completed[s.id]);
+          const tot = (s.reflexDrills || []).length;
+          const best = Math.min(tot, Number(curSaved.drillBest[s.id]) || 0);
+          return `
+            <a href="#giao-tiep/${encodeURIComponent(s.id)}" class="dicta-topic-card ${meta.tier}${done ? " is-completed" : ""} no-underline text-left">
+              <div class="flex flex-col gap-1.5 w-full min-w-0">
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span class="home-band-tier-pill">${esc(s.bandLabel || s.band)}</span>
+                  ${done
+                    ? `<span class="home-band-status-pill bg-jade-subtle text-secondary">✓ Đã luyện${best > 0 ? ` · ${best}/${tot}` : ""}</span>`
+                    : `<span class="text-[11px] font-code text-outline">${(s.patterns || []).length} khung · ${tot} phản xạ</span>`}
+                </div>
+                <h3 class="font-serif text-base font-bold dicta-topic-title leading-snug m-0 break-words" lang="zh-Hant">${esc(s.title)}</h3>
+                <div class="text-xs font-semibold text-on-surface-variant">${esc(s.titleVn || "")}</div>
+                <p class="text-xs text-on-surface-variant line-clamp-2 m-0 leading-relaxed">${esc(s.summary || "")}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                ${(s.vocab || []).slice(0, 4).map((v) => `<span class="px-1.5 py-0.5 rounded bg-paper-base border border-border-subtle font-serif text-[11px] text-secondary" lang="zh-Hant">${esc(v.w)}</span>`).join("")}
+              </div>
+              <div class="flex items-center justify-between text-xs pt-2 mt-auto border-t border-border-subtle/60 w-full">
+                <span class="font-code text-outline">${best > 0 ? `Phản xạ: ${best}/${tot}` : `${(s.vocab || []).length} từ cốt lõi`}</span>
+                <span class="font-semibold ${done ? "text-secondary" : "text-primary"}">${done ? "Luyện lại →" : "Luyện ngay →"}</span>
+              </div>
+            </a>
+          `;
+        }).join("")}
+      </div>
+    `;
+  };
+
+  setView(`
+    <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-lg w-full">
+      <!-- Cohesive Panda Banner -->
+      <section class="home-band-card vocab-parent-banner tier-c !flex-col md:!flex-row md:items-center !justify-between !gap-4">
+        <span class="home-band-watermark" aria-hidden="true" lang="zh-Hant">說</span>
+        <div class="flex items-start gap-3.5 min-w-0 relative z-10">
+          <img src="img/home-dictation.jpg" alt="" width="56" height="56" loading="lazy" class="home-band-avatar shrink-0" onerror="this.onerror=null;this.src='img/icon-192.png'">
+          <div class="min-w-0 flex flex-col gap-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="home-band-tier-pill">${fmt(scenarios.length)} tình huống Đài Loan · Band A2–B2</span>
+              <span class="home-band-status-pill bg-jade-subtle text-secondary border border-secondary/20 font-code">✓ Đã luyện ${fmt(completedCount)}/${fmt(scenarios.length)}</span>
+              ${swapsTotal > 0 ? `<span class="home-band-status-pill bg-amber-subtle text-tertiary border border-tertiary/30 font-code">${fmt(swapsTotal)} lượt ghép khung</span>` : ""}
+            </div>
+            <h1 class="font-display text-2xl md:text-3xl text-on-surface font-semibold tracking-tight font-serif m-0 leading-tight">
+              Phản Xạ Giao Tiếp <span class="text-outline font-normal text-xl" lang="zh-Hant">口說</span>
+            </h1>
+            <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant m-0 leading-relaxed max-w-2xl">
+              Nói bật câu nhanh theo tình huống thực tế Đài Loan: hoán đổi từ vào khung ngữ pháp cốt lõi, bấm giờ phản xạ 5 giây và ghép cặp từ vựng nói ngay lập tức.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 relative z-10">
+          <a href="#giao-tiep/${encodeURIComponent(suggested.id)}" id="btnSpeakSuggested" class="min-h-[42px] px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 no-underline transition-colors max-w-full">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">record_voice_over</span>
+            <span class="truncate max-w-[220px]">${completedCount > 0 ? "Luyện tiếp" : "Bắt đầu"}: ${esc(suggested.title)}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Filters & Search -->
+      <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle shadow-sm flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-outline uppercase mr-0.5">Band:</span>
+            ${[["all", `Tất cả (${scenarios.length})`], ["A2", `A2 (${scenarios.filter((s) => s.band === "A2").length})`], ["B1", `B1 (${scenarios.filter((s) => s.band === "B1").length})`], ["B2", `B2 (${scenarios.filter((s) => s.band === "B2").length})`]].map(([k, lbl]) => `<button type="button" class="${pillCls(ui.bandFilter === k)}" data-speak-band="${k}" aria-pressed="${ui.bandFilter === k}">${lbl}</button>`).join("")}
+          </div>
+          <div class="dict-search-box relative flex items-center w-full sm:w-64 px-3">
+            <span class="material-symbols-outlined text-[18px] text-outline mr-1.5 shrink-0" aria-hidden="true">search</span>
+            <input id="speakSearchInput" type="search" value="${esc(ui.searchQuery || "")}" placeholder="Tìm tình huống, khung câu..." aria-label="Tìm tình huống, khung câu" class="w-full min-w-0 h-10 bg-transparent text-xs sm:text-sm text-on-surface placeholder:text-outline focus:outline-none" autocomplete="off">
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-border-subtle/60">
+          <span class="text-xs font-bold text-outline uppercase mr-0.5">Trạng thái:</span>
+          ${[["all", "Tất cả"], ["todo", "Chưa luyện"], ["done", `✓ Đã luyện (${completedCount})`]].map(([k, lbl]) => `<button type="button" class="${statusPillCls(ui.statusFilter === k)}" data-speak-status="${k}" aria-pressed="${ui.statusFilter === k}">${lbl}</button>`).join("")}
+        </div>
+      </section>
+
+      <div id="speakLibraryGridHost">
+        ${renderLibraryGridHTML()}
+      </div>
+    </div>
+  `);
+
+  const refreshLibraryGrid = () => {
+    const host = $("#speakLibraryGridHost");
+    if (host) host.innerHTML = renderLibraryGridHTML();
+  };
+  document.querySelectorAll("[data-speak-band]").forEach((b) => {
+    b.onclick = () => {
+      ui.bandFilter = b.dataset.speakBand;
+      document.querySelectorAll("[data-speak-band]").forEach((el) => {
+        const on = el.dataset.speakBand === ui.bandFilter;
+        el.setAttribute("aria-pressed", String(on));
+        el.className = pillCls(on);
+      });
+      refreshLibraryGrid();
+    };
+  });
+  document.querySelectorAll("[data-speak-status]").forEach((b) => {
+    b.onclick = () => {
+      ui.statusFilter = b.dataset.speakStatus;
+      document.querySelectorAll("[data-speak-status]").forEach((el) => {
+        const on = el.dataset.speakStatus === ui.statusFilter;
+        el.setAttribute("aria-pressed", String(on));
+        el.className = statusPillCls(on);
+      });
+      refreshLibraryGrid();
+    };
+  });
+  const sInp = $("#speakSearchInput");
   if (sInp) {
     const refresh = () => {
       ui.searchQuery = sInp.value || "";
@@ -15582,6 +16651,7 @@ async function saveSettings() {
         if (mergedCrdt.grammarSentences !== undefined) out.grammarSentences = mergedCrdt.grammarSentences;
         if (mergedCrdt.grammarSentencesRemoved !== undefined) out.grammarSentencesRemoved = mergedCrdt.grammarSentencesRemoved;
         if (mergedCrdt.reading !== undefined) out.reading = mergedCrdt.reading;
+        if (mergedCrdt.speaking !== undefined) out.speaking = mergedCrdt.speaking;
         if (mergedCrdt.dictation !== undefined) {
           out.dictation = mergedCrdt.dictation;
           // Preserve explicit local backward/forward navigation pos for the active dictation topic
@@ -15628,6 +16698,7 @@ async function loadProgress(opts = {}) {
       if (merged.grammarSentences !== undefined) loaded.grammarSentences = merged.grammarSentences;
       if (merged.grammarSentencesRemoved !== undefined) loaded.grammarSentencesRemoved = merged.grammarSentencesRemoved;
       if (merged.reading !== undefined) loaded.reading = merged.reading;
+      if (merged.speaking !== undefined) loaded.speaking = merged.speaking;
       if (merged.dictation !== undefined) loaded.dictation = merged.dictation;
       S.settings = loaded;
       await saveSettings().catch(() => {});
@@ -15656,7 +16727,7 @@ function isUserEditingForm() {
 function refreshViewAfterSync() {
   if (!S.ready || isUserEditingForm()) return;
   const h = location.hash;
-  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu";
+  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep";
   if (isRefreshable) route({ preserveScroll: true });
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)

@@ -248,8 +248,17 @@ const Store = (() => {
       }
       merged.dictation = nextDict;
     }
+    const mergeMaxMap = (mA, mB, cap) => {
+      const aObj = isPlainObj(mA) ? mA : {}, bObj = isPlainObj(mB) ? mB : {};
+      const out = {};
+      for (const id of new Set([...Object.keys(aObj), ...Object.keys(bObj)])) {
+        if (!safeKey(id)) continue;
+        const v = Math.max(posNum(aObj[id]), posNum(bObj[id]));
+        if (v > 0) out[id] = cap ? Math.min(cap, Math.round(v)) : Math.round(v);
+      }
+      return out;
+    };
     if (cur.reading || inc.reading) {
-      const safeKey = (k) => typeof k === "string" && k.length > 0 && k !== "__proto__" && k !== "constructor" && k !== "prototype";
       const rA = isPlainObj(cur.reading) ? cur.reading : {};
       const rB = isPlainObj(inc.reading) ? inc.reading : {};
       const nextRead = {};
@@ -258,19 +267,23 @@ const Store = (() => {
         nextRead.completed = res.done;
         nextRead.completedRemoved = res.removed;
       }
-      const mergeMaxMap = (mA, mB, cap) => {
-        const aObj = isPlainObj(mA) ? mA : {}, bObj = isPlainObj(mB) ? mB : {};
-        const out = {};
-        for (const id of new Set([...Object.keys(aObj), ...Object.keys(bObj)])) {
-          if (!safeKey(id)) continue;
-          const v = Math.max(posNum(aObj[id]), posNum(bObj[id]));
-          if (v > 0) out[id] = cap ? Math.min(cap, Math.round(v)) : Math.round(v);
-        }
-        return out;
-      };
       if (rA.bestCpm || rB.bestCpm) nextRead.bestCpm = mergeMaxMap(rA.bestCpm, rB.bestCpm, 2000);
       if (rA.quizBest || rB.quizBest) nextRead.quizBest = mergeMaxMap(rA.quizBest, rB.quizBest, 100);
       merged.reading = nextRead;
+    }
+    if (cur.speaking || inc.speaking) {
+      const spA = isPlainObj(cur.speaking) ? cur.speaking : {};
+      const spB = isPlainObj(inc.speaking) ? inc.speaking : {};
+      const nextSpeak = {};
+      if (spA.completed || spB.completed || spA.completedRemoved || spB.completedRemoved) {
+        const res = mergeDoneWithTombstones(spA.completed, spA.completedRemoved, spB.completed, spB.completedRemoved);
+        nextSpeak.completed = res.done;
+        nextSpeak.completedRemoved = res.removed;
+      }
+      if (spA.drillBest || spB.drillBest) nextSpeak.drillBest = mergeMaxMap(spA.drillBest, spB.drillBest, 100);
+      const swaps = Math.max(posNum(spA.swapsCount), posNum(spB.swapsCount));
+      if (swaps > 0) nextSpeak.swapsCount = Math.min(100000, Math.round(swaps));
+      merged.speaking = nextSpeak;
     }
     return merged;
   }

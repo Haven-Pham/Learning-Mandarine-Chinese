@@ -689,7 +689,7 @@ rt {
 }
 
 /* Desktop nav: keep each tab on one line (labels were wrapping into two lines at 1280–1440 px) */
-#mainNav .nav-tab { white-space: nowrap; padding-left: 10px; padding-right: 10px; }
+#mainNav .nav-tab { white-space: nowrap; }
 #mainNav { flex-wrap: nowrap; }
 #headerSyncBtn, #headerSyncLabel { white-space: nowrap; }
 
@@ -2377,6 +2377,9 @@ html.dark .sb-more .rich-ex, [data-theme="dark"] .sb-more .rich-ex { background:
 :root[data-theme="dark"] .border-outline-variant { border-color: var(--border-subtle) !important; }
 :root[data-theme="dark"] .border-secondary\/30,
 :root[data-theme="dark"] .border-secondary\/20 { border-color: rgba(74, 222, 128, 0.35) !important; }
+:root[data-theme="dark"] .border-secondary\/40 { border-color: rgba(74, 222, 128, 0.48) !important; }
+:root[data-theme="dark"] .border-tertiary { border-color: var(--amber) !important; }
+:root[data-theme="dark"] .border-tertiary\/20 { border-color: rgba(251, 191, 36, 0.25) !important; }
 :root[data-theme="dark"] .border-tertiary\/30 { border-color: rgba(251, 191, 36, 0.35) !important; }
 :root[data-theme="dark"] .border-primary\/20,
 :root[data-theme="dark"] .border-primary\/30 { border-color: rgba(226, 125, 120, 0.38) !important; }
@@ -2428,6 +2431,7 @@ html.dark .sb-more .rich-ex, [data-theme="dark"] .sb-more .rich-ex { background:
 :root[data-theme="dark"] .hover\:text-primary:hover:not(:disabled) { color: var(--primary) !important; }
 :root[data-theme="dark"] .hover\:text-secondary:hover:not(:disabled),
 :root[data-theme="dark"] .enabled\:hover\:text-secondary:hover:enabled { color: var(--secondary) !important; }
+:root[data-theme="dark"] .hover\:text-tertiary:hover:not(:disabled) { color: var(--amber) !important; }
 :root[data-theme="dark"] .hover\:text-white:hover:not(:disabled),
 :root[data-theme="dark"] .enabled\:hover\:text-white:hover:enabled,
 :root[data-theme="dark"] .hover\:text-on-primary:hover:not(:disabled) { color: #ffffff !important; }
@@ -3057,6 +3061,118 @@ a {
 :root[data-theme="dark"] .read-tok.is-gram-focus {
   background: rgba(251, 191, 36, 0.3) !important;
   box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55);
+}
+
+/* C2: Taiwan Speaking Reflex & Pattern Drill Studio (#giao-tiep) */
+.speak-slot-hl {
+  display: inline;
+  padding: 0.06em 0.32em;
+  border-radius: 7px;
+  background: rgba(184, 107, 17, 0.16);
+  color: #7c4400;
+  border-bottom: 2px solid rgba(184, 107, 17, 0.65);
+  font-weight: 700;
+}
+:root[data-theme="dark"] .speak-slot-hl {
+  background: rgba(251, 191, 36, 0.2);
+  color: #fcd34d;
+  border-bottom-color: rgba(251, 191, 36, 0.72);
+}
+.speak-swap-chip {
+  min-height: 40px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper-card);
+  color: var(--on-surface);
+  text-align: left;
+  cursor: pointer;
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.08rem;
+  transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+.speak-swap-chip:hover {
+  border-color: rgba(184, 107, 17, 0.55);
+  background: var(--amber-soft);
+}
+.speak-swap-chip.is-selected {
+  border-color: var(--primary-container);
+  background: var(--cinnabar-subtle);
+  box-shadow: 0 0 0 2px rgba(168, 38, 31, 0.18);
+}
+.speak-swap-chip:focus-visible,
+.speak-step-pill:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.speak-partner-bubble {
+  padding: 0.9rem 1rem;
+  border-radius: 14px 14px 14px 4px;
+  background: var(--paper-base);
+  border: 1.5px solid var(--border-subtle);
+}
+.speak-model-box {
+  padding: 0.95rem 1rem;
+  border-radius: 14px;
+  background: var(--jade-soft);
+  border: 1.5px solid rgba(23, 107, 75, 0.35);
+}
+:root[data-theme="dark"] .speak-model-box {
+  border-color: rgba(74, 222, 128, 0.38);
+}
+.speak-step-pill {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0.35rem 0.7rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper-card);
+  color: var(--on-surface-variant);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.speak-step-pill:hover:not(.is-current) {
+  border-color: rgba(168, 38, 31, 0.45);
+  background: var(--paper-muted);
+  color: var(--on-surface);
+}
+.speak-step-pill.is-current {
+  border-color: var(--primary-container);
+  background: var(--primary-container);
+  color: #ffffff;
+}
+.speak-step-pill.is-ok:not(.is-current) {
+  border-color: var(--secondary);
+  background: var(--jade-soft);
+  color: var(--secondary);
+}
+.speak-step-pill.is-again:not(.is-current) {
+  border-color: rgba(184, 107, 17, 0.55);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.speak-timer-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--paper-muted);
+  overflow: hidden;
+}
+.speak-timer-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary-container);
+  transition: width 0.2s linear;
+}
+:root[data-theme="dark"] .speak-swap-chip.is-selected {
+  box-shadow: 0 0 0 2px rgba(226, 125, 120, 0.32);
 }
 
 @media (prefers-reduced-motion: reduce) {

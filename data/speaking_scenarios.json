@@ -1,0 +1,1542 @@
+[
+  {
+    "id": "sp_a2_order_food",
+    "band": "A2",
+    "bandLabel": "Band A · A2",
+    "category": "daily",
+    "categoryName": "Ăn uống & Mua sắm",
+    "title": "點餐與客製化需求",
+    "titleVn": "Gọi món, tùy chỉnh độ đá/đường & thanh toán",
+    "summary": "Luyện khung câu gọi trà sữa, gọi đồ ăn quán Đài Loan, yêu cầu ít đá/không cay và hỏi thanh toán nhanh gọn tự nhiên.",
+    "patterns": [
+      {
+        "id": "pat_order_1",
+        "frame": "不好意思，我要一杯 [A]，[B]。",
+        "meaning": "Xin lỗi (gọi phục vụ), cho tôi một ly [A], [B].",
+        "tip": "Ở Đài Loan gọi phục vụ hoặc nhân viên quầy rất hay mở đầu bằng 「不好意思」 (bù hǎoyìsi) cho lịch sự.",
+        "prefix": "不好意思，我要一杯",
+        "prefixPy": "Bù hǎoyìsi, wǒ yào yì bēi ",
+        "prefixVn": "Xin lỗi, cho tôi một ly ",
+        "slotLabel": "Chọn đồ uống & mức đá/đường",
+        "suffix": "，謝謝。",
+        "suffixPy": ", xièxie.",
+        "suffixVn": ", cảm ơn.",
+        "options": [
+          { "zh": "珍珠奶茶，微糖少冰", "py": "zhēnzhū nǎichá, wéitáng shǎobīng", "vn": "trà sữa trân châu, ít đường (30%) ít đá" },
+          { "zh": "無糖綠茶，去冰", "py": "wútáng lǜchá, qùbīng", "vn": "trà xanh không đường, bỏ đá" },
+          { "zh": "熱拿鐵，不要加糖", "py": "rè nátiě, búyào jiātáng", "vn": "latte nóng, không thêm đường" },
+          { "zh": "冰美式，半糖正常冰", "py": "bīng Měishì, bàntáng zhèngchángbīng", "vn": "Americano đá, nửa đường đá bình thường" }
+        ]
+      },
+      {
+        "id": "pat_order_2",
+        "frame": "請問這道菜可以 [A] 嗎？",
+        "meaning": "Xin hỏi món này có thể [A] được không?",
+        "tip": "Cấu trúc 「請問…可以…嗎？」 dùng cho mọi yêu cầu tùy chỉnh món ăn, đổi món hay tách phần.",
+        "prefix": "請問這道菜可以",
+        "prefixPy": "Qǐngwèn zhè dào cài kěyǐ ",
+        "prefixVn": "Xin hỏi món này có thể ",
+        "slotLabel": "Chọn yêu cầu tùy chỉnh",
+        "suffix": "嗎？",
+        "suffixPy": " ma?",
+        "suffixVn": " không?",
+        "options": [
+          { "zh": "不要加香菜", "py": "búyào jiā xiāngcài", "vn": "không cho rau mùi" },
+          { "zh": "做成小辣", "py": "zuòchéng xiǎolà", "vn": "làm cay nhẹ" },
+          { "zh": "幫我打包外帶", "py": "bāng wǒ dǎbāo wàidài", "vn": "gói mang về giúp tôi" },
+          { "zh": "不加蔥和蒜頭", "py": "bù jiā cōng hé suàntóu", "vn": "không thêm hành và tỏi" }
+        ]
+      },
+      {
+        "id": "pat_order_3",
+        "frame": "請問這裡可以 [A] 嗎？",
+        "meaning": "Xin hỏi ở đây có thể [A] không?",
+        "tip": "Dùng cực nhiều ở quầy thu ngân Đài Loan khi hỏi quẹt thẻ, thanh toán di động hoặc lưu hóa đơn điện tử (載具).",
+        "prefix": "請問這裡可以",
+        "prefixPy": "Qǐngwèn zhèlǐ kěyǐ ",
+        "prefixVn": "Xin hỏi ở đây có thể ",
+        "slotLabel": "Chọn hình thức thanh toán / tiện ích",
+        "suffix": "嗎？",
+        "suffixPy": " ma?",
+        "suffixVn": " không?",
+        "options": [
+          { "zh": "刷信用卡", "py": "shuā xìnyòngkǎ", "vn": "quẹt thẻ tín dụng" },
+          { "zh": "用悠遊卡結帳", "py": "yòng Yōuyóukǎ jiézhàng", "vn": "thanh toán bằng thẻ EasyCard" },
+          { "zh": "刷載具存發票", "py": "shuā zàijù cún fāpiào", "vn": "quét mã lưu hóa đơn điện tử" },
+          { "zh": "內用再加點", "py": "nèiyòng zài jiādiǎn", "vn": "ăn tại chỗ rồi gọi thêm món" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_order_1",
+        "partnerZh": "你好，請問今天要喝什麼？甜度冰塊怎麼調整？",
+        "partnerPy": "Nǐ hǎo, qǐngwèn jīntiān yào hē shénme? Tiándù bīngkuài zěnme tiáozhěng?",
+        "partnerVn": "Xin chào, hôm nay bạn muốn uống gì? Độ ngọt và đá chỉnh thế nào ạ?",
+        "promptVn": "Gọi 1 ly trà sữa trân châu, ít đường (30%) và bỏ đá.",
+        "patternHint": "我要一杯 [đồ uống]，[độ ngọt] [mức đá]。",
+        "keywords": ["珍珠奶茶", "微糖", "去冰"],
+        "modelZh": "你好，我要一杯珍珠奶茶，微糖去冰，謝謝。",
+        "modelPy": "Nǐ hǎo, wǒ yào yì bēi zhēnzhū nǎichá, wéitáng qùbīng, xièxie.",
+        "modelVn": "Chào bạn, cho tôi một ly trà sữa trân châu, ít đường bỏ đá, cảm ơn.",
+        "altZh": "不好意思，麻煩給我一杯微糖去冰的珍珠奶茶。"
+      },
+      {
+        "id": "dr_order_2",
+        "partnerZh": "這碗牛肉麵會加一點蔥花和香菜，可以嗎？",
+        "partnerPy": "Zhè wǎn niúròumiàn huì jiā yìdiǎn cōnghuā hé xiāngcài, kěyǐ ma?",
+        "partnerVn": "Tô mì bò này sẽ cho thêm chút hành lá và rau mùi, được không ạ?",
+        "promptVn": "Nói khéo rằng bạn không ăn rau mùi, nhờ họ đừng cho rau mùi và làm không cay.",
+        "patternHint": "不好意思，我不吃…，可以不要加…嗎？",
+        "keywords": ["不吃", "香菜", "不要辣"],
+        "modelZh": "不好意思，我不吃香菜，可以不要加香菜，也不要辣嗎？",
+        "modelPy": "Bù hǎoyìsi, wǒ bù chī xiāngcài, kěyǐ búyào jiā xiāngcài, yě búyào là ma?",
+        "modelVn": "Xin lỗi, tôi không ăn rau mùi, có thể không cho rau mùi và cũng không cay được không?",
+        "altZh": "麻煩不要香菜，然後做成不辣的，謝謝。"
+      },
+      {
+        "id": "dr_order_3",
+        "partnerZh": "請問在這裡吃，還是外帶？",
+        "partnerPy": "Qǐngwèn zài zhèlǐ chī, háishi wàidài?",
+        "partnerVn": "Xin hỏi bạn ăn tại quán hay mang về ạ?",
+        "promptVn": "Trả lời mang về, và hỏi thêm ở đây có quẹt thẻ tín dụng được không.",
+        "patternHint": "我要外帶。請問這裡可以 [thanh toán] 嗎？",
+        "keywords": ["外帶", "刷信用卡", "結帳"],
+        "modelZh": "我要外帶。對了，請問這裡可以刷信用卡嗎？",
+        "modelPy": "Wǒ yào wàidài. Duìle, qǐngwèn zhèlǐ kěyǐ shuā xìnyòngkǎ ma?",
+        "modelVn": "Tôi mang về. À đúng rồi, xin hỏi ở đây có quẹt thẻ tín dụng được không?",
+        "altZh": "外帶，謝謝！請問可以刷卡結帳嗎？"
+      },
+      {
+        "id": "dr_order_4",
+        "partnerZh": "請問還需要點什麼嗎？",
+        "partnerPy": "Qǐngwèn hái xūyào diǎn shénme ma?",
+        "partnerVn": "Xin hỏi bạn có cần gọi thêm gì nữa không?",
+        "promptVn": "Nói vậy đủ rồi, nhờ nhân viên tính tiền luôn.",
+        "patternHint": "這樣就夠了，麻煩幫我 [hành động]。",
+        "keywords": ["這樣就夠了", "結帳", "麻煩"],
+        "modelZh": "不用了，這樣就夠了，麻煩幫我結帳，謝謝。",
+        "modelPy": "Búyòng le, zhèyàng jiù gòu le, máfan bāng wǒ jiézhàng, xièxie.",
+        "modelVn": "Không cần đâu, vậy là đủ rồi, phiền tính tiền giúp tôi nhé, cảm ơn.",
+        "altZh": "先這樣就好，請問一共多少錢？"
+      }
+    ],
+    "vocab": [
+      { "w": "微糖", "py": "wéitáng", "vn": "ít đường (khoảng 30%)", "colloc": "微糖少冰" },
+      { "w": "去冰", "py": "qùbīng", "vn": "bỏ đá / không đá", "colloc": "無糖去冰" },
+      { "w": "外帶", "py": "wàidài", "vn": "mang đi, mua mang về", "colloc": "打包外帶" },
+      { "w": "內用", "py": "nèiyòng", "vn": "ăn uống tại quán", "colloc": "內用座位" },
+      { "w": "結帳", "py": "jiézhàng", "vn": "thanh toán, tính tiền", "colloc": "刷卡結帳" },
+      { "w": "打包", "py": "dǎbāo", "vn": "gói đồ ăn thừa mang về", "colloc": "幫我打包" }
+    ]
+  },
+  {
+    "id": "sp_a2_ask_way",
+    "band": "A2",
+    "bandLabel": "Band A · A2",
+    "category": "travel",
+    "categoryName": "Di chuyển & Đường xá",
+    "title": "問路、搭捷運與叫車",
+    "titleVn": "Hỏi đường, đổi tuyến MRT & dặn tài xế taxi",
+    "summary": "Tự tin hỏi đường người Đài Loan, xác nhận cửa ra tàu điện MRT (出口) và chỉ điểm dừng cho tài xế taxi/Uber.",
+    "patterns": [
+      {
+        "id": "pat_way_1",
+        "frame": "不好意思，請問去 [A] 要怎麼走？",
+        "meaning": "Xin lỗi, cho hỏi đi đến [A] thì đi đường nào?",
+        "tip": "Nếu đi tàu điện, đổi 「怎麼走」 thành 「要搭哪一條線」 (đi tuyến nào).",
+        "prefix": "不好意思，請問去",
+        "prefixPy": "Bù hǎoyìsi, qǐngwèn qù ",
+        "prefixVn": "Xin lỗi, cho hỏi đi đến ",
+        "slotLabel": "Chọn địa điểm cần tới",
+        "suffix": "要怎麼走？",
+        "suffixPy": " yào zěnme zǒu?",
+        "suffixVn": " thì đi thế nào ạ?",
+        "options": [
+          { "zh": "最近的捷運站", "py": "zuìjìn de jiéyùnzhàn", "vn": "trạm MRT gần nhất" },
+          { "zh": "台北車站二號出口", "py": "Táiběi Chēzhàn èrhào chūkǒu", "vn": "cửa ra số 2 Ga Đài Bắc" },
+          { "zh": "這間咖啡廳", "py": "zhè jiān kāfēitīng", "vn": "quán cà phê này" },
+          { "zh": "公車站牌", "py": "gōngchē zhànpái", "vn": "trạm chờ xe buýt" }
+        ]
+      },
+      {
+        "id": "pat_way_2",
+        "frame": "請問要在哪一站 [A]？",
+        "meaning": "Xin hỏi cần [A] ở trạm nào?",
+        "tip": "Ở Đài Loan dùng 「轉車」 (chuyển tuyến/đổi xe) thay vì nói dài dòng.",
+        "prefix": "請問要在哪一站",
+        "prefixPy": "Qǐngwèn yào zài nǎ yí zhàn ",
+        "prefixVn": "Xin hỏi phải ",
+        "slotLabel": "Chọn hành động đổi tuyến",
+        "suffix": "？",
+        "suffixPy": "?",
+        "suffixVn": " ở trạm nào?",
+        "options": [
+          { "zh": "轉紅線去淡水", "py": "zhuǎn hóngxiàn qù Dànshuǐ", "vn": "đổi sang tuyến Đỏ đi Đạm Thủy" },
+          { "zh": "下車比較近", "py": "xiàchē bǐjiào jìn", "vn": "xuống xe thì gần hơn" },
+          { "zh": "轉乘高鐵", "py": "zhuǎnchéng gāotiě", "vn": "chuyển sang tàu cao tốc" }
+        ]
+      },
+      {
+        "id": "pat_way_3",
+        "frame": "司機大哥，麻煩在 [A] 停就好。",
+        "meaning": "Bác tài ơi, phiền dừng ở [A] là được ạ.",
+        "tip": "Gọi tài xế taxi ở Đài Loan là 「司機大哥」 (sījī dàgē) hoặc 「司機先生」 rất thân thiện và tự nhiên.",
+        "prefix": "司機大哥，麻煩在",
+        "prefixPy": "Sījī dàgē, máfan zài ",
+        "prefixVn": "Bác tài ơi, phiền dừng ở ",
+        "slotLabel": "Chọn điểm dừng",
+        "suffix": "停就好，謝謝。",
+        "suffixPy": " tíng jiù hǎo, xièxie.",
+        "suffixVn": " là được, cảm ơn.",
+        "options": [
+          { "zh": "前面那個路口", "py": "qiánmiàn nàge lùkǒu", "vn": "ngã tư phía trước" },
+          { "zh": "右邊便利商店門口", "py": "yòubiān biànlì shāngdiàn ménkǒu", "vn": "trước cửa hàng tiện lợi bên phải" },
+          { "zh": "紅綠燈前面一點", "py": "hónglǜdēng qiánmiàn yìdiǎn", "vn": "trước đèn đỏ một chút" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_way_1",
+        "partnerZh": "你要去饒河夜市嗎？搭綠線到松山站五號出口就到了。",
+        "partnerPy": "Nǐ yào qù Ráohé yèshì ma? Dā lǜxiàn dào Sōngshān zhàn wǔhào chūkǒu jiù dào le.",
+        "partnerVn": "Bạn muốn đi chợ đêm Nhiêu Hà à? Đi tuyến Xanh tới ga Tùng Sơn cửa ra số 5 là tới.",
+        "promptVn": "Xác nhận lại: đi bộ từ cửa ra số 5 mất khoảng mấy phút?",
+        "patternHint": "請問從 [cửa ra] 走路大概要 [thời gian]？",
+        "keywords": ["出口", "走路", "大概", "幾分鐘"],
+        "modelZh": "謝謝你！請問從五號出口走路大概要幾分鐘？",
+        "modelPy": "Xièxie nǐ! Qǐngwèn cóng wǔhào chūkǒu zǒulù dàgài yào jǐ fēnzhōng?",
+        "modelVn": "Cảm ơn bạn! Xin hỏi từ cửa ra số 5 đi bộ mất khoảng mấy phút?",
+        "altZh": "太感謝了！出了五號出口還要走很久嗎？"
+      },
+      {
+        "id": "dr_way_2",
+        "partnerZh": "你好，請問今天要去哪裡？",
+        "partnerPy": "Nǐ hǎo, qǐngwèn jīntiān yào qù nǎlǐ?",
+        "partnerVn": "Chào bạn, hôm nay bạn muốn đi đâu?",
+        "promptVn": "Nói với tài xế muốn đến Taipei 101, và hỏi khoảng mấy giờ thì tới vì bạn hơi gấp.",
+        "patternHint": "我要去 [địa điểm]，因為趕時間，請問大概需要多久？",
+        "keywords": ["台北一零一", "趕時間", "大概多久"],
+        "modelZh": "司機大哥你好，我要去台北一零一。我有點趕時間，請問大概需要多久？",
+        "modelPy": "Sījī dàgē nǐ hǎo, wǒ yào qù Táiběi yī-líng-yī. Wǒ yǒudiǎn gǎn shíjiān, qǐngwèn dàgài xūyào duōjiǔ?",
+        "modelVn": "Chào bác tài, tôi muốn đến Taipei 101. Tôi hơi gấp thời gian, cho hỏi đi mất khoảng bao lâu?",
+        "altZh": "麻煩到台北101，現在會塞車嗎？大概要開多久？"
+      },
+      {
+        "id": "dr_way_3",
+        "partnerZh": "快到了，你要在哪裡下車？",
+        "partnerPy": "Kuài dào le, nǐ yào zài nǎlǐ xiàchē?",
+        "partnerVn": "Sắp tới nơi rồi, bạn muốn xuống xe ở đâu?",
+        "promptVn": "Dặn tài xế dừng ngay trước cửa hàng tiện lợi bên phải là được.",
+        "patternHint": "麻煩在 [vị trí] 停就好。",
+        "keywords": ["右邊", "便利商店", "停就好"],
+        "modelZh": "麻煩在前面右邊的便利商店門口停就好，謝謝！",
+        "modelPy": "Máfan zài qiánmiàn yòubiān de biànlì shāngdiàn ménkǒu tíng jiù hǎo, xièxie!",
+        "modelVn": "Phiền bác dừng ngay trước cửa hàng tiện lợi bên phải phía trước là được, cảm ơn!",
+        "altZh": "靠右邊那個7-Eleven停就可以了，謝謝大哥。"
+      },
+      {
+        "id": "dr_way_4",
+        "partnerZh": "這裡是忠孝復興站，你是不是坐過站了？",
+        "partnerPy": "Zhèlǐ shì Zhōngxiào Fùxīng zhàn, nǐ shì bú shì zuò guò zhàn le?",
+        "partnerVn": "Đây là ga Trung Hiếu Phục Hưng, có phải bạn đi lố trạm rồi không?",
+        "promptVn": "Thừa nhận mình đi lố 1 trạm rồi, hỏi phải sang sân ga đối diện đi ngược lại đúng không.",
+        "patternHint": "對耶，我坐過站了！是不是要到對面月台搭回去？",
+        "keywords": ["坐過站", "對面", "月台", "搭回去"],
+        "modelZh": "對耶，我不小心坐過站了！請問是不是要到對面月台搭回去？",
+        "modelPy": "Duì ye, wǒ bù xiǎoxīn zuò guò zhàn le! Qǐngwèn shì bú shì yào dào duìmiàn yuètái dā huíqù?",
+        "modelVn": "Đúng thật, tôi lỡ đi lố trạm rồi! Xin hỏi có phải sang sân ga đối diện đi ngược lại không?",
+        "altZh": "糟糕，我坐過頭了，要往哪邊搭回去呢？"
+      }
+    ],
+    "vocab": [
+      { "w": "出口", "py": "chūkǒu", "vn": "cửa ra (ga MRT, tòa nhà)", "colloc": "二號出口" },
+      { "w": "轉車", "py": "zhuǎnchē", "vn": "đổi tuyến, chuyển xe", "colloc": "在下一站轉車" },
+      { "w": "路口", "py": "lùkǒu", "vn": "ngã tư, giao lộ", "colloc": "前面那個路口" },
+      { "w": "月台", "py": "yuètái", "vn": "sân ga (tàu điện, tàu hỏa)", "colloc": "對面月台" },
+      { "w": "塞車", "py": "sāichē", "vn": "kẹt xe, tắc đường", "colloc": "上下班塞車" },
+      { "w": "坐過站", "py": "zuò guò zhàn", "vn": "đi quá trạm, lố bến", "colloc": "不小心坐過站" }
+    ]
+  },
+  {
+    "id": "sp_a2_small_talk",
+    "band": "A2",
+    "bandLabel": "Band A · A2",
+    "category": "social",
+    "categoryName": "Làm quen & Giao lưu",
+    "title": "自我介紹與破冰聊天",
+    "titleVn": "Tự giới thiệu, hỏi thăm công việc & sở thích tự nhiên",
+    "summary": "Nói chuyện mở đầu thoải mái với đồng nghiệp, bạn bè người Đài Loan mà không bị cứng nhắc như sách giáo khoa.",
+    "patterns": [
+      {
+        "id": "pat_talk_1",
+        "frame": "我目前在 [A]，平常主要負責 [B]。",
+        "meaning": "Hiện tại tôi đang ở/làm [A], thường phụ trách chính mảng [B].",
+        "tip": "Dùng 「目前」 (hiện tại) + 「主要負責」 (phụ trách chính) nghe chuyên nghiệp và mượt hơn hẳn 「我的工作是…」.",
+        "prefix": "我目前在",
+        "prefixPy": "Wǒ mùqián zài ",
+        "prefixVn": "Hiện tại tôi đang ",
+        "slotLabel": "Chọn nghề nghiệp / lĩnh vực",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "科技公司上班，平常主要負責軟體開發", "py": "kējì gōngsī shàngbān, píngcháng zhǔyào fùzé ruǎntǐ kāifā", "vn": "làm ở công ty công nghệ, thường phụ trách phát triển phần mềm" },
+          { "zh": "貿易公司工作，平常主要負責聯絡客戶", "py": "màoyì gōngsī gōngzuò, píngcháng zhǔyào fùzé liánluò kèhù", "vn": "làm ở công ty thương mại, thường phụ trách liên hệ khách hàng" },
+          { "zh": "台北讀書，平常假日會去兼職", "py": "Táiběi dúshū, píngcháng jiàrì huì qù jiānzhí", "vn": "học tập tại Đài Bắc, cuối tuần thường đi làm thêm" }
+        ]
+      },
+      {
+        "id": "pat_talk_2",
+        "frame": "放假的時候，我最喜歡 [A]。",
+        "meaning": "Lúc được nghỉ, tôi thích nhất là [A].",
+        "tip": "Tránh lặp lại mãi 「我的興趣是…」; nói 「放假的時候，我最喜歡…」 rất tự nhiên trong hội thoại.",
+        "prefix": "放假的時候，我最喜歡",
+        "prefixPy": "Fàngjià de shíhou, wǒ zuì xǐhuan ",
+        "prefixVn": "Lúc được nghỉ, tôi thích nhất là ",
+        "slotLabel": "Chọn hoạt động cuối tuần",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "去逛夜市找好吃的小吃", "py": "qù guàng yèshì zhǎo hǎochī de xiǎochī", "vn": "đi dạo chợ đêm tìm món ăn vặt ngon" },
+          { "zh": "找一間安靜的咖啡廳看書", "py": "zhǎo yì jiān ānjìng de kāfēitīng kànshū", "vn": "tìm một quán cà phê yên tĩnh đọc sách" },
+          { "zh": "跟朋友去爬山順便拍照", "py": "gēn péngyou qù páshān shùnbiàn pāizhào", "vn": "đi leo núi với bạn tiện chụp ảnh" }
+        ]
+      },
+      {
+        "id": "pat_talk_3",
+        "frame": "你平常對 [A] 有興趣嗎？",
+        "meaning": "Bình thường bạn có hứng thú với [A] không?",
+        "tip": "Cách tung bóng hỏi ngược lại cực dễ giúp cuộc trò chuyện không bị rơi vào im lặng.",
+        "prefix": "對了，你平常對",
+        "prefixPy": "Duìle, nǐ píngcháng duì ",
+        "prefixVn": "À đúng rồi, bình thường bạn có hứng thú với ",
+        "slotLabel": "Chọn chủ đề gợi chuyện",
+        "suffix": "有興趣嗎？",
+        "suffixPy": " yǒu xìngqù ma?",
+        "suffixVn": " không?",
+        "options": [
+          { "zh": "自助旅行", "py": "zìzhù lǚxíng", "vn": "du lịch tự túc" },
+          { "zh": "看電影或追劇", "py": "kàn diànyǐng huò zhuījù", "vn": "xem phim hay cày phim bộ" },
+          { "zh": "越南料理", "py": "Yuènán liàolǐ", "vn": "ẩm thực Việt Nam" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_talk_1",
+        "partnerZh": "嗨，很高興認識你！你學中文學多久了？",
+        "partnerPy": "Hāi, hěn gāoxìng rènshi nǐ! Nǐ xué Zhōngwén xué duōjiǔ le?",
+        "partnerVn": "Chào bạn, rất vui được làm quen! Bạn học tiếng Trung bao lâu rồi?",
+        "promptVn": "Nói mình học hơn một năm rồi, hiện đang luyện nói và chuẩn bị thi TOCFL.",
+        "patternHint": "我學了一年多，目前正在 [luyện gì] 並準備 [kỳ thi]。",
+        "keywords": ["一年多", "目前", "練習口說", "準備考試"],
+        "modelZh": "很高興認識你！我大概學了一年多，目前正在練習口說，也順便準備華語文能力測驗。",
+        "modelPy": "Hěn gāoxìng rènshi nǐ! Wǒ dàgài xué le yì nián duō, mùqián zhèngzài liànxí kǒushuō, yě shùnbiàn zhǔnbèi Huáyǔwén nénglì cèyàn.",
+        "modelVn": "Rất vui được biết bạn! Tôi học khoảng hơn một năm rồi, hiện đang luyện nói và tiện chuẩn bị thi TOCFL.",
+        "altZh": "我學中文快兩年了，現在最想把口說跟聽力練好。"
+      },
+      {
+        "id": "dr_talk_2",
+        "partnerZh": "你平常週末都怎麼安排？",
+        "partnerPy": "Nǐ píngcháng zhōumò dōu zěnme ānpái?",
+        "partnerVn": "Cuối tuần bình thường bạn hay sắp xếp làm gì?",
+        "promptVn": "Trả lời: nếu trời đẹp thì đi dạo hoặc đi cà phê, còn mưa thì ở nhà xem phim và học tiếng Hoa.",
+        "patternHint": "如果天氣好，我會…；如果下雨，我就待在家…。",
+        "keywords": ["天氣好", "咖啡廳", "待在家"],
+        "modelZh": "如果天氣好，我會去咖啡廳或到處走走；如果下雨，我就待在家看電影跟複習中文。",
+        "modelPy": "Rúguǒ tiānqì hǎo, wǒ huì qù kāfēitīng huò dàochù zǒuzou; rúguǒ xiàyǔ, wǒ jiù dāi zài jiā kàn diànyǐng gēn fùxí Zhōngwén.",
+        "modelVn": "Nếu trời đẹp thì tôi đi quán cà phê hoặc đi dạo quanh; nếu trời mưa thì tôi ở nhà xem phim và ôn tiếng Trung.",
+        "altZh": "放假的時候，我最喜歡找一間咖啡廳看書，偶爾跟朋友吃飯。"
+      },
+      {
+        "id": "dr_talk_3",
+        "partnerZh": "聽說越南咖啡很好喝，你最推薦哪一種？",
+        "partnerPy": "Tīngshuō Yuènán kāfēi hěn hǎohē, nǐ zuì tuījiàn nǎ yì zhǒng?",
+        "partnerVn": "Nghe nói cà phê Việt Nam ngon lắm, bạn giới thiệu nhất loại nào?",
+        "promptVn": "Giới thiệu cà phê sữa đá Việt Nam, vị rất đậm và thơm, có dịp nhất định phải thử!",
+        "patternHint": "我最推薦…，味道很香很濃，有機會一定要試試看！",
+        "keywords": ["最推薦", "冰煉乳咖啡", "有機會", "試試看"],
+        "modelZh": "我最推薦越南冰煉乳咖啡，味道非常香濃，你有機會一定要試試看！",
+        "modelPy": "Wǒ zuì tuījiàn Yuènán bīng liànrǔ kāfēi, wèidào fēicháng xiāngnóng, nǐ yǒu jīhuì yídìng yào shìshìkàn!",
+        "modelVn": "Tôi gợi ý nhất là cà phê sữa đặc đá Việt Nam, vị cực kỳ thơm đậm, bạn có dịp nhất định phải thử xem!",
+        "altZh": "一定要試試越南冰拿鐵加煉乳，喝起來超順口！"
+      },
+      {
+        "id": "dr_talk_4",
+        "partnerZh": "今天聊得很開心，方便加個 LINE 嗎？",
+        "partnerPy": "Jīntiān liáo de hěn kāixīn, fāngbiàn jiā ge LINE ma?",
+        "partnerVn": "Hôm nay nói chuyện vui quá, tiện kết bạn LINE không?",
+        "promptVn": "Đồng ý vui vẻ: đương nhiên rồi, để tôi mở mã QR cho bạn quét, lần sau rảnh lại rủ đi ăn nhé!",
+        "patternHint": "當然可以！我開 QR code 給你掃，下次有空再約…。",
+        "keywords": ["當然可以", "掃一下", "下次有空", "再約"],
+        "modelZh": "當然可以！我打開條碼給你掃一下，下次有空再一起約吃飯！",
+        "modelPy": "Dāngrán kěyǐ! Wǒ dǎkāi tiáomǎ gěi nǐ sǎo yíxià, xiàcì yǒukòng zài yìqǐ yuē chīfàn!",
+        "modelVn": "Đương nhiên được chứ! Tôi mở mã cho bạn quét nha, lần sau rảnh lại hẹn đi ăn chung!",
+        "altZh": "沒問題，我加你！以後有空可以常約出來聊天。"
+      }
+    ],
+    "vocab": [
+      { "w": "目前", "py": "mùqián", "vn": "hiện tại, trước mắt", "colloc": "目前在台北" },
+      { "w": "負責", "py": "fùzé", "vn": "phụ trách, đảm nhận", "colloc": "主要負責" },
+      { "w": "順便", "py": "shùnbiàn", "vn": "tiện thể, nhân tiện", "colloc": "順便拍照" },
+      { "w": "推薦", "py": "tuījiàn", "vn": "giới thiệu, đề xuất", "colloc": "最推薦哪一種" },
+      { "w": "追劇", "py": "zhuījù", "vn": "cày phim bộ", "colloc": "在家追劇" },
+      { "w": "有空", "py": "yǒukòng", "vn": "có thời gian rảnh", "colloc": "下次有空再約" }
+    ]
+  },
+  {
+    "id": "sp_b1_rent_house",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "daily",
+    "categoryName": "Đời sống & Thuê nhà",
+    "title": "租屋看房與報修溝通",
+    "titleVn": "Hỏi thuê phòng, tiền điện nước & báo chủ nhà sửa đồ",
+    "summary": "Nắm trọn bộ khung câu thực tế khi tìm phòng ở Đài Loan: hỏi tiền thuê có gồm phí quản lý không, đặt lịch xem phòng và báo hư hỏng.",
+    "patterns": [
+      {
+        "id": "pat_rent_1",
+        "frame": "請問房租有包含 [A] 嗎？",
+        "meaning": "Xin hỏi tiền thuê phòng có bao gồm [A] không?",
+        "tip": "Câu hỏi bắt buộc phải hỏi trước khi ký hợp đồng thuê nhà tại Đài Loan!",
+        "prefix": "房東你好，請問房租有包含",
+        "prefixPy": "Fángdōng nǐ hǎo, qǐngwèn fángzū yǒu bāohán ",
+        "prefixVn": "Chào chủ nhà, xin hỏi tiền phòng có bao gồm ",
+        "slotLabel": "Chọn khoản phí cần xác nhận",
+        "suffix": "嗎？",
+        "suffixPy": " ma?",
+        "suffixVn": " không?",
+        "options": [
+          { "zh": "水費、網路費跟管理費", "py": "shuǐfèi, wǎnglùfèi gēn guǎnlǐfèi", "vn": "tiền nước, tiền mạng và phí quản lý" },
+          { "zh": "基本家具和洗衣機", "py": "jīběn jiājù hé xǐyījī", "vn": "nội thất cơ bản và máy giặt" },
+          { "zh": "代收垃圾的服務", "py": "dàishōu lèsè de fúwù", "vn": "dịch vụ thu gom rác hộ" }
+        ]
+      },
+      {
+        "id": "pat_rent_2",
+        "frame": "電費是按照 [A] 計算的嗎？",
+        "meaning": "Tiền điện tính theo [A] phải không?",
+        "tip": "「台電帳單」 (hóa đơn điện lực Đài Loan) rẻ hơn nhiều so với 「一度五塊」 (5 tệ/số).",
+        "prefix": "請問這裡的電費是按照",
+        "prefixPy": "Qǐngwèn zhèlǐ de diànfèi shì ànzhào ",
+        "prefixVn": "Xin hỏi tiền điện ở đây tính theo ",
+        "slotLabel": "Chọn cách tính tiền điện",
+        "suffix": "計算的嗎？",
+        "suffixPy": " jìsuàn de ma?",
+        "suffixVn": " phải không?",
+        "options": [
+          { "zh": "台電帳單", "py": "Táidiàn zhàngdān", "vn": "hóa đơn nhà nước (Taipower)" },
+          { "zh": "一度五塊錢", "py": "yí dù wǔ kuài qián", "vn": "5 Đài tệ một số điện" },
+          { "zh": "夏季跟非夏季不同費率", "py": "xiàjì gēn fēi-xiàjì bùtóng fèilǜ", "vn": "giá mùa hè và ngoài mùa hè khác nhau" }
+        ]
+      },
+      {
+        "id": "pat_rent_3",
+        "frame": "不好意思，房間的 [A] 好像壞了，方便安排師傅來看嗎？",
+        "meaning": "Xin lỗi, [A] trong phòng hình như hỏng rồi, tiện sắp xếp thợ sang xem không ạ?",
+        "tip": "Dùng 「好像」 (hình như) + 「方便安排…嗎」 giúp báo sửa đồ lịch sự, dễ được chủ nhà hỗ trợ nhanh.",
+        "prefix": "房東不好意思，房間的",
+        "prefixPy": "Fángdōng bù hǎoyìsi, fángjiān de ",
+        "prefixVn": "Chủ nhà ơi xin lỗi, trong phòng ",
+        "slotLabel": "Chọn thiết bị bị hỏng",
+        "suffix": "，請問方便安排師傅來看看嗎？",
+        "suffixPy": ", qǐngwèn fāngbiàn ānpái shīfu lái kànkan ma?",
+        "suffixVn": ", xin hỏi tiện xếp thợ sang xem giúp không ạ?",
+        "options": [
+          { "zh": "冷氣吹出來不冷，而且會漏水", "py": "lěngqì chuī chūlái bù lěng, érqiě huì lòushuǐ", "vn": "máy lạnh thổi không mát mà còn bị rỉ nước" },
+          { "zh": "熱水器突然沒有熱水", "py": "rèshuǐqì tūrán méiyǒu rèshuǐ", "vn": "máy nước nóng đột nhiên không có nước nóng" },
+          { "zh": "浴室排水孔有點堵住", "py": "yùshì páishuǐkǒng yǒudiǎn dǔzhù", "vn": "lỗ thoát nước nhà tắm hơi bị nghẹt" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_rent_1",
+        "partnerZh": "這間套房一個月一萬二，押金兩個月，你可以下週入住。",
+        "partnerPy": "Zhè jiān tàofáng yí ge yuè yíwàn-èr, yājīn liǎng ge yuè, nǐ kěyǐ xiàzhōu rùzhù.",
+        "partnerVn": "Phòng khép kín này 12.000/tháng, cọc 2 tháng, tuần sau bạn có thể dọn vào.",
+        "promptVn": "Hỏi chủ nhà tiền phòng có bao gồm phí quản lý và mạng không, và tiền điện tính thế nào.",
+        "patternHint": "請問房租有包含…嗎？另外電費怎麼算？",
+        "keywords": ["包含", "管理費", "網路費", "電費"],
+        "modelZh": "請問房租有包含管理費和網路費嗎？另外，電費是照台電帳單算嗎？",
+        "modelPy": "Qǐngwèn fángzū yǒu bāohán guǎnlǐfèi hé wǎnglùfèi ma? Lìngwài, diànfèi shì zhào Táidiàn zhàngdān suàn ma?",
+        "modelVn": "Xin hỏi tiền thuê có bao gồm phí quản lý và tiền mạng không? Ngoài ra tiền điện tính theo hóa đơn Taipower ạ?",
+        "altZh": "請問一萬二有含水費跟網路嗎？電費一度多少？"
+      },
+      {
+        "id": "dr_rent_2",
+        "partnerZh": "你這週什麼時候方便過來看房？",
+        "partnerPy": "Nǐ zhèzhōu shénme shíhou fāngbiàn guòlái kànfáng?",
+        "partnerVn": "Tuần này khi nào bạn tiện qua xem phòng?",
+        "promptVn": "Nói ngày thường ban ngày bạn đi làm, hỏi tối thứ Tư sau 7 giờ hoặc sáng thứ Bảy có tiện không.",
+        "patternHint": "平日白天我要上班，請問 [thời gian 1] 或 [thời gian 2] 方便嗎？",
+        "keywords": ["平日", "下班後", "週六上午", "方便"],
+        "modelZh": "平日白天我要上班，請問週三晚上七點以後，或是週六上午方便看房嗎？",
+        "modelPy": "Píngrì báitiān wǒ yào shàngbān, qǐngwèn zhōusān wǎnshàng qīdiǎn yǐhòu, huòshì zhōuliù shàngwǔ fāngbiàn kànfáng ma?",
+        "modelVn": "Ngày thường ban ngày tôi phải đi làm, xin hỏi tối thứ Tư sau 7 giờ hoặc sáng thứ Bảy xem phòng có tiện không ạ?",
+        "altZh": "我平日要上班，週三晚上七點後有空，不知道您方便嗎？"
+      },
+      {
+        "id": "dr_rent_3",
+        "partnerZh": "冷氣怎麼了？是完全開不了機嗎？",
+        "partnerPy": "Lěngqì zěnme le? Shì wánquán kāibuliǎo jī ma?",
+        "partnerVn": "Máy lạnh bị sao vậy? Có phải hoàn toàn không bật lên được không?",
+        "promptVn": "Giải thích máy vẫn bật được nhưng không mát và còn nhỏ nước xuống tường.",
+        "patternHint": "開機沒問題，但是…，而且還…。",
+        "keywords": ["開機", "不冷", "漏水"],
+        "modelZh": "可以開機，但是吹出來完全不冷，而且還會一直漏水，可能要請師傅檢查一下。",
+        "modelPy": "Kěyǐ kāijī, dànshì chuī chūlái wánquán bù lěng, érqiě hái huì yìzhí lòushuǐ, kěnéng yào qǐng shīfu jiǎnchá yíxià.",
+        "modelVn": "Bật máy thì được, nhưng thổi ra hoàn toàn không mát, hơn nữa còn cứ chảy nước, chắc phải nhờ thợ kiểm tra một chút.",
+        "altZh": "機器能開，但好像不會涼，下面也開始滴水了。"
+      },
+      {
+        "id": "dr_rent_4",
+        "partnerZh": "租約至少要簽一年喔，可以接受嗎？",
+        "partnerPy": "Zūyuē zhìshǎo yào qiān yì nián o, kěyǐ jiēshòu ma?",
+        "partnerVn": "Hợp đồng thuê ít nhất phải ký 1 năm nhé, bạn chấp nhận được không?",
+        "promptVn": "Nói 1 năm không vấn đề gì, chỉ muốn xác nhận thêm có thể nấu ăn nhẹ trong phòng không.",
+        "patternHint": "簽一年沒問題，不過我想確認一下，這裡可以…嗎？",
+        "keywords": ["簽一年", "確認一下", "開伙"],
+        "modelZh": "簽一年沒問題，不過我想確認一下，房間裡可以簡單開伙煮東西嗎？",
+        "modelPy": "Qiān yì nián méi wèntí, búguò wǒ xiǎng quèrèn yíxià, fángjiān lǐ kěyǐ jiǎndān kāihuǒ zhǔ dōngxi ma?",
+        "modelVn": "Ký một năm không vấn đề gì, nhưng tôi muốn xác nhận một chút, trong phòng có thể nấu nướng đơn giản không?",
+        "altZh": "一年可以，請問可以用電磁爐簡單煮個麵嗎？"
+      }
+    ],
+    "vocab": [
+      { "w": "套房", "py": "tàofáng", "vn": "phòng trọ khép kín (có toilet riêng)", "colloc": "獨立套房" },
+      { "w": "押金", "py": "yājīn", "vn": "tiền đặt cọc thuê nhà", "colloc": "押金兩個月" },
+      { "w": "管理費", "py": "guǎnlǐfèi", "vn": "phí quản lý tòa nhà", "colloc": "包含管理費" },
+      { "w": "開伙", "py": "kāihuǒ", "vn": "nấu nướng trong nhà trọ", "colloc": "可以開伙" },
+      { "w": "漏水", "py": "lòushuǐ", "vn": "rỉ nước, chảy nước", "colloc": "冷氣漏水" },
+      { "w": "確認", "py": "quèrèn", "vn": "xác nhận lại", "colloc": "確認一下" }
+    ]
+  },
+  {
+    "id": "sp_b1_clinic",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "health",
+    "categoryName": "Sức khỏe & Y tế",
+    "title": "看醫生描述症狀",
+    "titleVn": "Mô tả triệu chứng bệnh & hỏi cách uống thuốc ở phòng khám",
+    "summary": "Diễn đạt rõ ràng thời điểm bắt đầu bị bệnh, cảm giác đau/sốt/ho và hỏi dược sĩ cách uống thuốc chuẩn Đài Loan.",
+    "patterns": [
+      {
+        "id": "pat_med_1",
+        "frame": "我從 [A] 開始，就覺得 [B]。",
+        "meaning": "Tôi từ [A] bắt đầu đã thấy [B].",
+        "tip": "Khung 「從 [thời điểm] 開始，就…」 giúp bác sĩ nắm ngay tiến triển bệnh trong 1 câu.",
+        "prefix": "醫師你好，我從",
+        "prefixPy": "Yīshī nǐ hǎo, wǒ cóng ",
+        "prefixVn": "Chào bác sĩ, tôi từ ",
+        "slotLabel": "Chọn thời điểm & triệu chứng",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "前天晚上開始，就一直發燒跟喉嚨痛", "py": "qiántiān wǎnshàng kāishǐ, jiù yìzhí fāshāo gēn hóulóngtòng", "vn": "tối hôm kia bắt đầu cứ sốt và đau họng liên tục" },
+          { "zh": "昨天早上開始，就流鼻水而且頭暈", "py": "zuótiān zǎoshang kāishǐ, jiù liú bíshuǐ érqiě tóuyūn", "vn": "sáng hôm qua bắt đầu sổ mũi và chóng mặt" },
+          { "zh": "吃完午飯開始，就覺得肚子脹氣不舒服", "py": "chīwán wǔfàn kāishǐ, jiù juéde dùzi zhàngqì bù shūfu", "vn": "sau khi ăn trưa bắt đầu thấy đầy bụng khó chịu" }
+        ]
+      },
+      {
+        "id": "pat_med_2",
+        "frame": "請問這個藥要 [A] 吃，還是 [B] 吃？",
+        "meaning": "Xin hỏi thuốc này uống [A] hay uống [B]?",
+        "tip": "Ở hiệu thuốc Đài Loan, dược sĩ rất thích bạn hỏi rõ 「飯前還是飯後」 và 「會不會想睡覺」.",
+        "prefix": "藥師請問一下，這個藥要",
+        "prefixPy": "Yàoshī qǐngwèn yíxià, zhège yào yào ",
+        "prefixVn": "Dược sĩ cho hỏi chút, thuốc này uống ",
+        "slotLabel": "Chọn câu hỏi uống thuốc",
+        "suffix": "？",
+        "suffixPy": "?",
+        "suffixVn": "?",
+        "options": [
+          { "zh": "飯前吃，還是飯後吃", "py": "fànqián chī, háishi fànhòu chī", "vn": "trước bữa ăn hay sau bữa ăn" },
+          { "zh": "照三餐吃，還是不舒服再吃", "py": "zhào sāncān chī, háishi bù shūfu zài chī", "vn": "theo 3 bữa hay lúc khó chịu mới uống" },
+          { "zh": "配溫開水吞，還是要咬碎", "py": "pèi wēn kāishuǐ tūn, háishi yào yǎosuì", "vn": "cùng nước ấm để nuốt hay phải nhai nhỏ" }
+        ]
+      },
+      {
+        "id": "pat_med_3",
+        "frame": "吃這個藥會不會 [A]？",
+        "meaning": "Uống thuốc này có bị [A] không?",
+        "tip": "Cực quan trọng nếu bạn phải lái xe máy hoặc đi làm ngay sau khi khám bệnh!",
+        "prefix": "請問吃這個藥會不會",
+        "prefixPy": "Qǐngwèn chī zhège yào huì bú huì ",
+        "prefixVn": "Xin hỏi uống thuốc này có bị ",
+        "slotLabel": "Chọn tác dụng phụ cần hỏi",
+        "suffix": "？",
+        "suffixPy": "?",
+        "suffixVn": " không?",
+        "options": [
+          { "zh": "讓人想睡覺", "py": "ràng rén xiǎng shuìjiào", "vn": "buồn ngủ" },
+          { "zh": "傷胃或肚子不舒服", "py": "shāngwèi huò dùzi bù shūfu", "vn": "hại dạ dày hoặc khó chịu bụng" },
+          { "zh": "跟我平常吃的維他命衝突", "py": "gēn wǒ píngcháng chī de wéitāmìng chōngtū", "vn": "tương tác với vitamin tôi hay uống" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_med_1",
+        "partnerZh": "你好，請問今天哪裡不舒服？",
+        "partnerPy": "Nǐ hǎo, qǐngwèn jīntiān nǎlǐ bù shūfu?",
+        "partnerVn": "Chào bạn, hôm nay bạn thấy khó chịu ở đâu?",
+        "promptVn": "Kể: từ hôm qua bắt đầu đau họng và ho liên tục, tối qua hơi sốt nhẹ.",
+        "patternHint": "我從昨天開始就 [triệu chứng 1]，昨天晚上還有點 [triệu chứng 2]。",
+        "keywords": ["喉嚨痛", "一直咳嗽", "有點發燒"],
+        "modelZh": "醫師你好，我從昨天開始就喉嚨痛，而且一直咳嗽，昨晚還有點發燒。",
+        "modelPy": "Yīshī nǐ hǎo, wǒ cóng zuótiān kāishǐ jiù hóulóngtòng, érqiě yìzhí késou, zuówǎn hái yǒudiǎn fāshāo.",
+        "modelVn": "Chào bác sĩ, từ hôm qua tôi bắt đầu đau họng, hơn nữa cứ ho liên tục, tối qua còn hơi sốt nữa.",
+        "altZh": "我昨天開始感冒，喉嚨很痛又一直咳，體溫也偏高。"
+      },
+      {
+        "id": "dr_med_2",
+        "partnerZh": "你平常有沒有對什麼藥物過敏？",
+        "partnerPy": "Nǐ píngcháng yǒu méiyǒu duì shénme yàowù guòmǐn?",
+        "partnerVn": "Bình thường bạn có bị dị ứng với loại thuốc nào không?",
+        "promptVn": "Trả lời hiện tại chưa phát hiện dị ứng thuốc nào, nhưng dạ dày hơi yếu.",
+        "patternHint": "目前沒有藥物過敏，不過我的胃比較弱。",
+        "keywords": ["藥物過敏", "目前沒有", "胃比較弱"],
+        "modelZh": "目前沒有對什麼藥物過敏，不過我的胃比較弱，吃藥有時候會不舒服。",
+        "modelPy": "Mùqián méiyǒu duì shénme yàowù guòmǐn, búguò wǒ de wèi bǐjiào ruò, chīyào yǒu shíhou huì bù shūfu.",
+        "modelVn": "Hiện tại tôi không dị ứng thuốc nào cả, nhưng dạ dày tôi hơi yếu, uống thuốc đôi lúc hơi khó chịu.",
+        "altZh": "印象中沒有過敏，只是胃不太好，麻煩幫我加個胃藥。"
+      },
+      {
+        "id": "dr_med_3",
+        "partnerZh": "這裡是三天的藥，三餐飯後各吃一包，紅色這顆是退燒的。",
+        "partnerPy": "Zhèlǐ shì sāntiān de yào, sāncān fànhòu gè chī yì bāo, hóngsè zhè kē shì tuìshāo de.",
+        "partnerVn": "Đây là thuốc 3 ngày, mỗi ngày 3 bữa sau ăn uống 1 gói, viên màu đỏ này là hạ sốt.",
+        "promptVn": "Hỏi lại: nếu hết sốt rồi thì viên màu đỏ có cần uống tiếp không?",
+        "patternHint": "如果 [điều kiện]，這顆藥還需要繼續吃嗎？",
+        "keywords": ["退燒", "還需要", "繼續吃"],
+        "modelZh": "好的，請問如果已經退燒了，紅色這顆還需要繼續吃嗎？",
+        "modelPy": "Hǎo de, qǐngwèn rúguǒ yǐjīng tuìshāo le, hóngsè zhè kē hái xūyào jìxù chī ma?",
+        "modelVn": "Vâng, xin hỏi nếu đã hết sốt rồi thì viên màu đỏ này có cần uống tiếp không ạ?",
+        "altZh": "沒發燒的話，退燒藥可以不要吃對嗎？"
+      },
+      {
+        "id": "dr_med_4",
+        "partnerZh": "這幾天要多喝溫水、早點休息喔。",
+        "partnerPy": "Zhè jǐtiān yào duō hē wēnshuǐ, zǎodiǎn xiūxi o.",
+        "partnerVn": "Mấy hôm nay nhớ uống nhiều nước ấm và nghỉ ngơi sớm nhé.",
+        "promptVn": "Cảm ơn bác sĩ và hỏi thêm trong ăn uống có cần kiêng gì không.",
+        "patternHint": "謝謝醫師！請問飲食方面有什麼需要忌口的嗎？",
+        "keywords": ["飲食方面", "忌口", "油炸"],
+        "modelZh": "謝謝醫師！請問這幾天在飲食方面有什麼需要忌口的嗎？",
+        "modelPy": "Xièxie yīshī! Qǐngwèn zhè jǐtiān zài yǐnshí fāngmiàn yǒu shénme xūyào jìkǒu de ma?",
+        "modelVn": "Cảm ơn bác sĩ! Xin hỏi mấy hôm nay về ăn uống có cần kiêng món gì không ạ?",
+        "altZh": "謝謝醫師，那我這幾天是不是不能吃冰的跟辣的？"
+      }
+    ],
+    "vocab": [
+      { "w": "發燒", "py": "fāshāo", "vn": "bị sốt", "colloc": "有點發燒" },
+      { "w": "咳嗽", "py": "késou", "vn": "ho", "colloc": "一直咳嗽" },
+      { "w": "過敏", "py": "guòmǐn", "vn": "dị ứng", "colloc": "藥物過敏" },
+      { "w": "飯後", "py": "fànhòu", "vn": "sau bữa ăn", "colloc": "三餐飯後吃" },
+      { "w": "忌口", "py": "jìkǒu", "vn": "kiêng ăn uống", "colloc": "需要忌口" },
+      { "w": "副作用", "py": "fùzuòyòng", "vn": "tác dụng phụ", "colloc": "嗜睡副作用" }
+    ]
+  },
+  {
+    "id": "sp_b1_work_schedule",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "work",
+    "categoryName": "Công sở Đài Loan",
+    "title": "職場請假、調班與約會議",
+    "titleVn": "Xin nghỉ phép, đổi ca & hẹn lịch họp chuyên nghiệp",
+    "summary": "Giao tiếp công sở lịch sự, rõ ràng và có trách nhiệm: xin nghỉ phép có bàn giao việc, và hẹn giờ họp không gây phiền đồng nghiệp.",
+    "patterns": [
+      {
+        "id": "pat_work_1",
+        "frame": "不好意思，因為 [A]，想請問下週可不可以請一天假？",
+        "meaning": "Xin lỗi, vì [A], cho tôi hỏi tuần sau có thể xin nghỉ một ngày được không?",
+        "tip": "Đi làm ở Đài Loan khi xin nghỉ nên nói rõ lý do ngắn gọn + cam kết bàn giao công việc (交接好).",
+        "prefix": "主管你好，因為",
+        "prefixPy": "Zhǔguǎn nǐ hǎo, yīnwèi ",
+        "prefixVn": "Chào quản lý, vì ",
+        "slotLabel": "Chọn lý do xin nghỉ",
+        "suffix": "，手邊的工作我會先交接好。",
+        "suffixPy": ", shǒubiān de gōngzuò wǒ huì xiān jiāojiē hǎo.",
+        "suffixVn": ", công việc đang làm tôi sẽ bàn giao trước đầy đủ.",
+        "options": [
+          { "zh": "下週五家裡有事，想請一天事假", "py": "xiàzhōuwǔ jiālǐ yǒushì, xiǎng qǐng yì tiān shìjià", "vn": "thứ Sáu tuần sau nhà có việc, muốn xin nghỉ 1 ngày việc riêng" },
+          { "zh": "今天突然發燒不舒服，想請一天病假", "py": "jīntiān tūrán fāshāo bù shūfu, xiǎng qǐng yì tiān bìngjià", "vn": "hôm nay đột nhiên sốt mệt, muốn xin nghỉ 1 ngày ốm" },
+          { "zh": "下個月要回越南一趟，想請三天特休", "py": "xià ge yuè yào huí Yuènán yí tàng, xiǎng qǐng sān tiān tèxiū", "vn": "tháng sau về Việt Nam một chuyến, muốn xin nghỉ 3 ngày phép năm" }
+        ]
+      },
+      {
+        "id": "pat_work_2",
+        "frame": "請問你 [A] 方不方便開個短會討論一下？",
+        "meaning": "Cho hỏi [A] bạn có tiện họp nhanh một chút để trao đổi không?",
+        "tip": "Dùng 「開個短會」 (họp nhanh) hoặc 「線上對一下進度」 (chốt tiến độ online) nghe rất nhẹ nhàng và chuyên nghiệp.",
+        "prefix": "不好意思打擾一下，請問你",
+        "prefixPy": "Bù hǎoyìsi dǎrǎo yíxià, qǐngwèn nǐ ",
+        "prefixVn": "Xin lỗi làm phiền chút, cho hỏi bạn ",
+        "slotLabel": "Chọn khung giờ hẹn họp",
+        "suffix": "方不方便開個短會討論一下？",
+        "suffixPy": " fāng bu fāngbiàn kāi ge duǎnhuì tǎolùn yíxià?",
+        "suffixVn": " có tiện họp nhanh để trao đổi một chút không?",
+        "options": [
+          { "zh": "今天下午三點", "py": "jīntiān xiàwǔ sāndiǎn", "vn": "3 giờ chiều nay" },
+          { "zh": "明天上午十點到十點半", "py": "míngtiān shàngwǔ shídiǎn dào shídiǎnbàn", "vn": "10:00 đến 10:30 sáng mai" },
+          { "zh": "這週四有空的時段", "py": "zhèzhōusì yǒukòng de shíduàn", "vn": "khung giờ rảnh thứ Năm tuần này" }
+        ]
+      },
+      {
+        "id": "pat_work_3",
+        "frame": "如果時間上有衝突，我們也可以改約 [A]。",
+        "meaning": "Nếu bị trùng lịch, chúng ta cũng có thể dời sang [A].",
+        "tip": "Luôn kèm phương án dự phòng giúp rút ngắn 2–3 lượt nhắn tin qua lại!",
+        "prefix": "如果那個時段剛好有衝突，我們也可以改約",
+        "prefixPy": "Rúguǒ nàge shíduàn gānghǎo yǒu chōngtū, wǒmen yě kěyǐ gǎiyuē ",
+        "prefixVn": "Nếu khung giờ đó vừa hay trùng lịch, mình cũng có thể đổi sang ",
+        "slotLabel": "Chọn phương án đổi lịch",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "明天下午任何時間", "py": "míngtiān xiàwǔ rènhé shíjiān", "vn": "bất kỳ lúc nào chiều mai" },
+          { "zh": "下週一早上線上討論", "py": "xiàzhōuyī zǎoshang xiànshàng tǎolùn", "vn": "trao đổi online sáng thứ Hai tuần sau" },
+          { "zh": "午休後十五分鐘快速對一下", "py": "wǔxiū hòu shíwǔ fēnzhōng kuàisù duì yíxià", "vn": "chốt nhanh 15 phút sau giờ nghỉ trưa" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_work_1",
+        "partnerZh": "下週五請假可以，不過客戶的報表誰來跟進？",
+        "partnerPy": "Xiàzhōuwǔ qǐngjià kěyǐ, búguò kèhù de bàobiǎo shéi lái gēnjìn?",
+        "partnerVn": "Thứ Sáu tuần sau nghỉ được, nhưng báo cáo của khách hàng ai sẽ theo dõi?",
+        "promptVn": "Trấn an sếp: tôi sẽ làm xong trước chiều thứ Năm và bàn giao cho Tiểu Minh hỗ trợ nếu khách có hỏi.",
+        "patternHint": "我會在 [mốc] 之前完成，並提前交接給 [ai] 協助。",
+        "keywords": ["提前完成", "交接給", "協助"],
+        "modelZh": "放心，我會在週四下班前把報表整理好，也已經跟小明說好，如果有急事他會先幫我協助。",
+        "modelPy": "Fàngxīn, wǒ huì zài zhōusì xiàbān qián bǎ bàobiǎo zhěnglǐ hǎo, yě yǐjīng gēn Xiǎomíng shuōhǎo, rúguǒ yǒu jíshì tā huì xiān bāng wǒ xiézhù.",
+        "modelVn": "Yên tâm ạ, tôi sẽ làm xong báo cáo trước giờ tan làm thứ Năm, cũng đã trao đổi với Tiểu Minh nếu có việc gấp cậu ấy sẽ hỗ trợ giúp.",
+        "altZh": "報表我週四就會先做完寄出，後續事項我已經交接給同事了。"
+      },
+      {
+        "id": "dr_work_2",
+        "partnerZh": "我下午三點剛好有一個客戶會議，沒辦法參加喔。",
+        "partnerPy": "Wǒ xiàwǔ sāndiǎn gānghǎo yǒu yí ge kèhù huìyì, méi bànfǎ cānjiā o.",
+        "partnerVn": "3 giờ chiều tôi vừa hay có cuộc họp khách hàng, không tham gia được nhé.",
+        "promptVn": "Đề nghị dời sang 4 rưỡi chiều nay hoặc 10 giờ sáng mai, xem giờ nào tiện hơn cho đối phương.",
+        "patternHint": "沒關係，那我們改約 [giờ 1] 或 [giờ 2]，你看哪個比較方便？",
+        "keywords": ["沒關係", "改約", "哪個時段", "比較方便"],
+        "modelZh": "沒關係！那我們改約今天下午四點半，或是明天早上十點，你看哪個時段比較方便？",
+        "modelPy": "Méi guānxi! Nà wǒmen gǎiyuē jīntiān xiàwǔ sìdiǎnbàn, huòshì míngtiān zǎoshang shídiǎn, nǐ kàn nǎge shíduàn bǐjiào fāngbiàn?",
+        "modelVn": "Không sao đâu! Vậy mình đổi sang 4 rưỡi chiều nay hoặc 10 giờ sáng mai, bạn xem khung giờ nào tiện hơn?",
+        "altZh": "了解，那延到四點半方便嗎？或者明天早上再對也可以。"
+      },
+      {
+        "id": "dr_work_3",
+        "partnerZh": "這週六的早班臨時缺人，你能幫忙調一下班嗎？",
+        "partnerPy": "Zhèzhōuliù de zǎobān línshí quērén, nǐ néng bāngmáng tiáo yíxià bān ma?",
+        "partnerVn": "Ca sáng thứ Bảy tuần này đột xuất thiếu người, bạn giúp đổi ca một chút được không?",
+        "promptVn": "Đồng ý giúp ca sáng thứ Bảy, và hỏi có thể đổi sang nghỉ bù vào thứ Hai tuần sau không.",
+        "patternHint": "我可以幫忙，請問可不可以改在下週一補休？",
+        "keywords": ["可以幫忙", "調班", "補休"],
+        "modelZh": "沒問題，這週六我可以幫忙上早班，那請問下週一可以讓我補休一天嗎？",
+        "modelPy": "Méi wèntí, zhèzhōuliù wǒ kěyǐ bāngmáng shàng zǎobān, nà qǐngwèn xiàzhōuyī kěyǐ ràng wǒ bǔxiū yì tiān ma?",
+        "modelVn": "Không vấn đề gì, thứ Bảy này tôi giúp làm ca sáng được, vậy cho hỏi thứ Hai tuần sau tôi được nghỉ bù một ngày không ạ?",
+        "altZh": "週六早上我可以代班，只是想確認能不能換下週一休假。"
+      },
+      {
+        "id": "dr_work_4",
+        "partnerZh": "會議連結我還沒收到耶，要從哪裡進去？",
+        "partnerPy": "Huìyì liánjié wǒ hái méi shōudào ye, yào cóng nǎlǐ jìnqù?",
+        "partnerVn": "Link họp tôi vẫn chưa nhận được, vào từ đâu thế?",
+        "promptVn": "Xin lỗi ngay lập tức và nói sẽ gửi link kèm tài liệu họp qua email/nhóm chat trong 1 phút.",
+        "patternHint": "不好意思！我馬上把 [link + tài liệu] 傳給你。",
+        "keywords": ["不好意思", "馬上", "會議連結", "傳給你"],
+        "modelZh": "不好意思！我馬上把會議連結和簡報資料一起傳到群組給你。",
+        "modelPy": "Bù hǎoyìsi! Wǒ mǎshàng bǎ huìyì liánjié hé jiǎnbào zīliào yìqǐ chuán dào qúnzǔ gěi nǐ.",
+        "modelVn": "Xin lỗi nhé! Tôi gửi ngay link họp cùng tài liệu slide vào nhóm cho bạn liền.",
+        "altZh": "抱歉漏寄了！我現在立刻把連結貼給你。"
+      }
+    ],
+    "vocab": [
+      { "w": "特休", "py": "tèxiū", "vn": "nghỉ phép năm có lương (Đài Loan)", "colloc": "請三天特休" },
+      { "w": "交接", "py": "jiāojiē", "vn": "bàn giao công việc", "colloc": "提前交接好" },
+      { "w": "時段", "py": "shíduàn", "vn": "khung giờ, khoảng thời gian", "colloc": "有空的時段" },
+      { "w": "衝突", "py": "chōngtū", "vn": "trùng lịch, xung đột", "colloc": "時間有衝突" },
+      { "w": "補休", "py": "bǔxiū", "vn": "nghỉ bù", "colloc": "下週一補休" },
+      { "w": "協助", "py": "xiézhù", "vn": "hỗ trợ, giúp đỡ", "colloc": "請同事協助" }
+    ]
+  },
+  {
+    "id": "sp_b1_polite_refusal",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "social",
+    "categoryName": "Giao tiếp khéo léo",
+    "title": "委婉拒絕、道歉與提議替代方案",
+    "titleVn": "Từ chối khéo, xin lỗi trễ hẹn & đề xuất phương án thay thế",
+    "summary": "Học nghệ thuật từ chối không mất lòng người Đài Loan theo công thức 3 nhịp: Cảm ơn/Xin lỗi → Lý do ngắn → Phương án thay thế.",
+    "patterns": [
+      {
+        "id": "pat_ref_1",
+        "frame": "真的很謝謝你的邀請，不過那天剛好 [A]，我們下次再約好嗎？",
+        "meaning": "Thật sự rất cảm ơn lời mời của bạn, nhưng hôm đó vừa hay [A], lần sau mình hẹn lại nhé?",
+        "tip": "Từ chối ở Đài Loan nên mở đầu bằng sự trân trọng (謝謝邀請 / 很想去) trước khi dùng 「不過剛好…」.",
+        "prefix": "真的很謝謝你的邀請，不過那天剛好",
+        "prefixPy": "Zhēn de hěn xièxie nǐ de yāoqǐng, búguò nèitiān gānghǎo ",
+        "prefixVn": "Thật sự rất cảm ơn lời mời của bạn, nhưng hôm đó vừa hay ",
+        "slotLabel": "Chọn lý do khéo léo",
+        "suffix": "，我們下次再約好嗎？",
+        "suffixPy": ", wǒmen xiàcì zài yuē hǎo ma?",
+        "suffixVn": ", lần sau mình hẹn lại nhé?",
+        "options": [
+          { "zh": "已經先排了其他行程", "py": "yǐjīng xiān pái le qítā xíngchéng", "vn": "đã có lịch trình khác từ trước rồi" },
+          { "zh": "要加班趕一個專案", "py": "yào jiābān gǎn yí ge zhuān'àn", "vn": "phải tăng ca chạy gấp một dự án" },
+          { "zh": "家裡有事情走不開", "py": "jiālǐ yǒu shìqíng zǒu bù kāi", "vn": "nhà có việc không đi được" }
+        ]
+      },
+      {
+        "id": "pat_ref_2",
+        "frame": "真不好意思讓你久等了，因為 [A]，我大概 [B] 到。",
+        "meaning": "Thật ngại quá để bạn đợi lâu, vì [A], tôi khoảng [B] nữa sẽ tới.",
+        "tip": "Xin lỗi trễ hẹn cần báo rõ mốc phút đến cụ thể để người đợi yên tâm.",
+        "prefix": "真不好意思，因為",
+        "prefixPy": "Zhēn bù hǎoyìsi, yīnwèi ",
+        "prefixVn": "Thật xin lỗi, vì ",
+        "slotLabel": "Chọn lý do trễ & giờ tới",
+        "suffix": "，請再稍微等我一下！",
+        "suffixPy": ", qǐng zài shāowēi děng wǒ yíxià!",
+        "suffixVn": ", vui lòng đợi tôi thêm chút xíu nhé!",
+        "options": [
+          { "zh": "路上突然大塞車，我大概晚十分鐘到", "py": "lùshang tūrán dà sāichē, wǒ dàgài wǎn shí fēnzhōng dào", "vn": "trên đường đột nhiên kẹt xe nặng, tôi tới trễ khoảng 10 phút" },
+          { "zh": "剛才臨時多開了一個會，十五分鐘內就到", "py": "gāngcái línshí duō kāi le yí ge huì, shíwǔ fēnzhōng nèi jiù dào", "vn": "vừa nãy phát sinh thêm cuộc họp, trong 15 phút nữa tôi có mặt" },
+          { "zh": "捷運延誤了一下，我已經在路上了", "py": "jiéyùn yánwù le yíxià, wǒ yǐjīng zài lùshang le", "vn": "tàu MRT bị trễ một chút, tôi đang trên đường rồi" }
+        ]
+      },
+      {
+        "id": "pat_ref_3",
+        "frame": "這個部分我現在可能沒辦法馬上處理，要不然 [A]？",
+        "meaning": "Phần này hiện tại tôi chắc chưa xử lý ngay được, hay là [A]?",
+        "tip": "「要不然…」 (hay là…) chuyển ngay từ từ chối sang đề xuất giải pháp tích cực!",
+        "prefix": "不好意思，這件事我現在沒辦法馬上處理，要不然",
+        "prefixPy": "Bù hǎoyìsi, zhè jiàn shì wǒ xiànzài méi bànfǎ mǎshàng chǔlǐ, yàobùrán ",
+        "prefixVn": "Xin lỗi, việc này hiện tại tôi chưa xử lý ngay được, hay là ",
+        "slotLabel": "Chọn phương án thay thế",
+        "suffix": "？",
+        "suffixPy": "?",
+        "suffixVn": "?",
+        "options": [
+          { "zh": "我明天中午前優先幫你看", "py": "wǒ míngtiān zhōngwǔ qián yōuxiān bāng nǐ kàn", "vn": "trước trưa mai tôi ưu tiên xem giúp bạn" },
+          { "zh": "先請承辦窗口幫你初步確認", "py": "xiān qǐng chéngbàn chuāngkǒu bāng nǐ chūbù quèrèn", "vn": "nhờ đầu mối phụ trách xác nhận bước đầu trước" },
+          { "zh": "我們先處理最急的那兩項", "py": "wǒmen xiān chǔlǐ zuì jí de nà liǎng xiàng", "vn": "mình xử lý 2 mục gấp nhất trước" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_ref_1",
+        "partnerZh": "今晚大家要去唱 KTV，你一定要一起來喔！",
+        "partnerPy": "Jīnwǎn dàjiā yào qù chàng KTV, nǐ yídìng yào yìqǐ lái o!",
+        "partnerVn": "Tối nay mọi người đi hát KTV, bạn nhất định phải đi cùng nhé!",
+        "promptVn": "Từ chối khéo vì tối nay hơi mệt và mai phải dậy sớm, hẹn lần sau tụ tập nhất định tham gia.",
+        "patternHint": "謝謝邀約，不過我今天…，下次聚會一定參加！",
+        "keywords": ["謝謝邀約", "比較累", "早起", "下次一定"],
+        "modelZh": "謝謝你們約我，我也好想去，不過今天真的有點累、明天又要早起，下次聚餐我一定參加！",
+        "modelPy": "Xièxie nǐmen yuē wǒ, wǒ yě hǎo xiǎng qù, búguò jīntiān zhēn de yǒudiǎn lèi, míngtiān yòu yào zǎoqǐ, xiàcì jùcān wǒ yídìng cānjiā!",
+        "modelVn": "Cảm ơn mọi người đã rủ, tôi cũng muốn đi lắm, nhưng hôm nay thật sự hơi mệt mà mai lại phải dậy sớm, lần sau tụ tập tôi nhất định tham gia!",
+        "altZh": "不好意思今天先PASS了，明天一早有事，下次再跟大家同樂！"
+      },
+      {
+        "id": "dr_ref_2",
+        "partnerZh": "請問你到餐廳了嗎？我們已經入座了。",
+        "partnerPy": "Qǐngwèn nǐ dào cāntīng le ma? Wǒmen yǐjīng rùzuò le.",
+        "partnerVn": "Bạn tới nhà hàng chưa? Bọn mình ngồi vào bàn rồi.",
+        "promptVn": "Xin lỗi vì đường kẹt xe, báo còn khoảng 10 phút nữa tới, bảo mọi người cứ gọi món trước đừng đợi.",
+        "patternHint": "真不好意思，因為…，大概十分鐘到，你們先點餐不用等我！",
+        "keywords": ["真不好意思", "塞車", "先點餐", "不用等我"],
+        "modelZh": "真不好意思！路上剛好塞車，我大概再十分鐘就到，你們先點餐不用等我喔！",
+        "modelPy": "Zhēn bù hǎoyìsi! Lùshang gānghǎo sāichē, wǒ dàgài zài shí fēnzhōng jiù dào, nǐmen xiān diǎncān búyòng děng wǒ o!",
+        "modelVn": "Thật xin lỗi nhé! Trên đường vừa hay kẹt xe, khoảng 10 phút nữa tôi tới, mọi người cứ gọi món trước đừng đợi tôi nhé!",
+        "altZh": "超抱歉遲到了，我再十分鐘到，你們先吃沒關係！"
+      },
+      {
+        "id": "dr_ref_3",
+        "partnerZh": "這份資料可以今天下班前幫我翻成中文嗎？",
+        "partnerPy": "Zhè fèn zīliào kěyǐ jīntiān xiàbān qián bāng wǒ fānchéng Zhōngwén ma?",
+        "partnerVn": "Tài liệu này bạn dịch sang tiếng Trung giúp tôi trước giờ tan làm hôm nay được không?",
+        "promptVn": "Từ chối khéo deadline hôm nay vì đang kín việc, đề nghị sáng mai trước 11 giờ gửi bản hoàn chỉnh.",
+        "patternHint": "我現在手邊剛好很趕，今天可能來不及，要不然 [thời gian thay thế] 給你？",
+        "keywords": ["手邊", "來不及", "要不然", "明天中午前"],
+        "modelZh": "不好意思，我現在手邊正好有急件，今天下班前可能來不及；要不然明天上午十一點前給你，這樣可以嗎？",
+        "modelPy": "Bù hǎoyìsi, wǒ xiànzài shǒubiān zhènghǎo yǒu jíjiàn, jīntiān xiàbān qián kěnéng láibují; yàobùrán míngtiān shàngwǔ shíyīdiǎn qián gěi nǐ, zhèyàng kěyǐ ma?",
+        "modelVn": "Xin lỗi, hiện tay tôi đang có việc gấp nên trước giờ tan làm hôm nay chắc không kịp; hay là trước 11 giờ sáng mai tôi gửi bạn, như vậy ổn không?",
+        "altZh": "今天可能趕不出來，但我明天一早優先處理，中午前一定寄給你。"
+      },
+      {
+        "id": "dr_ref_4",
+        "partnerZh": "這個方案預算超出太多了，我們可能沒辦法照這個做。",
+        "partnerPy": "Zhège fāng'àn yùsuàn chāochū tàiduō le, wǒmen kěnéng méi bànfǎ zhào zhège zuò.",
+        "partnerVn": "Phương án này vượt ngân sách nhiều quá, chắc mình không làm theo kiểu này được.",
+        "promptVn": "Tỏ ra hiểu vấn đề và đề xuất giữ phần cốt lõi trước để cắt giảm chi phí.",
+        "patternHint": "了解，那我們要不要先保留核心部分，降低預算？",
+        "keywords": ["了解", "核心部分", "替代方案", "預算"],
+        "modelZh": "了解，那我來調整一下替代方案，我們先保留核心功能，把預算壓在範圍內好嗎？",
+        "modelPy": "Liǎojiě, nà wǒ lái tiáozhěng yíxià tìdài fāng'àn, wǒmen xiān bǎoliú héxīn gōngnéng, bǎ yùsuàn yā zài fànwéi nèi hǎo ma?",
+        "modelVn": "Tôi hiểu rồi, vậy để tôi điều chỉnh phương án thay thế, mình giữ lại phần tính năng cốt lõi trước để đưa ngân sách về đúng hạn mức nhé?",
+        "altZh": "沒問題，我們可以先縮小規模試試看，這樣成本會低很多。"
+      }
+    ],
+    "vocab": [
+      { "w": "委婉", "py": "wěiwǎn", "vn": "khéo léo, uyển chuyển", "colloc": "委婉拒絕" },
+      { "w": "行程", "py": "xíngchéng", "vn": "lịch trình, kế hoạch đi lại", "colloc": "排了其他行程" },
+      { "w": "來不及", "py": "láibují", "vn": "không kịp", "colloc": "今天來不及" },
+      { "w": "要不然", "py": "yàobùrán", "vn": "hay là, nếu không thì", "colloc": "要不然明天給" },
+      { "w": "優先", "py": "yōuxiān", "vn": "ưu tiên trước", "colloc": "優先處理" },
+      { "w": "替代方案", "py": "tìdài fāng'àn", "vn": "phương án thay thế", "colloc": "提議替代方案" }
+    ]
+  },
+  {
+    "id": "sp_b2_meeting_opinion",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "work",
+    "categoryName": "Họp hành & Tranh luận",
+    "title": "會議發表意見與表達不同看法",
+    "titleVn": "Trình bày quan điểm, phản biện mềm mỏng & chốt hành động",
+    "summary": "Nâng cấp khả năng nói có cấu trúc trong phòng họp Đài Loan: trình bày 2 ý mạch lạc, phản biện lịch sự mà vẫn giữ vững lập trường.",
+    "patterns": [
+      {
+        "id": "pat_meet_1",
+        "frame": "關於這個議題，我想從 [A] 的角度補充兩點看法。",
+        "meaning": "Về chủ đề này, tôi muốn bổ sung hai ý kiến từ góc độ [A].",
+        "tip": "Mở đầu bằng 「從…的角度補充」 cho thấy bạn nghe kỹ ý người trước và sắp nói rất có hệ thống.",
+        "prefix": "關於這個議題，我想從",
+        "prefixPy": "Guānyú zhège yìtí, wǒ xiǎng cóng ",
+        "prefixVn": "Về chủ đề này, tôi muốn từ góc độ ",
+        "slotLabel": "Chọn góc nhìn trình bày",
+        "suffix": "的角度補充一點看法。",
+        "suffixPy": " de jiǎodù bǔchōng yìdiǎn kànfǎ.",
+        "suffixVn": " bổ sung một chút góc nhìn.",
+        "options": [
+          { "zh": "使用者體驗", "py": "shǐyòngzhě tǐyàn", "vn": "trải nghiệm người dùng" },
+          { "zh": "實際執行成本", "py": "shíjì zhíxíng chéngběn", "vn": "chi phí triển khai thực tế" },
+          { "zh": "長期維護與擴充性", "py": "chángqī wéihù yǔ kuòchōngxìng", "vn": "bảo trì lâu dài và khả năng mở rộng" }
+        ]
+      },
+      {
+        "id": "pat_meet_2",
+        "frame": "我認同你剛剛提到的重點，不過我有點擔心 [A]。",
+        "meaning": "Tôi đồng tình với điểm bạn vừa nêu, nhưng tôi hơi lo ngại [A].",
+        "tip": "Công thức phản biện mềm chuẩn Band B2: 「認同 A，不過擔心 B」 — không bao giờ nói thẳng 「你錯了」.",
+        "prefix": "我非常認同剛剛提到的方向，不過我有點擔心",
+        "prefixPy": "Wǒ fēicháng rèntóng gānggāng tídào de fāngxiàng, búguò wǒ yǒudiǎn dānxīn ",
+        "prefixVn": "Tôi rất đồng tình với hướng vừa nêu, nhưng tôi hơi lo ",
+        "slotLabel": "Chọn điểm cần phản biện",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "時程太緊湊，品質可能會受影響", "py": "shíchéng tài jǐncòu, pǐnzhì kěnéng huì shòu yǐngxiǎng", "vn": "tiến độ quá gấp thì chất lượng có thể bị ảnh hưởng" },
+          { "zh": "人力配置不夠，上線後很難即時支援", "py": "rénlì pèizhì búgòu, shàngxiàn hòu hěn nán jíshí zhīyuán", "vn": "nhân lực chưa đủ, lên sóng xong khó hỗ trợ kịp" },
+          { "zh": "目標客群對這個改動還需要適應期", "py": "mùbiāo kèqún duì zhège gǎidòng hái xūyào shìyìngqī", "vn": "khách hàng mục tiêu cần thời gian thích nghi với thay đổi này" }
+        ]
+      },
+      {
+        "id": "pat_meet_3",
+        "frame": "總結一下今天的共識：第一是 [A]，第二是 [B]。",
+        "meaning": "Tổng kết lại thống nhất hôm nay: thứ nhất là [A], thứ hai là [B].",
+        "tip": "Biết chốt 「共識」 (sự đồng thuận) cuối cuộc họp giúp bạn nổi bật ngay trong môi trường làm việc.",
+        "prefix": "為了確保大家步調一致，我簡單總結一下共識：",
+        "prefixPy": "Wèile quèbǎo dàjiā bùdiào yízhì, wǒ jiǎndān zǒngjié yíxià gòngshí: ",
+        "prefixVn": "Để đảm bảo mọi người đồng bộ, tôi tổng kết nhanh thống nhất: ",
+        "slotLabel": "Chọn nội dung chốt cuối họp",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "這週先完成原型測試，下週三再評估上線", "py": "zhèzhōu xiān wánchéng yuánxíng cèshì, xiàzhōusān zài pínggū shàngxiàn", "vn": "tuần này test bản mẫu trước, thứ Tư tuần sau đánh giá triển khai" },
+          { "zh": "由我們組整理需求清單，明天中午前發給大家確認", "py": "yóu wǒmen zǔ zhěnglǐ xūqiú qīngdān, míngtiān zhōngwǔ qián fā gěi dàjiā quèrèn", "vn": "nhóm mình tổng hợp danh sách yêu cầu, gửi mọi người xác nhận trước trưa mai" },
+          { "zh": "先以小規模試營運為主，再根據數據微調", "py": "xiān yǐ xiǎoguīmó shìyíngyùn wéizhǔ, zài gēnjù shùjù wéitiáo", "vn": "chạy thử nghiệm quy mô nhỏ trước rồi tinh chỉnh theo số liệu" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_meet_1",
+        "partnerZh": "大家覺得下個月直接把新功能全面上線，怎麼樣？",
+        "partnerPy": "Dàjiā juéde xià ge yuè zhíjiē bǎ xīn gōngnéng quánmiàn shàngxiàn, zěnmeyàng?",
+        "partnerVn": "Mọi người thấy tháng sau tung thẳng tính năng mới lên toàn bộ hệ thống thì sao?",
+        "promptVn": "Phản biện khéo: đồng ý mục tiêu nhưng lo thời gian hơi gấp, đề nghị chạy thử nhỏ trước rồi mở rộng.",
+        "patternHint": "我認同這個方向，不過有點擔心…，建議先小規模測試再全面推出。",
+        "keywords": ["認同", "時程太趕", "小規模測試", "全面上線"],
+        "modelZh": "我認同盡快推出這個方向，不過我有點擔心下個月直接全面上線風險太高；建議先做小規模測試，沒問題再全面開放。",
+        "modelPy": "Wǒ rèntóng jìnkuài tuīchū zhège fāngxiàng, búguò wǒ yǒudiǎn dānxīn xià ge yuè zhíjiē quánmiàn shàngxiàn fēngxiǎn tài gāo; jiànyì xiān zuò xiǎoguīmó cèshì, méi wèntí zài quánmiàn kāifàng.",
+        "modelVn": "Tôi đồng tình với hướng ra mắt sớm, nhưng hơi lo tháng sau mở toàn diện ngay thì rủi ro cao quá; đề nghị test quy mô nhỏ trước, ổn rồi hãy mở toàn bộ.",
+        "altZh": "方向我支持，但如果能分階段上線，品質會比較穩妥。"
+      },
+      {
+        "id": "dr_meet_2",
+        "partnerZh": "你對這兩個行銷方案有什麼想法？",
+        "partnerPy": "Nǐ duì zhè liǎng ge xíngxiāo fāng'àn yǒu shénme xiǎngfǎ?",
+        "partnerVn": "Bạn có suy nghĩ gì về hai phương án marketing này?",
+        "promptVn": "So sánh 2 phương án bằng 「一方面…另一方面…」: phương án A tiết kiệm chi phí, còn phương án B tiếp cận được nhiều khách trẻ hơn.",
+        "patternHint": "方案A的優點是…；另一方面，方案B雖然成本較高，但更能…。",
+        "keywords": ["一方面", "另一方面", "成本", "年輕客群"],
+        "modelZh": "從成本角度來看，方案A比較省預算；但另一方面，方案B雖然花費較高，卻更能吸引年輕客群的注意。",
+        "modelPy": "Cóng chéngběn jiǎodù lái kàn, fāng'àn A bǐjiào shěng yùsuàn; dàn lìng yì fāngmiàn, fāng'àn B suīrán huāfèi jiàogāo, què gèng néng xīyǐn niánqīng kèqún de zhùyì.",
+        "modelVn": "Nhìn từ góc độ chi phí thì phương án A tiết kiệm ngân sách hơn; nhưng mặt khác, phương án B tuy tốn hơn lại thu hút nhóm khách trẻ tốt hơn.",
+        "altZh": "A比較省錢，B的曝光效果比較好，要看我們這季主打哪一塊。"
+      },
+      {
+        "id": "dr_meet_3",
+        "partnerZh": "這部分聽起來有點複雜，你可以再舉個具體例子嗎？",
+        "partnerPy": "Zhè bùfen tīng qǐlái yǒudiǎn fùzá, nǐ kěyǐ zài jǔ ge jùtǐ lìzi ma?",
+        "partnerVn": "Phần này nghe hơi phức tạp, bạn lấy thêm ví dụ cụ thể được không?",
+        "promptVn": "Lấy ví dụ thực tế ngắn gọn bắt đầu bằng 「舉例來說…」 để giải thích ý mình.",
+        "patternHint": "當然可以，舉例來說，如果客戶遇到…，系統就會自動…。",
+        "keywords": ["舉例來說", "換句話說", "節省時間"],
+        "modelZh": "當然可以，舉例來說，當用戶忘記密碼時，新流程只需要兩步就能重設，換句話說可以幫客服節省一半時間。",
+        "modelPy": "Dāngrán kěyǐ, jǔlì lái shuō, dāng yònghù wàngjì mìmǎ shí, xīn liúchéng zhǐ xūyào liǎng bù jiù néng chóngshè, huànjùhuà shuō kěyǐ bāng kèfú jiéshěng yíbàn shíjiān.",
+        "modelVn": "Đương nhiên rồi, ví dụ nhé, khi người dùng quên mật khẩu, quy trình mới chỉ cần 2 bước là đặt lại được, nói cách khác giúp CSKH tiết kiệm nửa thời gian.",
+        "altZh": "打個比方，以前要點五次才完成，現在兩次就搞定。"
+      },
+      {
+        "id": "dr_meet_4",
+        "partnerZh": "時間差不多了，我們今天會議就到這裡嗎？",
+        "partnerPy": "Shíjiān chàbuduō le, wǒmen jīntiān huìyì jiù dào zhèlǐ ma?",
+        "partnerVn": "Sắp hết giờ rồi, cuộc họp hôm nay dừng ở đây nhé?",
+        "promptVn": "Chốt lại 2 đầu việc hành động (ai làm gì, khi nào gửi) trước khi tan họp.",
+        "patternHint": "結束前我確認一下今天的共識：由誰負責什麼、何時回饋。",
+        "keywords": ["結束前", "確認一下", "共識", "會議紀錄"],
+        "modelZh": "結束前我快速確認一下共識：這週五前由我提供修改版，大家下週一再回饋意見，待會我會把會議紀錄寄給各位。",
+        "modelPy": "Jiéshù qián wǒ kuàisù quèrèn yíxià gòngshí: zhèzhōuwǔ qián yóu wǒ tígōng xiūgǎibǎn, dàjiā xiàzhōuyī zài huíkuì yìjiàn, dāihuǐ wǒ huì bǎ huìyì jìlù jì gěi gèwèi.",
+        "modelVn": "Trước khi kết thúc tôi xác nhận nhanh thống nhất: trước thứ Sáu này tôi gửi bản chỉnh sửa, thứ Hai tuần sau mọi người góp ý, lát nữa tôi sẽ gửi biên bản họp cho mọi người.",
+        "altZh": "好，我晚點把行動清單跟時間表整理好發給大家確認。"
+      }
+    ],
+    "vocab": [
+      { "w": "角度", "py": "jiǎodù", "vn": "góc độ, khía cạnh", "colloc": "從使用者的角度" },
+      { "w": "補充", "py": "bǔchōng", "vn": "bổ sung thêm ý", "colloc": "補充一點看法" },
+      { "w": "認同", "py": "rèntóng", "vn": "đồng tình, tán đồng", "colloc": "非常認同" },
+      { "w": "共識", "py": "gòngshí", "vn": "sự đồng thuận chung", "colloc": "達成共識" },
+      { "w": "舉例來說", "py": "jǔlì lái shuō", "vn": "lấy ví dụ mà nói", "colloc": "舉例來說" },
+      { "w": "換句話說", "py": "huànjùhuà shuō", "vn": "nói cách khác", "colloc": "換句話說" }
+    ]
+  },
+  {
+    "id": "sp_b2_negotiate",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "work",
+    "categoryName": "Công sở & Thương lượng",
+    "title": "溝通進度、談條件與處理突發狀況",
+    "titleVn": "Báo tiến độ trễ, thương lượng deadline & nhờ hỗ trợ kịp lúc",
+    "summary": "Khi dự án gặp sự cố hoặc quá tải, biết cách báo sớm minh bạch, đưa 2 lựa chọn để sếp/khách hàng quyết định thay vì chỉ nói 'không kịp'.",
+    "patterns": [
+      {
+        "id": "pat_neg_1",
+        "frame": "目前進度大概完成了 [A]，不過在 [B] 遇到一點狀況。",
+        "meaning": "Tiến độ hiện tại đã xong khoảng [A], nhưng đang gặp chút trục trặc ở khâu [B].",
+        "tip": "Luôn báo % đã làm được TRƯỚC khi báo vướng mắc để đối phương thấy bạn đang kiểm soát tình hình.",
+        "prefix": "跟你同步一下進度，目前大概完成了",
+        "prefixPy": "Gēn nǐ tóngbù yíxià jìndù, mùqián dàgài wánchéng le ",
+        "prefixVn": "Cập nhật tiến độ với bạn chút, hiện tại đã xong khoảng ",
+        "slotLabel": "Chọn trạng thái & vướng mắc",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "七成，不過資料串接的部分遇到一點狀況", "py": "qīchéng, búguò zīliào chuànjiē de bùfen yùdào yìdiǎn zhuàngkuàng", "vn": "70%, nhưng phần kết nối dữ liệu đang gặp chút sự cố" },
+          { "zh": "八成，但廠商供貨比預期晚了兩天", "py": "bāchéng, dàn chǎngshāng gōnghuò bǐ yùqī wǎn le liǎng tiān", "vn": "80%, nhưng nhà cung cấp giao hàng trễ 2 ngày so với dự kiến" },
+          { "zh": "一半，主要是客戶臨時修改了規格", "py": "yíbàn, zhǔyào shì kèhù línshí xiūgǎi le guīgé", "vn": "một nửa, chủ yếu do khách đột xuất đổi yêu cầu kỹ thuật" }
+        ]
+      },
+      {
+        "id": "pat_neg_2",
+        "frame": "如果要維持原定時間，我們需要 [A]；否則建議延後 [B]。",
+        "meaning": "Nếu muốn giữ nguyên lịch cũ, chúng ta cần [A]; nếu không thì nên lùi [B].",
+        "tip": "Đưa ra sự đánh đổi rõ ràng (Thời gian ↔ Phạm vi ↔ Nhân lực) là kỹ năng thương lượng đỉnh cao.",
+        "prefix": "如果要維持原本的截止時間，我們可能需要",
+        "prefixPy": "Rúguǒ yào wéichí yuánběn de jiézhǐ shíjiān, wǒmen kěnéng xūyào ",
+        "prefixVn": "Nếu muốn giữ nguyên hạn chót ban đầu, mình có lẽ cần ",
+        "slotLabel": "Chọn phương án thương lượng",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "先縮小第一階段的範圍，把次要功能留到下版", "py": "xiān suōxiǎo dì-yī jiēduàn de fànwéi, bǎ cìyào gōngnéng liú dào xiàbǎn", "vn": "thu gọn phạm vi giai đoạn 1, để tính năng phụ sang bản sau" },
+          { "zh": "多調一位同事支援測試，否則建議延後兩天", "py": "duō tiáo yí wèi tóngshì zhīyuán cèshì, fǒuzé jiànyì yánhòu liǎng tiān", "vn": "điều thêm 1 đồng nghiệp hỗ trợ test, không thì nên lùi 2 ngày" },
+          { "zh": "先把核心報告交出去，附錄數據明天補上", "py": "xiān bǎ héxīn bàogào jiāo chūqù, fùlù shùjù míngtiān bǔshàng", "vn": "nộp báo cáo cốt lõi trước, phụ lục số liệu bổ sung vào ngày mai" }
+        ]
+      },
+      {
+        "id": "pat_neg_3",
+        "frame": "這部分可不可以請你幫忙 [A]？完成後我再接手 [B]。",
+        "meaning": "Phần này có thể nhờ bạn giúp [A] không? Xong tôi sẽ tiếp nhận [B].",
+        "tip": "Nhờ đồng nghiệp giúp mà nêu rõ ranh giới việc mình sẽ gánh tiếp giúp họ sẵn lòng hỗ trợ ngay.",
+        "prefix": "不好意思救急一下，這部分可以請你幫忙",
+        "prefixPy": "Bù hǎoyìsi jiùjí yíxià, zhè bùfen kěyǐ qǐng nǐ bāngmáng ",
+        "prefixVn": "Ngại quá nhờ cứu nguy chút, phần này bạn có thể giúp ",
+        "slotLabel": "Chọn phần việc nhờ hỗ trợ",
+        "suffix": "？真的太感謝了！",
+        "suffixPy": "? Zhēn de tài gǎnxiè le!",
+        "suffixVn": " không? Thật sự cảm ơn lắm!",
+        "options": [
+          { "zh": "核對一下數字，完成後再由我來統一排版嗎", "py": "héduì yíxià shùzì, wánchéng hòu zài yóu wǒ lái tǒngyī páibǎn ma", "vn": "kiểm tra lại số liệu, xong để tôi dàn trang thống nhất được" },
+          { "zh": "先聯絡客戶安撫一下，讓我專心修好系統嗎", "py": "xiān liánluò kèhù ānfǔ yíxià, ràng wǒ zhuānxīn xiūhǎo xìtǒng ma", "vn": "liên hệ trấn an khách trước để tôi tập trung sửa hệ thống được" },
+          { "zh": "測三個主要流程，剩下的交給我來寫報告嗎", "py": "cè sān ge zhǔyào liúchéng, shèngxià de jiāo gěi wǒ lái xiě bàogào ma", "vn": "test 3 luồng chính, phần còn lại cứ để tôi viết báo cáo được" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_neg_1",
+        "partnerZh": "這個案子明天要交給客戶，進度還跟得上嗎？",
+        "partnerPy": "Zhège ànzi míngtiān yào jiāo gěi kèhù, jìndù hái gēndeshàng ma?",
+        "partnerVn": "Dự án này mai phải giao khách rồi, tiến độ còn theo kịp không?",
+        "promptVn": "Báo đã xong 80%, nhưng vì khách mới đổi yêu cầu nên muốn xin lùi 1 ngày hoặc giao phần chính trước.",
+        "patternHint": "目前完成了八成，因為臨時修改，建議延後一天或先交核心部分。",
+        "keywords": ["完成八成", "臨時修改", "延後一天", "核心部分"],
+        "modelZh": "目前已經完成八成了，不過因為客戶臨時改了兩項需求，如果要確保品質，建議延後一天交付；或者明天先交核心版本，您覺得哪種比較好？",
+        "modelPy": "Mùqián yǐjīng wánchéng bāchéng le, búguò yīnwèi kèhù línshí gǎi le liǎng xiàng xūqiú, rúguǒ yào quèbǎo pǐnzhì, jiànyì yánhòu yì tiān jiāofù; huòzhě míngtiān xiān jiāo héxīn bǎnběn, nín juéde nǎzhǒng bǐjiào hǎo?",
+        "modelVn": "Hiện đã xong 80% rồi, nhưng vì khách đột xuất sửa 2 yêu cầu, nếu muốn đảm bảo chất lượng thì nên lùi 1 ngày giao; hoặc mai giao bản cốt lõi trước, anh/chị thấy cách nào tốt hơn?",
+        "altZh": "進度差不多八成，但新增的改動需要多一點測試時間，可以商量多延半天嗎？"
+      },
+      {
+        "id": "dr_neg_2",
+        "partnerZh": "系統剛剛突然當機了，客戶已經打電話來問了！",
+        "partnerPy": "Xìtǒng gānggāng tūrán dāngjī le, kèhù yǐjīng dǎ diànhuà lái wèn le!",
+        "partnerVn": "Hệ thống vừa đột nhiên sập rồi, khách hàng đã gọi điện hỏi!",
+        "promptVn": "Trấn an bình tĩnh: tôi đang kiểm tra nguyên nhân rồi, dự kiến 15 phút nữa cập nhật tình hình mới nhất.",
+        "patternHint": "別緊張，我正在排查原因，預計 [mấy phút] 內跟你回報最新狀況。",
+        "keywords": ["正在排查", "原因", "預計", "回報"],
+        "modelZh": "收到，別擔心，我已經在排查原因了，請先跟客戶說我們正在搶修，預計十五分鐘內會跟你回報最新狀況。",
+        "modelPy": "Shōudào, bié dānxīn, wǒ yǐjīng zài páichá yuányīn le, qǐng xiān gēn kèhù shuō wǒmen zhèngzài qiǎngxiū, yùjì shíwǔ fēnzhōng nèi huì gēn nǐ huíbào zuìxīn zhuàngkuàng.",
+        "modelVn": "Đã nhận, đừng lo, tôi đang kiểm tra nguyên nhân rồi, bạn báo trước với khách mình đang khắc phục khẩn cấp, dự kiến trong 15 phút nữa sẽ báo lại tình hình mới nhất.",
+        "altZh": "我馬上查，麻煩你先安撫一下客戶，十分鐘後我給你確切答覆。"
+      },
+      {
+        "id": "dr_neg_3",
+        "partnerZh": "這批貨的價格真的沒辦法再便宜一點嗎？",
+        "partnerPy": "Zhè pī huò de jiàgé zhēn de méi bànfǎ zài piányi yìdiǎn ma?",
+        "partnerVn": "Giá lô hàng này thật sự không giảm thêm chút nào được sao?",
+        "promptVn": "Thương lượng khéo kiểu có qua có lại: giá gốc sát lắm rồi, nhưng nếu đặt số lượng lớn hơn thì có thể giảm 5%.",
+        "patternHint": "老實說這已經是底價了，不過如果 [điều kiện]，我們可以 [nhượng bộ]。",
+        "keywords": ["底價", "不過如果", "訂購數量", "九五折"],
+        "modelZh": "老實說這個報價已經很接近底價了，不過如果貴公司這次訂購量能提高到五百件，我可以幫您爭取九五折。",
+        "modelPy": "Lǎoshí shuō zhège bàojià yǐjīng hěn jiējìn dǐjià le, búguò rúguǒ guì gōngsī zhècì dìnggòuliàng néng tígāo dào wǔbǎi jiàn, wǒ kěyǐ bāng nín zhēngqǔ jiǔwǔzhé.",
+        "modelVn": "Nói thật báo giá này đã rất sát giá sàn rồi, nhưng nếu quý công ty đợt này tăng số lượng đặt lên 500 chiếc, tôi có thể xin giảm 5% (95折) giúp anh/chị.",
+        "altZh": "單價真的壓很低了，但如果簽長期合約，我們可以在運費上給優惠。"
+      },
+      {
+        "id": "dr_neg_4",
+        "partnerZh": "謝謝你剛剛即時補救，不然這次真的要開天窗了。",
+        "partnerPy": "Xièxie nǐ gānggāng jíshí bǔjiù, bùrán zhècì zhēn de yào kāitiānchuāng le.",
+        "partnerVn": "Cảm ơn bạn vừa xử lý kịp thời, không thì lần này toang thật rồi.",
+        "promptVn": "Đáp khiêm tốn kiểu công sở: không có gì, chuyện nên làm thôi; xong việc này mình cùng rút kinh nghiệm để lần sau mượt hơn.",
+        "patternHint": "不會啦，這是應該的；之後我們再檢討一下流程，讓下次更順利。",
+        "keywords": ["不會啦", "檢討流程", "更順利"],
+        "modelZh": "不會啦，這是大家一起努力的結果！等這波忙完，我們再來檢討一下流程，避免下次再發生類似狀況。",
+        "modelPy": "Búhuì la, zhè shì dàjiā yìqǐ nǔlì de jiéguǒ! Děng zhè bō mángwán, wǒmen zài lái jiǎntǎo yíxià liúchéng, bìmiǎn xiàcì zài fāshēng lèisì zhuàngkuàng.",
+        "modelVn": "Không có gì đâu, là công sức mọi người cùng cố gắng mà! Xong đợt bận này mình rà lại quy trình một chút để tránh lần sau lặp lại sự cố tương tự.",
+        "altZh": "小事而已，能順利解決就好，之後我們把檢查清單補齊就穩了。"
+      }
+    ],
+    "vocab": [
+      { "w": "同步", "py": "tóngbù", "vn": "cập nhật đồng bộ thông tin", "colloc": "同步一下進度" },
+      { "w": "截止", "py": "jiézhǐ", "vn": "hạn chót, kết thúc hạn", "colloc": "截止時間" },
+      { "w": "延後", "py": "yánhòu", "vn": "lùi lại, dời trễ hơn", "colloc": "建議延後兩天" },
+      { "w": "排查", "py": "páichá", "vn": "rà soát tìm nguyên nhân lỗi", "colloc": "排查原因" },
+      { "w": "爭取", "py": "zhēngqǔ", "vn": "đấu tranh, xin thêm quyền lợi/ưu đãi", "colloc": "幫您爭取優惠" },
+      { "w": "回報", "py": "huíbào", "vn": "báo cáo lại tình hình", "colloc": "回報最新狀況" }
+    ]
+  },
+  {
+    "id": "sp_b2_debate_story",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "social",
+    "categoryName": "Trò chuyện chuyên sâu",
+    "title": "分享經驗、比較優缺點與給建議",
+    "titleVn": "Kể trải nghiệm, phân tích 2 mặt & đưa lời khuyên thuyết phục",
+    "summary": "Luyện nói đoạn dài mạch lạc cho phỏng vấn, nói chuyện sâu với bạn bè và thi Nói TOCFL: kết nối ý bằng 「雖然…但是…」「與其…不如…」「對我來說…」.",
+    "patterns": [
+      {
+        "id": "pat_story_1",
+        "frame": "老實說，剛開始我覺得 [A]，但後來才發現 [B]。",
+        "meaning": "Nói thật lúc đầu tôi thấy [A], nhưng về sau mới nhận ra [B].",
+        "tip": "Cấu trúc kể chuyện có bước ngoặt (Trước → Sau) khiến câu trả lời có chiều sâu và cuốn hút hẳn!",
+        "prefix": "老實說，剛開始我",
+        "prefixPy": "Lǎoshí shuō, gāng kāishǐ wǒ ",
+        "prefixVn": "Nói thật, lúc đầu tôi ",
+        "slotLabel": "Chọn câu chuyện trải nghiệm",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "很怕開口講中文，但後來才發現敢講就會進步超快", "py": "hěn pà kāikǒu jiǎng Zhōngwén, dàn hòulái cái fāxiàn gǎn jiǎng jiù huì jìnbù chāokuài", "vn": "rất sợ mở miệng nói tiếng Trung, nhưng sau mới thấy cứ dám nói là tiến bộ cực nhanh" },
+          { "zh": "不太習慣一個人生活，但後來才發現這樣反而更獨立", "py": "bú tài xíguàn yí ge rén shēnghuó, dàn hòulái cái fāxiàn zhèyàng fǎn'ér gèng dúlì", "vn": "không quen sống một mình lắm, nhưng sau mới nhận ra như vậy lại tự lập hơn" },
+          { "zh": "覺得遠距工作很孤單，但調整作息後效率變高很多", "py": "juéde yuǎnjù gōngzuò hěn gūdān, dàn tiáozhěng zuòxī hòu xiàolǜ biàngāo hěnduō", "vn": "thấy làm việc từ xa khá cô đơn, nhưng chỉnh nhịp sinh học xong hiệu suất tăng hẳn" }
+        ]
+      },
+      {
+        "id": "pat_story_2",
+        "frame": "與其 [A]，不如 [B]，效果會好得多。",
+        "meaning": "Thay vì [A], thà [B] còn hiệu quả hơn nhiều.",
+        "tip": "Khung 「與其…不如…」 cực ăn điểm khi khuyên nhủ bạn bè hoặc đưa giải pháp trong phỏng vấn!",
+        "prefix": "以我的經驗來說，與其",
+        "prefixPy": "Yǐ wǒ de jīngyàn lái shuō, yǔqí ",
+        "prefixVn": "Theo kinh nghiệm của tôi, thay vì ",
+        "slotLabel": "Chọn lời khuyên thực tế",
+        "suffix": "，效果會好得多。",
+        "suffixPy": ", xiàoguǒ huì hǎo de duō.",
+        "suffixVn": ", hiệu quả sẽ tốt hơn nhiều.",
+        "options": [
+          { "zh": "死背一百個生詞，不如把十個常用句型練到脫口而出", "py": "sǐbèi yìbǎi ge shēngcí, bùrú bǎ shí ge chángyòng jùxíng liàn dào tuōkǒu-érchū", "vn": "học vẹt 100 từ rời rạc, thà luyện 10 mẫu câu thông dụng đến bật ra miệng" },
+          { "zh": "一直擔心做不好，不如先踏出第一步邊做邊調整", "py": "yìzhí dānxīn zuò bu hǎo, bùrú xiān tàchū dì-yī bù biān zuò biān tiáozhěng", "vn": "cứ lo làm không tốt, thà bước bước đầu tiên vừa làm vừa sửa" },
+          { "zh": "把行程塞得滿滿的，不如留點空白好好感受當地文化", "py": "bǎ xíngchéng sāi de mǎnmǎn de, bùrú liú diǎn kòngbái hǎohǎo gǎnshòu dāngdì wénhuà", "vn": "nhồi lịch trình kín mít, thà chừa khoảng trống cảm nhận văn hóa bản địa" }
+        ]
+      },
+      {
+        "id": "pat_story_3",
+        "frame": "總體而言，[A] 固然有好處，但同時也要注意 [B]。",
+        "meaning": "Nhìn chung, [A] cố nhiên có lợi ích, nhưng đồng thời cũng cần lưu ý [B].",
+        "tip": "Dùng 「總體而言」 + 「固然…但也…」 tạo lập luận cân bằng hai mặt chuẩn Band B2–C.",
+        "prefix": "總體而言，",
+        "prefixPy": "Zǒngtǐ éryán, ",
+        "prefixVn": "Nhìn chung, ",
+        "slotLabel": "Chọn chủ đề phân tích 2 mặt",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "AI 工具固然能大幅提升效率，但同時也要注意查證資料的正確性", "py": "AI gōngjù gùrán néng dàfú tíshēng xiàolǜ, dàn tóngshí yě yào zhùyì cházhèng zīliào de zhèngquèxìng", "vn": "công cụ AI cố nhiên tăng hiệu suất mạnh, nhưng đồng thời cũng phải kiểm chứng độ chính xác thông tin" },
+          { "zh": "網路購物固然方便又省時，但同時也要小心衝動消費", "py": "wǎnglù gòuwù gùrán fāngbiàn yòu shěngshí, dàn tóngshí yě yào xiǎoxīn chōngdòng xiāofèi", "vn": "mua sắm online cố nhiên tiện và tiết kiệm thời gian, nhưng cũng phải cẩn thận mua sắm bốc đồng" },
+          { "zh": "出國工作固然能開拓眼界，但同時也要做好適應文化的心理準備", "py": "chūguó gōngzuò gùrán néng kāituò yǎnjiè, dàn tóngshí yě yào zuòhǎo shìyìng wénhuà de xīnlǐ zhǔnbèi", "vn": "ra nước ngoài làm việc cố nhiên mở rộng tầm mắt, nhưng cũng cần chuẩn bị tâm lý thích nghi văn hóa" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_story_1",
+        "partnerZh": "你覺得學外語最大的困難是什麼？你是怎麼克服的？",
+        "partnerPy": "Nǐ juéde xué wàiyǔ zuìdà de kùnnan shì shénme? Nǐ shì zěnme kèfú de?",
+        "partnerVn": "Bạn thấy khó khăn lớn nhất khi học ngoại ngữ là gì? Bạn vượt qua bằng cách nào?",
+        "promptVn": "Kể: khó nhất là sợ nói sai; cách khắc phục là luyện khung câu ngắn mỗi ngày 15 phút và tự nói to thành tiếng.",
+        "patternHint": "對我來說最大的困難是…，後來我發現與其…不如每天練習…。",
+        "keywords": ["最大的困難", "怕講錯", "每天練習", "克服"],
+        "modelZh": "對我來說，最大的困難是一開始很怕講錯；後來我發現，與其等到背完所有單字，不如每天花十五分鐘大聲練習常用句型，慢慢就敢開口了。",
+        "modelPy": "Duì wǒ lái shuō, zuìdà de kùnnan shì yì kāishǐ hěn pà jiǎngcuò; hòulái wǒ fāxiàn, yǔqí děngdào bèiwán suǒyǒu dānzì, bùrú měitiān huā shíwǔ fēnzhōng dàshēng liànxí chángyòng jùxíng, mànmàn jiù gǎn kāikǒu le.",
+        "modelVn": "Với tôi, khó nhất là lúc đầu rất sợ nói sai; về sau tôi nhận ra thay vì đợi thuộc hết mọi từ mới, thà mỗi ngày bỏ 15 phút đọc to luyện các khung câu thông dụng, dần dần sẽ dám mở miệng.",
+        "altZh": "最難的是反應不夠快，所以我現在每天都會用短句做口說練習。"
+      },
+      {
+        "id": "dr_story_2",
+        "partnerZh": "我最近在猶豫要不要換工作，你有什麼建議嗎？",
+        "partnerPy": "Wǒ zuìjìn zài yóuyù yào bú yào huàn gōngzuò, nǐ yǒu shénme jiànyì ma?",
+        "partnerVn": "Dạo này mình đang phân vân có nên đổi việc không, bạn có lời khuyên nào không?",
+        "promptVn": "Khuyên bạn liệt kê rõ ưu nhược điểm công việc hiện tại trước khi quyết định, và đừng vội nghỉ khi chưa tìm hiểu thị trường.",
+        "patternHint": "以我的看法，建議你先…，另外在決定之前最好先…。",
+        "keywords": ["優缺點", "冷靜評估", "決定之前", "了解市場"],
+        "modelZh": "我建議你先把現在工作的優缺點列出來，看看真正不滿意的是薪水還是成長空間；在正式離職之前，也可以先投幾份履歷了解市場行情。",
+        "modelPy": "Wǒ jiànyì nǐ xiān bǎ xiànzài gōngzuò de yōuquēdiǎn liè chūlái, kànkan zhēnzhèng bù mǎnyì de shì xīnshuǐ háishi chéngzhǎng kōngjiān; zài zhèngshì lízhí zhīqián, yě kěyǐ xiān tóu jǐ fèn lǚlì liǎojiě shìchǎng hángqíng.",
+        "modelVn": "Tôi khuyên bạn cứ liệt kê ưu nhược điểm công việc hiện tại ra trước, xem điều thật sự chưa hài lòng là lương hay cơ hội phát triển; trước khi nghỉ hẳn cũng nên nộp vài CV để nắm mặt bằng thị trường.",
+        "altZh": "與其急著離職，不如一邊上班一邊面試，比較不會有經濟壓力。"
+      },
+      {
+        "id": "dr_story_3",
+        "partnerZh": "你比較喜歡住在大城市，還是步調比較慢的小鎮？",
+        "partnerPy": "Nǐ bǐjiào xǐhuan zhù zài dà chéngshì, háishi bùdiào bǐjiào màn de xiǎozhèn?",
+        "partnerVn": "Bạn thích sống ở thành phố lớn hơn, hay thị trấn nhỏ nhịp sống chậm hơn?",
+        "promptVn": "Phân tích 2 mặt: thành phố lớn tiện lợi và nhiều cơ hội việc làm, còn thị trấn nhỏ yên bình; hiện tại bạn chọn thành phố lớn vì công việc.",
+        "patternHint": "大城市固然…，但小鎮比較…；現階段我會選擇…，因為…。",
+        "keywords": ["固然", "生活便利", "工作機會", "現階段"],
+        "modelZh": "大城市固然生活便利、工作機會也多，但房租跟壓力確實比較高；不過現階段我還是會選大城市，等以後存夠錢再搬去步調慢一點的地方。",
+        "modelPy": "Dà chéngshì gùrán shēnghuó biànlì, gōngzuò jīhuì yě duō, dàn fángzū gēn yālì quèshí bǐjiào gāo; búguò xiànjiēduàn wǒ háishi huì xuǎn dà chéngshì, děng yǐhòu cúngòu qián zài bānqù bùdiào màn yìdiǎn de dìfang.",
+        "modelVn": "Thành phố lớn cố nhiên sống tiện lợi và nhiều cơ hội việc làm, nhưng tiền nhà và áp lực đúng là cao hơn; tuy vậy giai đoạn này tôi vẫn chọn thành phố lớn, đợi sau tích đủ tiền rồi chuyển tới nơi nhịp sống chậm hơn.",
+        "altZh": "我喜歡平日待在城市拚事業，週末再去郊區或小鎮放鬆。"
+      },
+      {
+        "id": "dr_story_4",
+        "partnerZh": "如果朋友第一次來台灣旅遊，你會給他什麼實用建議？",
+        "partnerPy": "Rúguǒ péngyou dì-yī cì lái Táiwān lǚyóu, nǐ huì gěi tā shénme shíyòng jiànyì?",
+        "partnerVn": "Nếu bạn bè lần đầu đến Đài Loan du lịch, bạn sẽ cho lời khuyên thực tế gì?",
+        "promptVn": "Khuyên mua thẻ EasyCard (悠遊卡), mang theo ô gấp vì hay mưa bất chợt, và nhất định thử chợ đêm với tiệm ăn sáng.",
+        "patternHint": "第一，建議先買…；第二，記得帶…；最後一定要去體驗…。",
+        "keywords": ["悠遊卡", "摺疊傘", "夜市", "早餐店"],
+        "modelZh": "第一，建議一到機場就買一張悠遊卡，搭車跟去超商都超方便；第二，包包裡最好隨時放一把摺疊傘；最後一定要體驗看看台灣早餐店和夜市！",
+        "modelPy": "Dì-yī, jiànyì yí dào jīchǎng jiù mǎi yì zhāng Yōuyóukǎ, dāchē gēn qù chāoshāng dōu chāo fāngbiàn; dì-èr, bāobāo lǐ zuìhǎo suíshí fàng yì bǎ zhédiésǎn; zuìhòu yídìng yào tǐyàn kànkan Táiwān zǎocāndiàn hé yèshì!",
+        "modelVn": "Thứ nhất, khuyên vừa tới sân bay là mua ngay thẻ EasyCard, đi xe hay vào cửa hàng tiện lợi đều siêu tiện; thứ hai, trong túi nên luôn để sẵn một chiếc ô gấp; cuối cùng nhất định phải trải nghiệm tiệm ăn sáng và chợ đêm Đài Loan!",
+        "altZh": "一定要準備悠遊卡跟雨傘，行程別排太滿，多留時間逛夜市吃美食。"
+      }
+    ],
+    "vocab": [
+      { "w": "克服", "py": "kèfú", "vn": "vượt qua, khắc phục", "colloc": "克服困難" },
+      { "w": "脫口而出", "py": "tuōkǒu-érchū", "vn": "bật ra khỏi miệng tự nhiên", "colloc": "練到脫口而出" },
+      { "w": "優缺點", "py": "yōuquēdiǎn", "vn": "ưu và nhược điểm", "colloc": "比較優缺點" },
+      { "w": "現階段", "py": "xiànjiēduàn", "vn": "giai đoạn hiện tại", "colloc": "現階段我會選擇" },
+      { "w": "成長空間", "py": "chéngzhǎng kōngjiān", "vn": "không gian / cơ hội phát triển", "colloc": "職涯成長空間" },
+      { "w": "總體而言", "py": "zǒngtǐ éryán", "vn": "nhìn chung, xét tổng thể", "colloc": "總體而言" }
+    ]
+  },
+  {
+    "id": "sp_b1_shopping_return",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "daily",
+    "categoryName": "Mua sắm & Dịch vụ",
+    "title": "購物詢問、試穿與退換貨",
+    "titleVn": "Hỏi size, thử đồ, săn khuyến mãi & đổi trả hàng",
+    "summary": "Giao tiếp trôi chảy khi mua quần áo, đồ gia dụng ở trung tâm thương mại hoặc cửa hàng Đài Loan, kể cả lúc cần đổi size/đổi hàng lỗi.",
+    "patterns": [
+      {
+        "id": "pat_shop_1",
+        "frame": "不好意思，請問這件有 [A] 可以試穿嗎？",
+        "meaning": "Xin lỗi, cho hỏi chiếc này có [A] để thử không ạ?",
+        "tip": "Dùng 「這件」 cho áo/váy, 「這雙」 cho giày dép — rất dễ nhớ và dùng hàng ngày.",
+        "prefix": "不好意思，請問這件有",
+        "prefixPy": "Bù hǎoyìsi, qǐngwèn zhè jiàn yǒu ",
+        "prefixVn": "Xin lỗi, cho hỏi chiếc này có ",
+        "slotLabel": "Chọn size / màu sắc",
+        "suffix": "可以試穿嗎？",
+        "suffixPy": " kěyǐ shìchuān ma?",
+        "suffixVn": " để thử không ạ?",
+        "options": [
+          { "zh": "大一號的尺寸", "py": "dà yí hào de chǐcùn", "vn": "cỡ lớn hơn một size" },
+          { "zh": "深藍色或米白色", "py": "shēnlánsè huò mǐbáisè", "vn": "màu xanh đậm hoặc trắng kem" },
+          { "zh": "全新的現貨", "py": "quánxīn de xiànhuò", "vn": "hàng mới nguyên có sẵn" }
+        ]
+      },
+      {
+        "id": "pat_shop_2",
+        "frame": "這件穿起來有點 [A]，我想換成 [B]。",
+        "meaning": "Chiếc này mặc lên hơi [A], tôi muốn đổi sang [B].",
+        "tip": "Cấu trúc 「[động từ] + 起來 + 有點…」 diễn tả cảm nhận cực tự nhiên (穿起來 / 喝起來 / 用起來).",
+        "prefix": "這件穿起來有點",
+        "prefixPy": "Zhè jiàn chuān qǐlái yǒudiǎn ",
+        "prefixVn": "Chiếc này mặc lên hơi ",
+        "slotLabel": "Chọn cảm nhận & yêu cầu đổi",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "合身，我想換寬鬆一點的版型", "py": "héshēn, wǒ xiǎng huàn kuānsōng yìdiǎn de bǎnxíng", "vn": "ôm sát, tôi muốn đổi phom rộng hơn chút" },
+          { "zh": "長，可能要麻煩你們幫我改短一點", "py": "cháng, kěnéng yào máfan nǐmen bāng wǒ gǎiduǎn yìdiǎn", "vn": "dài, chắc phải nhờ bên mình sửa ngắn lại một chút" },
+          { "zh": "小，麻煩幫我拿 M 號試試看", "py": "xiǎo, máfan bāng wǒ ná M hào shìshìkàn", "vn": "nhỏ, phiền lấy giúp tôi size M thử xem" }
+        ]
+      },
+      {
+        "id": "pat_shop_3",
+        "frame": "這是我昨天買的，回家發現 [A]，請問可以辦理退換貨嗎？",
+        "meaning": "Cái này tôi mua hôm qua, về nhà phát hiện [A], cho hỏi có làm thủ tục đổi trả được không?",
+        "tip": "Ở Đài Loan nhớ giữ 「發票」 (hóa đơn) và 「吊牌」 (tem mác) chưa cắt khi muốn đổi trả hàng.",
+        "prefix": "不好意思，這是我昨天在這裡買的，回家才發現",
+        "prefixPy": "Bù hǎoyìsi, zhè shì wǒ zuótiān zài zhèlǐ mǎi de, huíjiā cái fāxiàn ",
+        "prefixVn": "Xin lỗi, cái này tôi mua ở đây hôm qua, về nhà mới thấy ",
+        "slotLabel": "Chọn lý do đổi trả",
+        "suffix": "，發票跟吊牌都還在，請問可以換貨嗎？",
+        "suffixPy": ", fāpiào gēn diàopái dōu hái zài, qǐngwèn kěyǐ huànhuò ma?",
+        "suffixVn": ", hóa đơn và tem mác vẫn còn nguyên, cho hỏi đổi hàng được không ạ?",
+        "options": [
+          { "zh": "拉鍊有點卡住拉不起來", "py": "lāliàn yǒudiǎn kǎzhù lā bu qǐlái", "vn": "khóa kéo hơi kẹt không kéo lên được" },
+          { "zh": "尺寸買錯了，家人穿不下", "py": "chǐcùn mǎicuò le, jiārén chuān bu xià", "vn": "mua nhầm size, người nhà mặc không vừa" },
+          { "zh": "袖口這裡有一點瑕疵", "py": "xiùkǒu zhèlǐ yǒu yìdiǎn xiácī", "vn": "chỗ cổ tay áo có chút lỗi vải" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_shop_1",
+        "partnerZh": "歡迎光臨！這系列今天剛好有兩件八折的活動喔。",
+        "partnerPy": "Huānyíng guānglín! Zhè xìliè jīntiān gānghǎo yǒu liǎng jiàn bāzhé de huódòng o.",
+        "partnerVn": "Chào mừng quý khách! Dòng sản phẩm này hôm nay vừa hay có ưu đãi mua 2 giảm 20% đấy ạ.",
+        "promptVn": "Hỏi nhân viên chiếc áo khoác màu đen này còn size L không và có được thử không.",
+        "patternHint": "謝謝！請問這件黑色外套還有 L 號嗎？我可以試穿看看嗎？",
+        "keywords": ["黑色外套", "尺寸", "試穿"],
+        "modelZh": "謝謝！請問這件黑色外套還有 L 號嗎？我可以試穿看看嗎？",
+        "modelPy": "Xièxie! Qǐngwèn zhè jiàn hēisè wàitào hái yǒu L hào ma? Wǒ kěyǐ shìchuān kànkan ma?",
+        "modelVn": "Cảm ơn! Xin hỏi chiếc áo khoác đen này còn size L không? Tôi thử xem được không ạ?",
+        "altZh": "聽起來很划算，請問這件有大一號可以試嗎？"
+      },
+      {
+        "id": "dr_shop_2",
+        "partnerZh": "試衣間在左手邊，穿起來還合適嗎？",
+        "partnerPy": "Shìyījiān zài zuǒshǒubiān, chuān qǐlái hái héshì ma?",
+        "partnerVn": "Phòng thử đồ ở bên trái nhé, mặc lên có vừa không ạ?",
+        "promptVn": "Nói màu sắc rất đẹp nhưng vai hơi chật một chút, nhờ lấy thử size to hơn.",
+        "patternHint": "顏色我很喜歡，不過 [vị trí] 有點緊，麻煩幫我拿大一號。",
+        "keywords": ["穿起來", "有點緊", "大一號"],
+        "modelZh": "顏色跟材質我都很喜歡，不過肩膀穿起來有點緊，麻煩幫我拿大一號試試看。",
+        "modelPy": "Yánsè gēn cáizhì wǒ dōu hěn xǐhuan, búguò jiānbǎng chuān qǐlái yǒudiǎn jǐn, máfan bāng wǒ ná dà yí hào shìshìkàn.",
+        "modelVn": "Màu và chất vải tôi đều thích lắm, nhưng phần vai mặc lên hơi chật, phiền lấy giúp tôi lớn hơn 1 size thử xem.",
+        "altZh": "版型不錯，只是袖子有點緊，能換大一號嗎？"
+      },
+      {
+        "id": "dr_shop_3",
+        "partnerZh": "沒問題，請問您有帶原本的發票嗎？",
+        "partnerPy": "Méi wèntí, qǐngwèn nín yǒu dài yuánběn de fāpiào ma?",
+        "partnerVn": "Không vấn đề gì, xin hỏi anh/chị có mang hóa đơn gốc không ạ?",
+        "promptVn": "Nói có mang hóa đơn giấy và tem mác vẫn chưa cắt, muốn đổi lấy một chiếc mới nguyên.",
+        "patternHint": "有，發票在這裡，吊牌也沒有剪，我想換一件全新的。",
+        "keywords": ["發票", "吊牌", "換一件全新的"],
+        "modelZh": "有，發票在這裡，吊牌也都還沒有剪，我想直接換一件全新沒瑕疵的，謝謝。",
+        "modelPy": "Yǒu, fāpiào zài zhèlǐ, diàopái yě dōu hái méiyǒu jiǎn, wǒ xiǎng zhíjiē huàn yí jiàn quánxīn méi xiácī de, xièxie.",
+        "modelVn": "Có ạ, hóa đơn đây, tem mác cũng chưa cắt, tôi muốn đổi thẳng một chiếc mới nguyên không lỗi, cảm ơn.",
+        "altZh": "發票和商品都帶齊了，麻煩幫我換同款新品。"
+      },
+      {
+        "id": "dr_shop_4",
+        "partnerZh": "這兩件打完折一共是兩千四百元，需要提袋嗎？一個兩塊。",
+        "partnerPy": "Zhè liǎng jiàn dǎwánzhé yígòng shì liǎngqiān-sìbǎi yuán, xūyào tídài ma? Yí ge liǎng kuài.",
+        "partnerVn": "Hai món này giảm giá xong tổng cộng 2.400 tệ, bạn có cần túi xách không? 2 tệ một túi ạ.",
+        "promptVn": "Nói không cần túi vì mình tự mang túi vải rồi, và muốn quẹt thẻ thanh toán.",
+        "patternHint": "不用提袋，我自己有帶環保袋，我要刷卡。",
+        "keywords": ["不用提袋", "環保袋", "刷卡"],
+        "modelZh": "不用提袋，我自己有帶環保袋，請問我要刷卡，發票存載具。",
+        "modelPy": "Búyòng tídài, wǒ zìjǐ yǒu dài huánbǎodài, qǐngwèn wǒ yào shuākǎ, fāpiào cún zàijù.",
+        "modelVn": "Không cần túi đâu, tôi có mang túi vải rồi, tôi muốn quẹt thẻ và lưu hóa đơn vào mã điện tử ạ.",
+        "altZh": "我有帶袋子不用買，謝謝，幫我刷卡就好。"
+      }
+    ],
+    "vocab": [
+      { "w": "試穿", "py": "shìchuān", "vn": "mặc thử quần áo", "colloc": "可以試穿嗎" },
+      { "w": "尺寸", "py": "chǐcùn", "vn": "kích cỡ, size", "colloc": "大一號的尺寸" },
+      { "w": "版型", "py": "bǎnxíng", "vn": "phom dáng quần áo", "colloc": "寬鬆版型" },
+      { "w": "瑕疵", "py": "xiácī", "vn": "lỗi nhỏ, khuyết điểm sản phẩm", "colloc": "有一點瑕疵" },
+      { "w": "吊牌", "py": "diàopái", "vn": "tem mác treo trên sản phẩm", "colloc": "吊牌沒剪" },
+      { "w": "環保袋", "py": "huánbǎodài", "vn": "túi vải bảo vệ môi trường", "colloc": "自備環保袋" }
+    ]
+  },
+  {
+    "id": "sp_b2_interview_self",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "work",
+    "categoryName": "Phỏng vấn & Sự nghiệp",
+    "title": "面試自我介紹與回答優缺點",
+    "titleVn": "Phỏng vấn tiếng Trung: Giới thiệu bản thân, điểm mạnh & câu hỏi ngược",
+    "summary": "Ghi điểm ngay trong buổi phỏng vấn công ty Đài Loan với cấu trúc giới thiệu 3 phần (Kinh nghiệm → Thành tích → Lý do ứng tuyển) và cách trả lời điểm yếu thông minh.",
+    "patterns": [
+      {
+        "id": "pat_int_1",
+        "frame": "過去這幾年我主要累積了 [A] 的經驗，其中最有成就感的是 [B]。",
+        "meaning": "Mấy năm qua tôi chủ yếu tích lũy kinh nghiệm về [A], trong đó điều khiến tôi tự hào nhất là [B].",
+        "tip": "Nhà tuyển dụng Đài Loan cực thích nghe kết quả cụ thể kèm con số hoặc thành quả thực tế!",
+        "prefix": "過去這幾年我主要累積了",
+        "prefixPy": "Guòqù zhè jǐnián wǒ zhǔyào lěijī le ",
+        "prefixVn": "Mấy năm qua tôi chủ yếu tích lũy kinh nghiệm ",
+        "slotLabel": "Chọn kinh nghiệm nổi bật",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "專案管理與跨部門溝通的經驗，成功讓專案提前兩週上線", "py": "zhuān'àn guǎnlǐ yǔ kuà-bùmén gōutōng de jīngyàn, chénggōng ràng zhuān'àn tíqián liǎngzhōu shàngxiàn", "vn": "quản lý dự án và giao tiếp liên phòng ban, đưa dự án lên sóng sớm 2 tuần" },
+          { "zh": "客戶服務與問題排解的經驗，客戶滿意度提升了兩成", "py": "kèhù fúwù yǔ wèntí páijiě de jīngyàn, kèhù mǎnyìdù tíshēng le liǎngchéng", "vn": "chăm sóc khách hàng & giải quyết sự cố, tăng độ hài lòng thêm 20%" },
+          { "zh": "數據分析與流程優化的經驗，幫團隊省下大量重複作業時間", "py": "shùjù fēnxī yǔ liúchéng yōuhuà de jīngyàn, bāng tuánduì shěngxià dàliàng chóngfù zuòyè shíjiān", "vn": "phân tích dữ liệu & tối ưu quy trình, giúp đội ngũ tiết kiệm nhiều giờ làm lặp lại" }
+        ]
+      },
+      {
+        "id": "pat_int_2",
+        "frame": "我以前比較容易 [A]，但現在我會用 [B] 來改善。",
+        "meaning": "Trước đây tôi hơi dễ [A], nhưng hiện tại tôi dùng [B] để cải thiện.",
+        "tip": "Trả lời câu hỏi điểm yếu (缺點) phải luôn kết thúc bằng cách bạn đang khắc phục nó!",
+        "prefix": "說到需要改進的地方，我以前比較容易",
+        "prefixPy": "Shuōdào xūyào gǎijìn de dìfang, wǒ yǐqián bǐjiào róngyì ",
+        "prefixVn": "Nói về điểm cần cải thiện, trước đây tôi hay ",
+        "slotLabel": "Chọn điểm yếu & cách khắc phục",
+        "suffix": "。",
+        "suffixPy": ".",
+        "suffixVn": ".",
+        "options": [
+          { "zh": "太在意細節而花太多時間，現在我會先訂好時間上限並區分優先順序", "py": "tài zàiyì xìjié ér huā tài duō shíjiān, xiànzài wǒ huì xiān dìnghǎo shíjiān shàngxiàn bìng qūfēn yōuxiān shùnxù", "vn": "quá để ý tiểu tiết nên tốn thời gian, giờ tôi đặt giới hạn thời gian và phân mức ưu tiên trước" },
+          { "zh": "自己扛下所有問題，現在我學會提早跟團隊同步，效率快很多", "py": "zìjǐ kángxià suǒyǒu wèntí, xiànzài wǒ xuéhuì tízǎo gēn tuánduì tóngbù, xiàolǜ kuài hěnduō", "vn": "tự ôm hết mọi vấn đề giải quyết một mình, giờ tôi học cách báo sớm với nhóm nên nhanh hơn nhiều" },
+          { "zh": "在大型簡報時緊張，現在我會提前演練並準備關鍵字小卡", "py": "zài dàxíng jiǎnbào shí jǐnzhāng, xiànzài wǒ huì tíqián yǎnliàn bìng zhǔnbèi guānjiànzì xiǎokǎ", "vn": "hồi hộp khi thuyết trình đông người, giờ tôi tập trước và chuẩn bị thẻ từ khóa" }
+        ]
+      },
+      {
+        "id": "pat_int_3",
+        "frame": "請問這個職位在前三個月，團隊最期待看到的 [A] 是什麼？",
+        "meaning": "Xin hỏi ở vị trí này trong 3 tháng đầu, [A] mà đội ngũ kỳ vọng nhất là gì?",
+        "tip": "Cuối phỏng vấn tuyệt đối đừng nói 「沒有問題」 — hỏi về kỳ vọng 3 tháng đầu thể hiện tư duy làm việc thực tế!",
+        "prefix": "謝謝您今天的介紹，我想請問這個職位",
+        "prefixPy": "Xièxie nín jīntiān de jièshào, wǒ xiǎng qǐngwèn zhège zhíwèi ",
+        "prefixVn": "Cảm ơn phần giới thiệu hôm nay, cho tôi hỏi vị trí này ",
+        "slotLabel": "Chọn câu hỏi ngược ghi điểm",
+        "suffix": "？",
+        "suffixPy": "?",
+        "suffixVn": "?",
+        "options": [
+          { "zh": "在前三個月最期待達成的目標是什麼", "py": "zài qián sāngeyuè zuì qīdài dáchéng de mùbiāo shì shénme", "vn": "trong 3 tháng đầu mục tiêu kỳ vọng đạt được nhất là gì" },
+          { "zh": "平常跟其他部門的合作模式大概是怎樣的", "py": "píngcháng gēn qítā bùmén de hézuò móshì dàgài shì zěnyàng de", "vn": "mô hình phối hợp với các phòng ban khác thường như thế nào" },
+          { "zh": "目前團隊面臨最大的挑戰是什麼", "py": "mùqián tuánduì miànlín zuìdà de tiǎozhàn shì shénme", "vn": "thử thách lớn nhất mà đội ngũ đang đối mặt là gì" }
+        ]
+      }
+    ],
+    "reflexDrills": [
+      {
+        "id": "dr_int_1",
+        "partnerZh": "請用一分鐘簡單自我介紹一下。",
+        "partnerPy": "Qǐng yòng yì fēnzhōng jiǎndān zìwǒ jièshào yíxià.",
+        "partnerVn": "Hãy tự giới thiệu ngắn gọn trong 1 phút.",
+        "promptVn": "Giới thiệu tên, kinh nghiệm chính, một điểm mạnh nổi bật và lý do hào hứng ứng tuyển vị trí này.",
+        "patternHint": "你好，我叫…，過去主要負責…，擅長…，非常期待能加入貴公司。",
+        "keywords": ["主要負責", "擅長", "累積經驗", "貴公司"],
+        "modelZh": "面試官您好，我過去三年主要負責專案執行與跨部門協調，擅長快速釐清需求並解決問題。我很認同貴公司的產品理念，所以非常期待能把這些經驗帶進團隊。",
+        "modelPy": "Miànshìguān nín hǎo, wǒ guòqù sānnián zhǔyào fùzé zhuān'àn zhíxíng yǔ kuà-bùmén xiétiáo, shàncháng kuàisù líqīng xūqiú bìng jiějué wèntí. Wǒ hěn rèntóng guì gōngsī de chǎnpǐn lǐniàn, suǒyǐ fēicháng qīdài néng bǎ zhèxiē jīngyàn dàijìn tuánduì.",
+        "modelVn": "Chào nhà tuyển dụng, 3 năm qua tôi chủ yếu phụ trách triển khai dự án và điều phối liên phòng ban, mạnh về làm rõ yêu cầu nhanh và giải quyết vấn đề. Tôi rất tâm đắc với định hướng sản phẩm của quý công ty nên rất mong được đóng góp kinh nghiệm này cho đội ngũ.",
+        "altZh": "您好，我在相關領域累積了幾年實務經驗，特別注重效率與團隊溝通，希望能有機會加入這裡。"
+      },
+      {
+        "id": "dr_int_2",
+        "partnerZh": "你覺得自己最大的優點和缺點是什麼？",
+        "partnerPy": "Nǐ juéde zìjǐ zuìdà de yōudiǎn hé quēdiǎn shì shénme?",
+        "partnerVn": "Bạn thấy ưu điểm và nhược điểm lớn nhất của mình là gì?",
+        "promptVn": "Nêu 1 ưu điểm (học nhanh, có trách nhiệm) + 1 nhược điểm nhỏ kèm cách bạn đang cải thiện.",
+        "patternHint": "我的優點是…；至於缺點，以前比較容易…，不過現在我會用…來改善。",
+        "keywords": ["學習能力強", "至於缺點", "優先順序", "改善"],
+        "modelZh": "我的優點是學習能力強、做事有條理；至於缺點，以前比較容易過度追求細節，但現在我會先排好優先順序並設好時間上限，兼顧速度與品質。",
+        "modelPy": "Wǒ de yōudiǎn shì xuéxí nénglì qiáng, zuòshì yǒu tiáolǐ; zhìyú quēdiǎn, yǐqián bǐjiào róngyì guòdù zhuīqiú xìjié, dàn xiànzài wǒ huì xiān páihǎo yōuxiān shùnxù bìng shèhǎo shíjiān shàngxiàn, jiāngù sùdù yǔ pǐnzhì.",
+        "modelVn": "Ưu điểm của tôi là học nhanh và làm việc có trình tự; về nhược điểm, trước đây tôi hay quá cầu toàn chi tiết, nhưng giờ tôi luôn xếp mức ưu tiên và đặt giới hạn thời gian trước để cân bằng tốc độ và chất lượng.",
+        "altZh": "我適應力快、執行力高；偶爾會給自己太大壓力，現在學會定期檢視進度來調整節奏。"
+      },
+      {
+        "id": "dr_int_3",
+        "partnerZh": "你的中文已經很流利了，如果工作上遇到專業術語會不會吃力？",
+        "partnerPy": "Nǐ de Zhōngwén yǐjīng hěn liúlì le, rúguǒ gōngzuò shàng yùdào zhuānyè shùyǔ huì bú huì chīlì?",
+        "partnerVn": "Tiếng Trung của bạn khá trôi chảy rồi, nếu trong công việc gặp thuật ngữ chuyên ngành có bị vất vả không?",
+        "promptVn": "Đáp tự tin: tôi có thói quen ghi chú từ vựng chuyên ngành mỗi ngày, nên chỉ cần 1–2 tuần là nắm vững và giao tiếp trơn tru.",
+        "patternHint": "我平常有整理專業詞彙的習慣，所以很快就能上手。",
+        "keywords": ["專業術語", "做筆記", "很快上手"],
+        "modelZh": "謝謝誇獎！我平常就有把專業術語整理成筆記複習的習慣，遇到不懂的也會馬上確認，相信一兩週內就能順利上手。",
+        "modelPy": "Xièxie kuājiǎng! Wǒ píngcháng jiù yǒu bǎ zhuānyè shùyǔ zhěnglǐ chéng bǐjì fùxí de xíguàn, yùdào bù dǒng de yě huì mǎshàng quèrèn, xiāngxìn yì-liǎng zhōu nèi jiù néng shùnlì shàngshǒu.",
+        "modelVn": "Cảm ơn lời khen ạ! Bình thường tôi có sẵn thói quen ghi chú thuật ngữ chuyên ngành để ôn tập, gặp chỗ chưa rõ sẽ xác nhận ngay, tin rằng trong 1–2 tuần sẽ bắt nhịp trơn tru.",
+        "altZh": "沒問題，我讀文件跟查資料都很快，邊做邊整理就能快速熟悉。"
+      },
+      {
+        "id": "dr_int_4",
+        "partnerZh": "最後，你有沒有什麼問題想問我們的？",
+        "partnerPy": "Zuìhòu, nǐ yǒu méiyǒu shénme wèntí xiǎng wèn wǒmen de?",
+        "partnerVn": "Cuối cùng, bạn có câu hỏi nào muốn hỏi bọn mình không?",
+        "promptVn": "Hỏi về kỳ vọng trong 3 tháng đầu cho vị trí này và cảm ơn cơ hội phỏng vấn.",
+        "patternHint": "有的，請問這個職位在前三個月最期待達成的目標是什麼？",
+        "keywords": ["前三個月", "期待達成", "目標", "感謝機會"],
+        "modelZh": "有的！如果有機會加入，請問團隊對這個職位前三個月最期待達成的目標是什麼？也很感謝您今天給我這個面試機會。",
+        "modelPy": "Yǒu de! Rúguǒ yǒu jīhuì jiārù, qǐngwèn tuánduì duì zhège zhíwèi qián sāngeyuè zuì qīdài dáchéng de mùbiāo shì shénme? Yě hěn gǎnxiè nín jīntiān gěi wǒ zhège miànshì jīhuì.",
+        "modelVn": "Có ạ! Nếu có cơ hội gia nhập, cho tôi hỏi mục tiêu đội ngũ kỳ vọng nhất ở vị trí này trong 3 tháng đầu là gì? Cũng rất cảm ơn anh/chị đã dành cơ hội phỏng vấn hôm nay.",
+        "altZh": "想請教目前團隊最重視的能力是什麼，以及後續的面試流程安排？"
+      }
+    ],
+    "vocab": [
+      { "w": "累積", "py": "lěijī", "vn": "tích lũy (kinh nghiệm)", "colloc": "累積實務經驗" },
+      { "w": "擅長", "py": "shàncháng", "vn": "giỏi về, có sở trường", "colloc": "擅長溝通協調" },
+      { "w": "釐清", "py": "líqīng", "vn": "làm rõ, gỡ rối vấn đề", "colloc": "釐清需求" },
+      { "w": "上手", "py": "shàngshǒu", "vn": "quen việc, bắt nhịp nhanh", "colloc": "很快就能上手" },
+      { "w": "專業術語", "py": "zhuānyè shùyǔ", "vn": "thuật ngữ chuyên ngành", "colloc": "整理專業術語" },
+      { "w": "跨部門", "py": "kuà-bùmén", "vn": "liên phòng ban", "colloc": "跨部門合作" }
+    ]
+  }
+]

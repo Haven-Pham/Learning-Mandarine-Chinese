@@ -558,3 +558,38 @@ test("importAll merge unions reading completed/tombstones and takes max bestCpm 
   assert.deepEqual(s.reading.bestCpm, { rd_a2_breakfast: 170, rd_b1_nightmarket: 110, rd_b2_ai_workplace: 130 });
   assert.deepEqual(s.reading.quizBest, { rd_a2_breakfast: 3, rd_b2_ai_workplace: 3 });
 });
+
+test("importAll merge unions speaking completed/tombstones and takes max drillBest & swapsCount", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    speaking: {
+      completed: { sp_a2_order_food: 3000, sp_b1_clinic: 1000 },
+      completedRemoved: { sp_a2_ask_way: 2500 },
+      drillBest: { sp_a2_order_food: 2, sp_b1_clinic: 4 },
+      swapsCount: 12,
+    },
+  });
+
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          speaking: {
+            completed: { sp_a2_order_food: 2000, sp_a2_ask_way: 2000, sp_b2_negotiate: 4000, constructor: 9999 },
+            drillBest: { sp_a2_order_food: 4, sp_b2_negotiate: 3, prototype: 50 },
+            swapsCount: 25,
+          },
+        },
+      },
+    }),
+    "merge"
+  );
+
+  const s = plain(await Store.get("kv", "settings"));
+  assert.deepEqual(s.speaking.completed, { sp_a2_order_food: 3000, sp_b1_clinic: 1000, sp_b2_negotiate: 4000 });
+  assert.equal(Object.prototype.hasOwnProperty.call(s.speaking.completed, "constructor"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(s.speaking.drillBest, "prototype"), false);
+  assert.equal(s.speaking.completedRemoved.sp_a2_ask_way, 2500);
+  assert.deepEqual(s.speaking.drillBest, { sp_a2_order_food: 4, sp_b1_clinic: 4, sp_b2_negotiate: 3 });
+  assert.equal(s.speaking.swapsCount, 25);
+});
