@@ -1,0 +1,693 @@
+[
+  {
+    "id": "rd_a2_breakfast",
+    "band": "A2",
+    "bandLabel": "Band A · A2",
+    "category": "life",
+    "categoryName": "Đời sống Đài Loan",
+    "title": "台北早餐店的早晨",
+    "titleVn": "Buổi sáng ở tiệm ăn sáng Đài Bắc",
+    "summary": "Khám phá nét văn hóa tiệm ăn sáng quen thuộc của người Đài Loan với bánh trứng rán, sữa đậu nành và nhịp sống nhanh buổi sáng.",
+    "paragraphs": [
+      {
+        "zh": "每天早上七點半，台北巷口的小早餐店就已經非常熱鬧。雖然店面不大，但是裡面總是充滿了煎蛋餅和烤吐司的香味。許多上班族和學生在出門之前，都會先來這裡買一份熱騰騰的早餐。",
+        "vn": "Mỗi sáng 7 giờ rưỡi, tiệm ăn sáng nhỏ đầu ngõ ở Đài Bắc đã vô cùng nhộn nhịp. Tuy quán không lớn nhưng bên trong lúc nào cũng tràn ngập mùi thơm của bánh trứng rán và bánh mì nướng. Rất nhiều nhân viên văn phòng và học sinh trước khi đi làm, đi học đều ghé đây mua một phần ăn sáng nóng hổi."
+      },
+      {
+        "zh": "我最常點一份起司蛋餅配一杯冰豆漿。老闆娘的動作很快，因為她每天要幫上百位客人準備餐點，所以記性特別好。只要我去過幾次，她就會笑著問我：「今天一樣要起司蛋餅嗎？」這讓我覺得特別親切。",
+        "vn": "Món tôi hay gọi nhất là một phần bánh trứng phô mai kèm một ly sữa đậu nành đá. Bà chủ làm rất nhanh tay, vì mỗi ngày phải chuẩn bị món cho hàng trăm khách nên trí nhớ cực tốt. Chỉ cần tôi ghé vài lần là bà đã cười hỏi: 'Hôm nay vẫn bánh trứng phô mai như cũ à?' Điều đó khiến tôi thấy vô cùng thân thiện."
+      },
+      {
+        "zh": "吃完早餐以後，我才慢慢走到捷運站搭車上班。對我來說，這樣簡單又溫暖的早晨，就是台灣生活最迷人的地方。",
+        "vn": "Sau khi ăn sáng xong, tôi mới thong thả đi bộ ra trạm tàu điện MRT để đi làm. Với tôi, một buổi sáng giản dị mà ấm áp như vậy chính là nét cuốn hút nhất của cuộc sống tại Đài Loan."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "雖然…但是…", "tokens": ["雖然", "但是"], "meaning": "Tuy rằng… nhưng…" },
+      { "pattern": "因為…所以…", "tokens": ["因為", "所以"], "meaning": "Vì… cho nên…" },
+      { "pattern": "只要…就…", "tokens": ["只要", "就"], "meaning": "Chỉ cần… thì…" },
+      { "pattern": "…以後，…才…", "tokens": ["以後", "才"], "meaning": "Sau khi… mới…" }
+    ],
+    "vocab": [
+      { "w": "早餐店", "py": "zǎocāndiàn", "vn": "tiệm ăn sáng" },
+      { "w": "蛋餅", "py": "dànbǐng", "vn": "bánh trứng cuộn (món sáng nổi tiếng Đài Loan)" },
+      { "w": "熱騰騰", "py": "rèténgténg", "vn": "nóng hổi, bốc khói" },
+      { "w": "老闆娘", "py": "lǎobǎnniáng", "vn": "bà chủ quán" },
+      { "w": "記性", "py": "jìxìng", "vn": "trí nhớ" },
+      { "w": "親切", "py": "qīnqiè", "vn": "thân thiện, gần gũi" }
+    ],
+    "questions": [
+      {
+        "q": "作者每天早上最常點什麼早餐？",
+        "opts": ["烤吐司和熱紅茶", "起司蛋餅和冰豆漿", "飯糰和熱咖啡", "三明治和鮮奶茶"],
+        "ans": 1,
+        "explain": "Đoạn 2 viết rõ: 「我最常點一份起司蛋餅配一杯冰豆漿。」(Bánh trứng phô mai và sữa đậu nành đá)."
+      },
+      {
+        "q": "為什麼作者覺得老闆娘很親切？",
+        "opts": ["因為她常常免費送飲料", "因為店面非常寬敞安靜", "因為她會記得客人的習慣並笑著打招呼", "因為她會講很多種語言"],
+        "ans": 2,
+        "explain": "Chỉ cần ghé vài lần, bà chủ đã nhớ món quen thuộc và cười hỏi han (只要我去過幾次，她就會笑著問我…)."
+      },
+      {
+        "q": "這篇文章主要在介紹什麼？",
+        "opts": ["如何自己做起司蛋餅", "台北捷運的票價規定", "台灣早餐店的溫暖日常", "台北晚上的夜市文化"],
+        "ans": 2,
+        "explain": "Toàn bài mô tả không khí buổi sáng gần gũi, ấm áp ở tiệm ăn sáng Đài Bắc."
+      }
+    ]
+  },
+  {
+    "id": "rd_a2_mrt",
+    "band": "A2",
+    "bandLabel": "Band A · A2",
+    "category": "travel",
+    "categoryName": "Du lịch & Giao thông",
+    "title": "搭捷運去淡水看夕陽",
+    "titleVn": "Đi tàu điện MRT ra Đạm Thủy ngắm hoàng hôn",
+    "summary": "Lịch trình nửa ngày cuối tuần đi tuyến đỏ MRT Đài Bắc ra phố cổ Đạm Thủy ăn vặt và ngắm hoàng hôn trên sông.",
+    "paragraphs": [
+      {
+        "zh": "上個週末天氣很好，我跟兩位台灣朋友約好去淡水玩。從台北車站搭紅色線的捷運，不用轉車，大概四十分鐘就能到達淡水站。只要帶一張悠遊卡，進站和出站都非常方便。",
+        "vn": "Cuối tuần trước thời tiết rất đẹp, tôi hẹn hai người bạn Đài Loan đi chơi Đạm Thủy. Từ ga Đài Bắc đi tuyến đỏ tàu điện MRT, không cần đổi tuyến, khoảng 40 phút là đến ga Đạm Thủy. Chỉ cần mang một chiếc thẻ EasyCard, vào ga hay ra ga đều rất tiện lợi."
+      },
+      {
+        "zh": "走出車站以後，我們先去逛淡水老街。老街上不但有賣阿給和魚丸湯的小店，而且還有很多手作紀念品。我們一邊吃著剛烤好的古早味蛋糕，一邊沿著河邊散步，感覺十分放鬆。",
+        "vn": "Ra khỏi ga xong, chúng tôi đi dạo phố cổ Đạm Thủy trước. Trên phố cổ không những có các quán bán món A-gei và canh cá viên mà còn có rất nhiều đồ lưu niệm thủ công. Chúng tôi vừa ăn bánh bông lan kiểu cổ mới nướng vừa tản bộ ven sông, cảm giác vô cùng thư giãn."
+      },
+      {
+        "zh": "大約五點半左右，天空慢慢變成橘紅色。看著夕陽落在河面上，大家都拿出手機拍照留念。如果下次有朋友來台灣旅遊，我一定會推薦他們來淡水走一走。",
+        "vn": "Khoảng 5 giờ rưỡi, bầu trời dần chuyển sang màu cam đỏ. Nhìn hoàng hôn buông xuống mặt sông, ai cũng lấy điện thoại ra chụp ảnh kỷ niệm. Nếu lần sau có bạn đến Đài Loan du lịch, tôi nhất định sẽ giới thiệu họ ghé Đạm Thủy dạo chơi."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "不用…就能…", "tokens": ["不用", "就能"], "meaning": "Không cần… cũng có thể…" },
+      { "pattern": "不但…而且…", "tokens": ["不但", "而且"], "meaning": "Không những… mà còn…" },
+      { "pattern": "一邊…一邊…", "tokens": ["一邊"], "meaning": "Vừa… vừa…" },
+      { "pattern": "如果…一定…", "tokens": ["如果", "一定"], "meaning": "Nếu… nhất định…" }
+    ],
+    "vocab": [
+      { "w": "轉車", "py": "zhuǎnchē", "vn": "chuyển tuyến, đổi xe/tàu" },
+      { "w": "悠遊卡", "py": "yōuyóukǎ", "vn": "thẻ giao thông EasyCard Đài Loan" },
+      { "w": "老街", "py": "lǎojiē", "vn": "phố cổ" },
+      { "w": "古早味", "py": "gǔzǎowèi", "vn": "hương vị truyền thống kiểu xưa (tiếng Đài)" },
+      { "w": "夕陽", "py": "xìyáng", "vn": "hoàng hôn, ánh tà dương" },
+      { "w": "留念", "py": "liúniàn", "vn": "lưu niệm, làm kỷ niệm" }
+    ],
+    "questions": [
+      {
+        "q": "從台北車站搭捷運去淡水，需要轉車嗎？",
+        "opts": ["需要轉一次車", "不需要轉車，約四十分鐘到", "只能搭公車才能到", "要搭兩個小時的火車"],
+        "ans": 1,
+        "explain": "Đoạn 1 nêu rõ: 「從台北車站搭紅色線的捷運，不用轉車，大概四十分鐘就能到達淡水站。」"
+      },
+      {
+        "q": "作者和朋友在淡水老街做了什麼？",
+        "opts": ["去電影院看電影", "買古早味蛋糕並在河邊散步", "租腳踏車騎回台北車站", "參觀博物館一整天"],
+        "ans": 1,
+        "explain": "Đoạn 2: 「我們一邊吃著剛烤好的古早味蛋糕，一邊沿著河邊散步」."
+      },
+      {
+        "q": "作者什麼時候看到夕陽？",
+        "opts": ["早上七點半", "中午十二點", "下午三點左右", "下午五點半左右"],
+        "ans": 3,
+        "explain": "Đoạn 3: 「大約五點半左右，天空慢慢變成橘紅色。看著夕陽落在河面上…」"
+      }
+    ]
+  },
+  {
+    "id": "rd_a2_convenience",
+    "band": "A2",
+    "bandLabel": "Band A · A2",
+    "category": "life",
+    "categoryName": "Đời sống Đài Loan",
+    "title": "台灣便利商店為什麼這麼方便？",
+    "titleVn": "Vì sao cửa hàng tiện lợi Đài Loan tiện đến vậy?",
+    "summary": "Tìm hiểu tất tần tật các dịch vụ 24/7 tại cửa hàng tiện lợi Đài Loan — từ mua đồ ăn nóng đến đóng hóa đơn và gửi bưu kiện.",
+    "paragraphs": [
+      {
+        "zh": "剛來台灣生活的外國人，常常會對這裡的便利商店感到非常驚訝。因為走在街上，幾乎每隔幾分鐘就能看到一家，而且大多數都是二十四小時營業。",
+        "vn": "Người nước ngoài mới đến sống ở Đài Loan thường rất ngạc nhiên trước cửa hàng tiện lợi ở đây. Vì đi trên phố, hầu như cách vài phút lại thấy một cửa hàng, hơn nữa đa số đều mở cửa 24 giờ."
+      },
+      {
+        "zh": "除了買飲料、御飯糰和熱咖啡以外，大家還能在便利商店做很多日常生活的事情。例如繳費（像是水電費）、買高鐵票、影印文件，甚至寄送和領取網購包裹，通通都可以在櫃檯完成。",
+        "vn": "Ngoài mua nước uống, cơm nắm và cà phê nóng ra, mọi người còn có thể làm rất nhiều việc sinh hoạt hằng ngày ở cửa hàng tiện lợi. Ví dụ như đóng hóa đơn (như tiền điện nước), mua vé tàu cao tốc, photo tài liệu, thậm chí gửi và nhận bưu kiện mua hàng online, tất cả đều làm xong ngay tại quầy."
+      },
+      {
+        "zh": "因為服務實在太齊全了，所以許多台灣人開玩笑說，只要身邊有便利商店，就算半夜突然需要什麼東西，也不用擔心。",
+        "vn": "Vì dịch vụ thực sự quá đầy đủ nên nhiều người Đài Loan nói đùa rằng chỉ cần có cửa hàng tiện lợi bên cạnh thì dù nửa đêm bất chợt cần thứ gì cũng không phải lo lắng."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "除了…以外，還…", "tokens": ["除了", "以外", "還"], "meaning": "Ngoài… ra, còn…" },
+      { "pattern": "例如…甚至…", "tokens": ["例如", "甚至"], "meaning": "Ví dụ như… thậm chí…" },
+      { "pattern": "就算…也…", "tokens": ["就算", "也"], "meaning": "Cho dù… cũng…" }
+    ],
+    "vocab": [
+      { "w": "便利商店", "py": "biànlì shāngdiàn", "vn": "cửa hàng tiện lợi (7-Eleven, FamilyMart)" },
+      { "w": "營業", "py": "yíngyè", "vn": "mở cửa kinh doanh" },
+      { "w": "繳費", "py": "jiǎofèi", "vn": "đóng phí, thanh toán hóa đơn" },
+      { "w": "領取", "py": "lǐngqǔ", "vn": "nhận lấy (bưu kiện, giấy tờ)" },
+      { "w": "包裹", "py": "bāoguǒ", "vn": "bưu kiện, kiện hàng" },
+      { "w": "齊全", "py": "qíquán", "vn": "đầy đủ, trọn vẹn" }
+    ],
+    "questions": [
+      {
+        "q": "文章中沒有提到在便利商店可以做哪一件事？",
+        "opts": ["繳水電費", "領取網購包裹", "看醫生拿藥", "買高鐵票"],
+        "ans": 2,
+        "explain": "Đoạn 2 nhắc tới đóng điện nước, mua vé cao tốc, photo, gửi/nhận bưu kiện — không có khám bệnh lấy thuốc."
+      },
+      {
+        "q": "為什麼外國人對台灣的便利商店感到驚訝？",
+        "opts": ["因為數量很多且多半全天營業", "因為裡面只賣外國食物", "因為不用付錢就能拿東西", "因為只有週末才開門"],
+        "ans": 0,
+        "explain": "Đoạn 1: 「幾乎每隔幾分鐘就能看到一家，而且大多數都是二十四小時營業。」"
+      },
+      {
+        "q": "台灣人為什麼說半夜也不用擔心？",
+        "opts": ["因為所有餐廳都不關門", "因為便利商店服務齊全又開二十四小時", "因為大家半夜都在睡覺", "因為網購一分鐘就會送到"],
+        "ans": 1,
+        "explain": "Đoạn 3 nhấn mạnh dịch vụ quá đầy đủ và mở suốt 24 giờ."
+      }
+    ]
+  },
+  {
+    "id": "rd_b1_nightmarket",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "culture",
+    "categoryName": "Văn hóa & Ẩm thực",
+    "title": "夜市裡的人情味與排隊文化",
+    "titleVn": "Tình người và văn hóa xếp hàng ở chợ đêm Đài Loan",
+    "summary": "Vì sao người Đài Loan sẵn sàng xếp hàng 30 phút vì một món ăn vặt chợ đêm, và câu chuyện đằng sau chữ 'nhân tình vị' (人情味).",
+    "paragraphs": [
+      {
+        "zh": "每到傍晚，台灣各地的夜市就會亮起五顏六色的招牌，熱鬧得像一場天天舉行的嘉年華。第一次逛夜市的人，往往會被長長的排隊人潮嚇一跳。有趣的是，在台灣，大家常常用排隊的長度來判斷一間攤位好不好吃，所以越多人排隊的攤子，反而越吸引人靠過去看看。",
+        "vn": "Cứ đến chiều tối, chợ đêm khắp Đài Loan lại thắp sáng những tấm biển đủ màu sắc, náo nhiệt như một lễ hội diễn ra mỗi ngày. Người lần đầu đi chợ đêm thường giật mình trước dòng người xếp hàng dài dằng dặc. Điều thú vị là ở Đài Loan mọi người hay dựa vào độ dài hàng chờ để đánh giá quán có ngon không, nên hàng nào càng đông người xếp thì lại càng thu hút người ta tò mò ghé lại."
+      },
+      {
+        "zh": "雖然天氣有時候很悶熱，但是排隊的人大多很有耐心地滑手機、聊聊天，很少看到有人插隊。輪到點餐時，攤販老闆總是熱情地招呼：「帥哥、美女，要加辣嗎？」有的老闆還會把剛炸好的鹽酥雞多夾幾塊放進紙袋裡，笑著說算請客。",
+        "vn": "Tuy thời tiết đôi lúc rất oi bức nhưng người xếp hàng đa phần đều kiên nhẫn lướt điện thoại, trò chuyện, rất hiếm khi thấy ai chen ngang. Khi tới lượt gọi món, chủ quầy lúc nào cũng niềm nở chào: 'Anh đẹp trai, chị xinh gái, có thêm cay không?' Có ông chủ còn gắp thêm mấy miếng gà chiên muối tiêu mới rán bỏ vào túi giấy, cười bảo coi như tặng thêm."
+      },
+      {
+        "zh": "對許多外國旅客而言，夜市不只是吃美食的地方，更是一扇看見台灣日常的窗戶。那些熱鬧的叫賣聲和真誠的微笑，正是台灣人最引以為傲的「人情味」。",
+        "vn": "Đối với nhiều du khách nước ngoài, chợ đêm không chỉ là nơi ăn ngon mà còn là khung cửa để nhìn thấy nhịp sống thường nhật Đài Loan. Những tiếng rao rộn ràng và nụ cười chân thành ấy chính là 'tình người' (nhân tình vị) mà người Đài Loan tự hào nhất."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "越…越…", "tokens": ["越"], "meaning": "Càng… càng…" },
+      { "pattern": "雖然…但是…", "tokens": ["雖然", "但是"], "meaning": "Tuy rằng… nhưng…" },
+      { "pattern": "把 + Tân ngữ + Động từ", "tokens": ["把"], "meaning": "Đem/lấy [tân ngữ] làm gì đó (câu chữ 把)" },
+      { "pattern": "不只是…更是…", "tokens": ["不只是", "更是"], "meaning": "Không chỉ là… mà còn là…" }
+    ],
+    "vocab": [
+      { "w": "人情味", "py": "rénqíngwèi", "vn": "tình người, sự ấm áp hiếu khách" },
+      { "w": "人潮", "py": "réncháo", "vn": "dòng người đông đúc" },
+      { "w": "判斷", "py": "pànduàn", "vn": "phán đoán, đánh giá" },
+      { "w": "插隊", "py": "chāduì", "vn": "chen ngang, chen hàng" },
+      { "w": "攤位", "py": "tānwèi", "vn": "quầy hàng, gian hàng chợ đêm" },
+      { "w": "鹽酥雞", "py": "yánsūjī", "vn": "gà chiên muối tiêu (đặc sản chợ đêm Đài Loan)" }
+    ],
+    "questions": [
+      {
+        "q": "根據第一段，台灣人常常用什麼來判斷夜市攤位好不好吃？",
+        "opts": ["招牌大不大", "排隊的人多不多", "價格貴不貴", "攤位離捷運站近不近"],
+        "ans": 1,
+        "explain": "Đoạn 1: 「大家常常用排隊的長度來判斷一間攤位好不好吃」."
+      },
+      {
+        "q": "第二段中，哪一個細節最能表現攤販老闆的「人情味」？",
+        "opts": ["請客人自己拿紙袋", "要求客人不能聊天", "熱情招呼並多夾幾塊鹽酥雞請客", "因為天氣熱就提早收攤"],
+        "ans": 2,
+        "explain": "Chủ quán niềm nở chào hỏi và gắp thêm vài miếng gà chiên tặng khách."
+      },
+      {
+        "q": "這篇文章對台灣夜市的整體態度是什麼？",
+        "opts": ["覺得太吵雜不值得去", "欣賞夜市充滿秩序與溫暖的氛圍", "認為夜市食物不夠多樣", "批評排隊文化太浪費時間"],
+        "ans": 1,
+        "explain": "Tác giả khen ngợi cả sự trật tự khi xếp hàng (hiếm ai chen ngang) lẫn tình người ấm áp."
+      }
+    ]
+  },
+  {
+    "id": "rd_b1_remote_work",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "work",
+    "categoryName": "Công sở & Sự nghiệp",
+    "title": "在家工作還是進辦公室比較好？",
+    "titleVn": "Làm việc tại nhà hay lên văn phòng tốt hơn?",
+    "summary": "So sánh hai mặt của mô hình làm việc từ xa (WFH) và làm việc tại văn phòng — chủ đề cực hay gặp trong TOCFL Band B.",
+    "paragraphs": [
+      {
+        "zh": "近幾年，越來越多台灣企業開始接受「遠距上班」或混合辦公模式。對許多上班族來說，在家工作最大的好處就是省下每天一兩個小時的通勤時間。與其一早擠在擁擠的捷運車廂裡，不如把這些時間用來多睡一點、吃頓健康的早餐，或是安排運動。",
+        "vn": "Những năm gần đây, ngày càng nhiều doanh nghiệp Đài Loan bắt đầu chấp nhận mô hình làm việc từ xa hoặc làm việc kết hợp (hybrid). Với nhiều nhân viên, lợi ích lớn nhất của làm việc tại nhà là tiết kiệm được 1–2 tiếng đi lại mỗi ngày. Thay vì sáng sớm chen chúc trên toa tàu MRT đông nghẹt, thà dùng thời gian đó ngủ thêm một chút, ăn bữa sáng lành mạnh hoặc tập thể dục."
+      },
+      {
+        "zh": "然而，遠距工作也並不是完全沒有缺點。一方面，家裡的誘惑太多，如果不夠自律，工作效率很容易下降；另一方面，團隊成員都透過螢幕溝通，有時候一個簡單的問題來回傳訊息卻花掉半小時，反而不如在辦公室當面討論來得清楚。",
+        "vn": "Tuy nhiên, làm việc từ xa cũng không phải hoàn toàn không có nhược điểm. Một mặt, ở nhà có quá nhiều cám dỗ, nếu không đủ tự giác thì hiệu suất công việc rất dễ giảm; mặt khác, các thành viên nhóm đều trao đổi qua màn hình, đôi khi một câu hỏi đơn giản nhắn tin qua lại mất nửa tiếng, ngược lại không rõ ràng bằng thảo luận trực tiếp ở văn phòng."
+      },
+      {
+        "zh": "因此，現在最受歡迎的做法是「一週進公司兩三天，其餘時間在家辦公」。只要公司與員工建立清楚的目標和信任，這種彈性安排就能兼顧專注力與團隊默契。",
+        "vn": "Vì vậy, cách làm được ưa chuộng nhất hiện nay là 'mỗi tuần lên công ty 2–3 ngày, thời gian còn lại làm ở nhà'. Chỉ cần công ty và nhân viên thiết lập mục tiêu rõ ràng cùng sự tin tưởng, cách sắp xếp linh hoạt này sẽ dung hòa được cả sự tập trung lẫn sự ăn ý của tập thể."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "與其…不如…", "tokens": ["與其", "不如"], "meaning": "Thà rằng… còn hơn là…" },
+      { "pattern": "一方面…另一方面…", "tokens": ["一方面", "另一方面"], "meaning": "Một mặt… mặt khác…" },
+      { "pattern": "然而…", "tokens": ["然而"], "meaning": "Tuy nhiên… (chuyển ý trang trọng)" },
+      { "pattern": "只要…就能…", "tokens": ["只要", "就能"], "meaning": "Chỉ cần… là có thể…" }
+    ],
+    "vocab": [
+      { "w": "遠距上班", "py": "yuǎnjù shàngbān", "vn": "làm việc từ xa (WFH)" },
+      { "w": "通勤", "py": "tōngqín", "vn": "đi làm hằng ngày (commute)" },
+      { "w": "自律", "py": "zìlǜ", "vn": "tự giác, kỷ luật bản thân" },
+      { "w": "效率", "py": "xiàolǜ", "vn": "hiệu suất, hiệu quả" },
+      { "w": "彈性", "py": "tánxìng", "vn": "linh hoạt, đàn hồi" },
+      { "w": "兼顧", "py": "jiāngù", "vn": "dung hòa, chăm lo cả hai mặt" }
+    ],
+    "questions": [
+      {
+        "q": "文章提到在家工作最直接的好處是什麼？",
+        "opts": ["薪水會比進辦公室高", "省下每天通勤的時間", "不需要開任何會議", "每天都不用跟同事聯絡"],
+        "ans": 1,
+        "explain": "Đoạn 1: 「在家工作最大的好處就是省下每天一兩個小時的通勤時間。」"
+      },
+      {
+        "q": "作者認為遠距上班可能會遇到什麼問題？",
+        "opts": ["通勤費用變貴", "容易分心且線上溝通有時效率較低", "公司會取消所有休假", "電腦網路永遠連不上"],
+        "ans": 1,
+        "explain": "Đoạn 2 chỉ ra hai nhược điểm: ở nhà nhiều cám dỗ dễ giảm hiệu suất và nhắn tin qua màn hình đôi lúc chậm hơn trao đổi trực tiếp."
+      },
+      {
+        "q": "目前最受歡迎的工作模式是哪一種？",
+        "opts": ["全年都在家工作", "每天加班進辦公室", "一週進公司兩三天、其餘遠距的彈性模式", "完全取消團隊合作"],
+        "ans": 2,
+        "explain": "Đoạn 3 nêu rõ mô hình hybrid 2–3 ngày lên công ty được ưa chuộng nhất."
+      }
+    ]
+  },
+  {
+    "id": "rd_b1_clinic",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "life",
+    "categoryName": "Đời sống Đài Loan",
+    "title": "在台灣看醫生和拿藥的經驗",
+    "titleVn": "Kinh nghiệm đi khám bệnh và lấy thuốc ở Đài Loan",
+    "summary": "Quy trình thực tế khi bị cảm sốt đi khám tại phòng khám tư (診所) ở Đài Loan bằng thẻ bảo hiểm y tế 健保卡.",
+    "paragraphs": [
+      {
+        "zh": "前幾天突然變天，我不小心感冒了，不僅喉嚨痛，而且一直咳嗽。朋友提醒我不要硬撐，趕快帶健保卡去家附近的診所看看。在台灣，小病通常不用直接跑大醫院，因為社區裡的小診所非常多，掛號費也便宜得多。",
+        "vn": "Mấy hôm trước trời đột ngột trở lạnh, tôi không cẩn thận bị cảm, không những đau họng mà còn ho liên tục. Bạn nhắc tôi đừng cố chịu, mau mang thẻ bảo hiểm y tế đến phòng khám gần nhà kiểm tra. Ở Đài Loan, bệnh nhẹ thường không cần chạy thẳng vào bệnh viện lớn, vì phòng khám trong khu dân cư rất nhiều mà phí đăng ký khám cũng rẻ hơn hẳn."
+      },
+      {
+        "zh": "我一走進診所，櫃檯護士就親切地幫我量體溫並完成掛號。等了大約十五分鐘就輪到我看診。醫師仔細檢查了我的喉嚨，耐心地解釋病情，還叮嚀我這幾天要多喝溫開水、少吃油炸食物，才不會讓發炎更嚴重。",
+        "vn": "Tôi vừa bước vào phòng khám là y tá ở quầy đã niềm nở đo nhiệt độ và làm thủ tục đăng ký giúp. Đợi khoảng 15 phút là tới lượt khám. Bác sĩ kiểm tra kỹ cổ họng tôi, kiên nhẫn giải thích tình trạng bệnh, còn dặn mấy ngày này uống nhiều nước ấm, ít ăn đồ chiên rán để chỗ viêm không nặng thêm."
+      },
+      {
+        "zh": "看完醫生後，我拿著處方箋走到隔壁的藥局領藥。藥師把三天的藥分包得整整齊齊，上面還清楚標示著飯前還是飯後吃。整趟流程不到半小時就結束了，讓我對台灣的醫療便利性印象深刻。",
+        "vn": "Khám xong, tôi cầm đơn thuốc sang hiệu thuốc ngay bên cạnh lấy thuốc. Dược sĩ chia gọn gàng từng gói thuốc cho 3 ngày, bên trên còn ghi rõ uống trước hay sau bữa ăn. Toàn bộ quy trình chưa tới nửa tiếng đã xong, khiến tôi vô cùng ấn tượng với sự tiện lợi của y tế Đài Loan."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "不僅…而且…", "tokens": ["不僅", "而且"], "meaning": "Không chỉ… mà còn…" },
+      { "pattern": "一…就…", "tokens": ["一", "就"], "meaning": "Hễ vừa… là ngay lập tức…" },
+      { "pattern": "才不會…", "tokens": ["才不會"], "meaning": "Để không bị… / mới không…" },
+      { "pattern": "把 + O + V得…", "tokens": ["把"], "meaning": "Làm cho [O] trở nên (bổ ngữ trạng thái)" }
+    ],
+    "vocab": [
+      { "w": "健保卡", "py": "jiànbǎokǎ", "vn": "thẻ bảo hiểm y tế quốc dân Đài Loan" },
+      { "w": "診所", "py": "zhěnsuǒ", "vn": "phòng khám" },
+      { "w": "掛號", "py": "guàhào", "vn": "đăng ký lấy số khám bệnh" },
+      { "w": "叮嚀", "py": "dīngníng", "vn": "dặn dò, căn dặn" },
+      { "w": "處方箋", "py": "chǔfāngjiān", "vn": "đơn thuốc của bác sĩ" },
+      { "w": "藥師", "py": "yàoshī", "vn": "dược sĩ" }
+    ],
+    "questions": [
+      {
+        "q": "在台灣感冒這種小病，大家通常會去哪裡看醫生？",
+        "opts": ["一定要去最遠的大醫院急診", "去社區附近的小診所", "自己上網買藥就好", "去便利商店請店員開藥"],
+        "ans": 1,
+        "explain": "Đoạn 1: 「在台灣，小病通常不用直接跑大醫院，因為社區裡的小診所非常多，掛號費也便宜得多。」"
+      },
+      {
+        "q": "醫師提醒作者這幾天應該注意什麼？",
+        "opts": ["多喝冰水、多跑步", "多喝溫開水、少吃油炸食物", "不要吃任何晚餐", "每天喝三杯咖啡"],
+        "ans": 1,
+        "explain": "Đoạn 2: 「還叮嚀我這幾天要多喝溫開水、少吃油炸食物」."
+      },
+      {
+        "q": "作者在哪裡領到醫師開的藥？",
+        "opts": ["在捷運站裡面", "在診所隔壁的藥局", "郵局寄到家裡", "回到大醫院領取"],
+        "ans": 1,
+        "explain": "Đoạn 3: 「我拿著處方箋走到隔壁的藥局領藥。」"
+      }
+    ]
+  },
+  {
+    "id": "rd_b1_coffee_study",
+    "band": "B1",
+    "bandLabel": "Band B · B1",
+    "category": "study",
+    "categoryName": "Học tập & Thói quen",
+    "title": "為什麼大家都愛在咖啡廳讀書？",
+    "titleVn": "Vì sao mọi người thích học bài ở quán cà phê?",
+    "summary": "Lý giải tâm lý học đằng sau hiệu ứng quán cà phê (tiếng ồn trắng nhẹ và không khí tập trung) giúp học ngoại ngữ hiệu quả hơn.",
+    "paragraphs": [
+      {
+        "zh": "週末走進台北的獨立咖啡廳，你會發現超過一半的客人都帶著筆電或課本，安靜地坐在窗邊工作、讀書。很多人會好奇：家裡既不用花錢又很安靜，為什麼大家還是願意點一杯拿鐵，在咖啡廳待上一整個下午呢？",
+        "vn": "Cuối tuần bước vào một quán cà phê độc lập ở Đài Bắc, bạn sẽ thấy hơn nửa số khách đều mang laptop hoặc sách vở, lặng lẽ ngồi bên cửa sổ làm việc, học bài. Nhiều người thắc mắc: ở nhà vừa không tốn tiền lại yên tĩnh, sao mọi người vẫn sẵn sàng gọi một ly latte để ngồi suốt cả buổi chiều ở quán?"
+      },
+      {
+        "zh": "心理學研究指出，適度的背景聲音其實能幫助大腦保持專注。咖啡機的蒸氣聲、輕柔的音樂和遠處的談話聲，就像一層溫和的「白噪音」，既不會太吵，又能讓人比較不容易分心。此外，看到周圍的人都在認真打字或複習筆記，自己也會不好意思一直滑手機。",
+        "vn": "Nghiên cứu tâm lý chỉ ra rằng âm thanh nền vừa phải thực ra giúp não bộ duy trì sự tập trung. Tiếng hơi máy pha cà phê, nhạc nhẹ và tiếng trò chuyện xa xa giống như một lớp 'tiếng ồn trắng' dịu nhẹ, vừa không quá ồn lại giúp người ta đỡ bị phân tâm. Ngoài ra, thấy xung quanh ai cũng đang chăm chú gõ máy hay ôn ghi chú, bản thân mình cũng thấy ngại nếu cứ lướt điện thoại mãi."
+      },
+      {
+        "zh": "當然，去咖啡廳唸書也要注意禮貌，例如挑選標明「不限時、有插座」的店家，並且避免大聲講電話。即使只有短短兩個小時，只要選對環境，學習成果往往比在家拖延一整天還要好。",
+        "vn": "Tất nhiên, ra quán cà phê học bài cũng cần chú ý phép lịch sự, chẳng hạn chọn quán ghi rõ 'không giới hạn giờ, có ổ cắm' và tránh nói chuyện điện thoại to tiếng. Cho dù chỉ có vỏn vẹn 2 tiếng đồng hồ, chỉ cần chọn đúng môi trường, kết quả học tập thường còn tốt hơn ở nhà trì hoãn cả ngày."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "既…又…", "tokens": ["既", "又"], "meaning": "Vừa… lại vừa…" },
+      { "pattern": "此外…", "tokens": ["此外"], "meaning": "Ngoài ra…" },
+      { "pattern": "即使…也… / 即使…只要…", "tokens": ["即使", "只要"], "meaning": "Cho dù… chỉ cần…" }
+    ],
+    "vocab": [
+      { "w": "筆電", "py": "bǐdiàn", "vn": "máy tính xách tay, laptop (cách gọi Đài Loan)" },
+      { "w": "專注", "py": "zhuānzhù", "vn": "tập trung, chuyên tâm" },
+      { "w": "白噪音", "py": "báizàoyīn", "vn": "tiếng ồn trắng (white noise)" },
+      { "w": "分心", "py": "fēnxīn", "vn": "mất tập trung, phân tâm" },
+      { "w": "插座", "py": "chāzuò", "vn": "ổ cắm điện" },
+      { "w": "拖延", "py": "tuōyán", "vn": "trì hoãn, dây dưa" }
+    ],
+    "questions": [
+      {
+        "q": "根據心理學研究，咖啡廳裡的輕微聲音有什麼作用？",
+        "opts": ["會讓人馬上想睡覺", "像白噪音一樣幫助大腦保持專注", "會讓大家無法聽見自己的想法", "只對寫程式的人有效"],
+        "ans": 1,
+        "explain": "Đoạn 2: âm thanh nền vừa phải giống lớp tiếng ồn trắng nhẹ giúp não tập trung hơn."
+      },
+      {
+        "q": "為什麼在咖啡廳比較不容易一直滑手機？",
+        "opts": ["因為咖啡廳沒有 Wi-Fi", "因為店員會沒收手機", "因為看到周圍的人都很認真，自己會不好意思偷懶", "因為手機在咖啡廳會很快沒電"],
+        "ans": 2,
+        "explain": "Đoạn 2: 「看到周圍的人都在認真打字或複習筆記，自己也會不好意思一直滑手機。」"
+      },
+      {
+        "q": "去咖啡廳讀書時，文章建議注意什麼禮貌？",
+        "opts": ["點最便宜的水就好", "挑選不限時店家並避免大聲講電話", "把所有椅子都用來放書包", "直接跟鄰桌討論功課"],
+        "ans": 1,
+        "explain": "Đoạn 3 khuyên chọn quán không giới hạn thời gian, có ổ cắm và tránh nói điện thoại lớn tiếng."
+      }
+    ]
+  },
+  {
+    "id": "rd_b2_ai_workplace",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "work",
+    "categoryName": "Công sở & Công nghệ",
+    "title": "AI 時代，上班族最該培養什麼能力？",
+    "titleVn": "Thời đại AI, dân văn phòng cần rèn kỹ năng gì nhất?",
+    "summary": "Bài nghị luận ngắn trình độ B2 về cách kết hợp công cụ AI vào công việc và 3 năng lực cốt lõi con người khó bị thay thế.",
+    "paragraphs": [
+      {
+        "zh": "隨著人工智慧工具的快速普及，從整理會議紀錄、翻譯外文資料，到撰寫初步企劃書，許多過去耗費數小時的重複性任務，如今在幾分鐘內就能完成。這項變化讓不少職場人士感到焦慮，擔心自己的專業知識會不會很快就被技術取代。",
+        "vn": "Cùng với sự phổ biến nhanh chóng của các công cụ trí tuệ nhân tạo, từ tổng hợp biên bản họp, dịch tài liệu ngoại ngữ cho tới viết bản đề xuất sơ bộ, rất nhiều công việc lặp đi lặp lại trước đây tốn hàng giờ thì nay hoàn thành chỉ trong vài phút. Sự thay đổi này khiến không ít người đi làm lo âu rằng liệu kiến thức chuyên môn của mình có sớm bị công nghệ thay thế không."
+      },
+      {
+        "zh": "然而，多位科技業主管指出，真正拉開差距的並不是「會不會寫程式」，而是「提出好問題」與「判斷答案真偽」的能力。AI 雖然擅長整合龐大資訊，卻缺乏對真實商業情境的體會，有時甚至會自信地給出錯誤數據。因此，工作者不但不能完全依賴機器，反而更需要紮實的領域背景來把關品質。",
+        "vn": "Tuy nhiên, nhiều quản lý ngành công nghệ chỉ ra rằng điều thực sự tạo ra khoảng cách không phải 'có biết lập trình hay không', mà là năng lực 'đặt câu hỏi hay' và 'phán đoán thật giả của câu trả lời'. Tuy AI giỏi tổng hợp lượng thông tin khổng lồ nhưng lại thiếu trải nghiệm bối cảnh kinh doanh thực tế, đôi lúc thậm chí còn tự tin đưa ra số liệu sai. Vì thế, người lao động không những không thể lệ thuộc hoàn toàn vào máy móc mà trái lại càng cần nền tảng chuyên môn vững chắc để kiểm soát chất lượng."
+      },
+      {
+        "zh": "與其被動害怕改變，不如把 AI 當成提升生產力的數位助手。把繁瑣的草稿交給工具處理，將寶貴的精力留給跨部門溝通、創意發想與建立人際信任，才是新時代上班族最具競爭力的定位。",
+        "vn": "Thay vì thụ động lo sợ sự thay đổi, thà coi AI như trợ lý số nâng cao năng suất. Giao những bản nháp rườm rà cho công cụ xử lý, dành năng lượng quý giá cho giao tiếp liên phòng ban, sáng tạo ý tưởng và xây dựng niềm tin giữa người với người mới chính là vị thế cạnh tranh nhất của dân văn phòng thời đại mới."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "隨著…的…", "tokens": ["隨著"], "meaning": "Cùng với sự (phát triển/thay đổi) của…" },
+      { "pattern": "並不是…而是…", "tokens": ["並不是", "而是"], "meaning": "Không phải là… mà chính là…" },
+      { "pattern": "不但不…反而…", "tokens": ["不但", "反而"], "meaning": "Không những không… mà trái lại còn…" },
+      { "pattern": "與其…不如…", "tokens": ["與其", "不如"], "meaning": "Thà rằng… còn hơn là…" }
+    ],
+    "vocab": [
+      { "w": "普及", "py": "pǔjí", "vn": "phổ biến, phổ cập" },
+      { "w": "企劃書", "py": "qǐhuàshū", "vn": "bản kế hoạch / proposal (từ dùng ở Đài Loan)" },
+      { "w": "取代", "py": "qǔdài", "vn": "thay thế" },
+      { "w": "把關", "py": "bǎguān", "vn": "kiểm soát, gác cổng chất lượng" },
+      { "w": "繁瑣", "py": "fánsuǒ", "vn": "rườm rà, vụn vặt" },
+      { "w": "競爭力", "py": "jìngzhēnglì", "vn": "năng lực cạnh tranh" }
+    ],
+    "questions": [
+      {
+        "q": "科技業主管認為，AI 時代真正拉開職場差距的能力是什麼？",
+        "opts": ["打字速度比別人快兩倍", "提出好問題以及判斷答案真偽的能力", "完全拒絕使用任何數位工具", "把所有資料都背下來"],
+        "ans": 1,
+        "explain": "Đoạn 2: 「真正拉開差距的並不是『會不會寫程式』，而是『提出好問題』與『判斷答案真偽』的能力。」"
+      },
+      {
+        "q": "為什麼工作者仍然需要紮實的領域背景？",
+        "opts": ["因為 AI 有時會給出錯誤數據且不懂真實情境，需要人來把關", "因為 AI 無法處理中文資料", "因為公司規定不能使用 AI", "因為 AI 只能在晚上運作"],
+        "ans": 0,
+        "explain": "Đoạn 2 giải thích AI thiếu hiểu biết bối cảnh thực và đôi khi bịa số liệu sai, nên con người phải có nền tảng để kiểm duyệt (把關)."
+      },
+      {
+        "q": "作者建議上班族應該把精力優先放在哪些事情上？",
+        "opts": ["逐字抄寫會議紀錄", "跨部門溝通、創意發想與建立信任", "每天比較哪家 AI 比較貴", "減少與同事的互動"],
+        "ans": 1,
+        "explain": "Đoạn 3: 「將寶貴的精力留給跨部門溝通、創意發想與建立人際信任」."
+      }
+    ]
+  },
+  {
+    "id": "rd_b2_garbage_truck",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "culture",
+    "categoryName": "Văn hóa Đài Loan",
+    "title": "聽見〈給愛麗絲〉就出門倒垃圾",
+    "titleVn": "Nghe nhạc 'Für Elise' là ra đổ rác ở Đài Loan",
+    "summary": "Nét văn hóa độc đáo có một không hai của Đài Loan: xe rác phát nhạc cổ điển và chính sách phân loại rác thành công hàng đầu châu Á.",
+    "paragraphs": [
+      {
+        "zh": "剛到台灣的外國朋友常以為，傍晚街頭響起貝多芬名曲〈給愛麗絲〉時，是冰淇淋車經過了。沒想到走下樓一看，大家手裡提的竟然是一袋袋分類好的垃圾！原來，台灣透過固定路線與音樂提示，讓居民一聽到旋律就知道該出門「追垃圾車」了。",
+        "vn": "Bạn nước ngoài mới tới Đài Loan thường tưởng khi bản nhạc nổi tiếng 'Für Elise' của Beethoven vang lên chiều tối là xe kem đi qua. Không ngờ xuống lầu nhìn thì thấy trên tay mọi người hóa ra là từng túi rác đã phân loại! Thì ra Đài Loan thông qua lộ trình cố định và nhạc báo hiệu giúp cư dân hễ nghe giai điệu là biết đã đến giờ ra 'đuổi xe rác'."
+      },
+      {
+        "zh": "在雙北地區，市民必須購買政府發行的專用垃圾袋來裝一般垃圾，至於塑膠瓶、紙箱、金屬和廚餘，則可以免費交給跟在後面的資源回收車。這種「垃圾費隨袋徵收」的制度，不僅大幅減少了垃圾總量，更讓環保分類自然融入每個家庭的日常習慣。",
+        "vn": "Ở khu vực Đài Bắc và Tân Bắc, người dân phải mua túi rác chuyên dụng do chính quyền phát hành để đựng rác thường; còn chai nhựa, thùng giấy, kim loại và thức ăn thừa thì có thể giao miễn phí cho xe tái chế đi phía sau. Cơ chế 'thu phí rác theo túi' này không chỉ giảm mạnh tổng lượng rác mà còn giúp việc phân loại bảo vệ môi trường thấm tự nhiên vào thói quen mỗi gia đình."
+      },
+      {
+        "zh": "有趣的是，等垃圾車的短短五分鐘，還意外成了鄰居聯絡感情的社交時間。大家一邊聊天、分享近況，一邊把環境維持得乾乾淨淨，讓這段音樂成為台灣最特別的城市記憶。",
+        "vn": "Thú vị là 5 phút ngắn ngủi chờ xe rác còn bất ngờ trở thành khoảng thời gian giao lưu gắn kết hàng xóm. Mọi người vừa trò chuyện, hỏi thăm nhau vừa giữ môi trường sạch bong, khiến giai điệu ấy trở thành ký ức đô thị đặc biệt nhất của Đài Loan."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "沒想到…竟然…", "tokens": ["沒想到", "竟然"], "meaning": "Không ngờ… vậy mà lại…" },
+      { "pattern": "至於…則…", "tokens": ["至於", "則"], "meaning": "Còn về phần… thì…" },
+      { "pattern": "不僅…更…", "tokens": ["不僅", "更"], "meaning": "Không chỉ… mà còn… hơn nữa" }
+    ],
+    "vocab": [
+      { "w": "旋律", "py": "xuánlǜ", "vn": "giai điệu" },
+      { "w": "專用垃圾袋", "py": "zhuānyòng lèsèdài", "vn": "túi rác chuyên dụng (đọc lèsè ở Đài Loan)" },
+      { "w": "廚餘", "py": "chúyú", "vn": "thức ăn thừa, rác hữu cơ nhà bếp" },
+      { "w": "資源回收", "py": "zīyuán huíshōu", "vn": "thu gom tái chế tài nguyên" },
+      { "w": "徵收", "py": "zhēngshōu", "vn": "thu (phí, thuế)" },
+      { "w": "融入", "py": "róngrù", "vn": "hòa nhập, thấm vào" }
+    ],
+    "questions": [
+      {
+        "q": "為什麼台灣垃圾車要播放〈給愛麗絲〉等古典音樂？",
+        "opts": ["為了吸引遊客買冰淇淋", "用來提醒居民垃圾車來了、可以下樓倒垃圾", "因為車上沒有喇叭", "為了在半夜叫大家起床"],
+        "ans": 1,
+        "explain": "Đoạn 1: 「讓居民一聽到旋律就知道該出門『追垃圾車』了。」"
+      },
+      {
+        "q": "在雙北地區，哪一類垃圾需要裝在付費的專用垃圾袋裡？",
+        "opts": ["塑膠瓶和紙箱", "金屬罐", "一般垃圾", "廚餘"],
+        "ans": 2,
+        "explain": "Đoạn 2: rác thường (一般垃圾) đựng trong túi chuyên dụng, còn đồ tái chế và thức ăn thừa giao miễn phí cho xe tái chế."
+      },
+      {
+        "q": "除了環保以外，等垃圾車還有什麼意外的好處？",
+        "opts": ["可以免費學彈鋼琴", "成為鄰居聊天、聯絡感情的時間", "能順便買到早餐", "可以免繳水電費"],
+        "ans": 1,
+        "explain": "Đoạn 3: 「還意外成了鄰居聯絡感情的社交時間。」"
+      }
+    ]
+  },
+  {
+    "id": "rd_b2_slow_travel",
+    "band": "B2",
+    "bandLabel": "Band B · B2",
+    "category": "travel",
+    "categoryName": "Du lịch & Văn hóa",
+    "title": "深度旅遊：放慢腳步認識台南",
+    "titleVn": "Du lịch chậm: Chậm bước để cảm nhận Đài Nam",
+    "summary": "Xu hướng du lịch chậm (深度旅遊) tại cố đô Đài Nam — khám phá những con hẻm cổ và câu chuyện lịch sử thay vì chỉ chạy sô check-in.",
+    "paragraphs": [
+      {
+        "zh": "過去許多人規劃旅行時，習慣把行程塞得滿滿的，一天之內恨不得跑完六七個熱門景點，忙著拍照打卡，回家後卻只覺得身心俱疲。這幾年，一種名為「深度旅遊」的方式逐漸流行起來，強調與其走馬看花，不如多留幾天，真正走進當地人的生活步調。",
+        "vn": "Trước đây khi lên kế hoạch du lịch, nhiều người quen nhồi nhét lịch trình kín mít, trong một ngày chỉ muốn đi cho hết 6–7 điểm nổi tiếng, bận rộn chụp ảnh check-in rồi về nhà chỉ thấy mệt rã rời. Mấy năm gần đây, một kiểu đi mang tên 'du lịch chiều sâu' dần thịnh hành, nhấn mạnh thay vì cưỡi ngựa xem hoa, thà ở lại thêm vài ngày để thật sự bước vào nhịp sống người bản địa."
+      },
+      {
+        "zh": "擁有百年歷史的台南，就是最適合放慢腳步的城市之一。清晨先去喝一碗鮮甜的溫體牛肉湯，午後隨興鑽進紅磚老屋改建的獨立書店或巷弄咖啡館，聽老闆聊聊這條街的過往。雖然沒有緊湊的必去清單，卻常常在不經意的轉角遇見最難忘的風景。",
+        "vn": "Đài Nam với lịch sử hàng trăm năm chính là một trong những thành phố thích hợp nhất để sống chậm lại. Sáng sớm đi thưởng thức một tô canh thịt bò tươi ngọt nước, buổi chiều tùy hứng rẽ vào tiệm sách độc lập hay quán cà phê trong ngõ cải tạo từ nhà gạch đỏ cổ, nghe chủ quán kể chuyện xưa của con phố này. Tuy không có danh sách điểm phải đi dày đặc nhưng người ta lại thường bắt gặp khung cảnh khó quên nhất ở những góc phố tình cờ."
+      },
+      {
+        "zh": "旅行的意義未必在於去過多少地方，而是藉由離開熟悉的日常，重新打開感受世界的感官。當我們願意慢下來，一座城市的溫度與故事才會真正向我們展開。",
+        "vn": "Ý nghĩa của du lịch chưa chắc nằm ở việc đã đi qua bao nhiêu nơi, mà ở việc thông qua rời khỏi nhịp sống quen thuộc để mở lại các giác quan cảm nhận thế giới. Khi ta sẵn sàng chậm lại, hơi ấm và câu chuyện của một thành phố mới thật sự mở ra trước mắt ta."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "雖然…卻…", "tokens": ["雖然", "卻"], "meaning": "Tuy rằng… nhưng lại…" },
+      { "pattern": "未必…而是…", "tokens": ["未必", "而是"], "meaning": "Chưa chắc… mà là…" },
+      { "pattern": "藉由…", "tokens": ["藉由"], "meaning": "Thông qua / nhờ vào… (từ hay dùng ở Đài Loan)" }
+    ],
+    "vocab": [
+      { "w": "行程", "py": "xíngchéng", "vn": "lịch trình, hành trình" },
+      { "w": "打卡", "py": "dǎkǎ", "vn": "check-in (chụp ảnh đăng mạng)" },
+      { "w": "走馬看花", "py": "zǒumǎ-kànhuā", "vn": "cưỡi ngựa xem hoa (xem qua loa)" },
+      { "w": "巷弄", "py": "xiàngnòng", "vn": "ngõ hẻm nhỏ" },
+      { "w": "緊湊", "py": "jǐncòu", "vn": "dày đặc, gấp gáp" },
+      { "w": "不經意", "py": "bùjīngyì", "vn": "vô tình, tình cờ" }
+    ],
+    "questions": [
+      {
+        "q": "「深度旅遊」和過去常見的旅行方式最大的差別是什麼？",
+        "opts": ["深度旅遊只搭飛機不搭火車", "深度旅遊主張放慢步調、深入體驗當地生活而非走馬看花", "深度旅遊規定不能拍照", "深度旅遊一天必須去十個景點"],
+        "ans": 1,
+        "explain": "Đoạn 1 đối lập giữa chạy sô check-in và ở lại chậm rãi cảm nhận nhịp sống địa phương."
+      },
+      {
+        "q": "作者在台南推薦了哪一種體驗？",
+        "opts": ["早上喝牛肉湯、下午隨興逛巷弄老屋書店與咖啡館", "整天待在百貨公司購物", "半夜去爬高山看雪", "參加十人大型購物團"],
+        "ans": 0,
+        "explain": "Đoạn 2 miêu tả buổi sáng ăn canh thịt bò, buổi chiều dạo tiệm sách và cà phê nhà cổ trong ngõ."
+      },
+      {
+        "q": "根據最後一段，作者認為旅行真正的意義是什麼？",
+        "opts": ["蒐集最多的打卡照片", "買到最便宜的紀念品", "藉由放慢腳步重新打開感官、感受城市的溫度與故事", "把行程排滿才不浪費機票錢"],
+        "ans": 2,
+        "explain": "Đoạn 3: 「藉由離開熟悉的日常，重新打開感受世界的感官…一座城市的溫度與故事才會真正向我們展開。」"
+      }
+    ]
+  },
+  {
+    "id": "rd_c_digital_detox",
+    "band": "C",
+    "bandLabel": "Band C · C1–C2",
+    "category": "study",
+    "categoryName": "Xã hội & Tâm lý",
+    "title": "數位排毒：找回專注力的現代練習",
+    "titleVn": "Digital Detox: Bài tập tìm lại sự tập trung thời hiện đại",
+    "summary": "Bài đọc Band C phân tích hiện tượng quá tải thông tin, hội chứng FOMO và phương pháp thiết lập ranh giới kỹ thuật số thực tế.",
+    "paragraphs": [
+      {
+        "zh": "現代人從清晨睜開眼到睡前關燈，手機螢幕幾乎主宰了所有零碎時間。智慧型裝置固然大幅縮短了獲取資訊與跨國聯繫的距離，然而無止盡的推播通知與短影音演算法，卻也悄悄切割了我們深度思考的能力。許多人明明整天忙著回覆訊息、瀏覽動態，夜晚回顧時卻感到空虛與疲憊，這正是典型的「資訊過載」現象。",
+        "vn": "Người hiện đại từ lúc mở mắt sáng sớm đến khi tắt đèn đi ngủ, màn hình điện thoại gần như thống trị mọi khoảng thời gian vụn vặt. Thiết bị thông minh tuy nhiên đã rút ngắn mạnh khoảng cách tiếp cận thông tin và liên lạc xuyên quốc gia, song những thông báo đẩy bất tận cùng thuật toán video ngắn lại âm thầm xé vụn khả năng tư duy sâu của chúng ta. Nhiều người rõ ràng cả ngày bận rộn trả lời tin nhắn, lướt bảng tin nhưng tối nhìn lại lại thấy trống rỗng và mệt mỏi — đó chính là hiện tượng 'quá tải thông tin' điển hình."
+      },
+      {
+        "zh": "面對這樣的困境，近年興起的「數位排毒」概念提供了另一種選擇。數位排毒並非要求人們徹底遠離網路、回歸原始生活，而是有意識地為科技使用劃出界線。例如關閉非必要的社群通知、用餐時把手機放進包包，或在睡前一小時改以閱讀紙本書取代滑螢幕，進而讓過度亢奮的大腦重新獲得喘息空間。",
+        "vn": "Đối diện tình cảnh đó, khái niệm 'giải độc kỹ thuật số' nổi lên gần đây mang đến một lựa chọn khác. Giải độc số không hề đòi hỏi con người tách rời hoàn toàn khỏi internet để quay về đời sống nguyên thủy, mà là chủ động vạch ra ranh giới cho việc dùng công nghệ. Ví dụ tắt thông báo mạng xã hội không cần thiết, cất điện thoại vào túi khi ăn, hoặc đổi sang đọc sách giấy trước khi ngủ một tiếng thay vì lướt màn hình, qua đó giúp bộ não đang hưng phấn quá mức có lại khoảng thở."
+      },
+      {
+        "zh": "科技本身並無好壞，關鍵在於我們是工具的主人，還是被演算法牽著鼻子走的旁觀者。與其等到專注力徹底耗盡才懊悔，倒不如從今天起每天留出三十分鐘的離線時光，把注意力還給眼前真正重要的人與事。",
+        "vn": "Bản thân công nghệ không có tốt hay xấu, mấu chốt nằm ở chỗ ta là chủ nhân của công cụ hay là kẻ đứng ngoài bị thuật toán dắt mũi. Thay vì đợi đến khi sự tập trung cạn kiệt hoàn toàn mới hối tiếc, chi bằng từ hôm nay mỗi ngày dành ra 30 phút ngoại tuyến, trả lại sự chú tâm cho những con người và việc thực sự quan trọng trước mắt."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "固然…然而…", "tokens": ["固然", "然而"], "meaning": "Tuy đúng là… nhưng mà… (cấu trúc văn viết Band C)" },
+      { "pattern": "並非…而是…", "tokens": ["並非", "而是"], "meaning": "Hoàn toàn không phải… mà là…" },
+      { "pattern": "進而…", "tokens": ["進而"], "meaning": "Qua đó / tiến thêm một bước dẫn tới…" },
+      { "pattern": "與其…倒不如…", "tokens": ["與其", "倒不如"], "meaning": "Thay vì… chi bằng…" }
+    ],
+    "vocab": [
+      { "w": "主宰", "py": "zhǔzǎi", "vn": "chi phối, thống trị" },
+      { "w": "演算法", "py": "yǎnsuànfǎ", "vn": "thuật toán (cách gọi Đài Loan)" },
+      { "w": "資訊過載", "py": "zīxùn guòzǎi", "vn": "quá tải thông tin" },
+      { "w": "界線", "py": "jièxiàn", "vn": "ranh giới" },
+      { "w": "喘息", "py": "chuǎnxī", "vn": "thở phào, nghỉ lấy hơi" },
+      { "w": "牽著鼻子走", "py": "qiānzhe bízi zǒu", "vn": "bị dắt mũi, bị điều khiển" }
+    ],
+    "questions": [
+      {
+        "q": "根據第一段，「資訊過載」會帶來什麼影響？",
+        "opts": ["讓大家再也收不到重要訊息", "切割深度思考的能力並讓人感到疲憊空虛", "使網路速度變慢", "讓紙本書的價格大幅上漲"],
+        "ans": 1,
+        "explain": "Đoạn 1: thông báo đẩy và video ngắn cắt vụn khả năng tư duy sâu, cuối ngày cảm thấy trống rỗng mệt mỏi."
+      },
+      {
+        "q": "關於「數位排毒」，下列哪一項敘述最符合文意？",
+        "opts": ["必須徹底丟掉手機與電腦", "有意識地設定科技使用的界線，讓大腦喘息", "只在生病時才需要關掉網路", "只適合沒有工作的人實行"],
+        "ans": 1,
+        "explain": "Đoạn 2: 「並非要求人們徹底遠離網路…而是有意識地為科技使用劃出界線。」"
+      },
+      {
+        "q": "作者在結尾提出什麼具體建議？",
+        "opts": ["每天從留出三十分鐘的離線時光開始練習", "把所有社群帳號一次刪除", "只在週末使用手機", "用更多應用程式來管理時間"],
+        "ans": 0,
+        "explain": "Đoạn 3: 「倒不如從今天起每天留出三十分鐘的離線時光」."
+      }
+    ]
+  },
+  {
+    "id": "rd_c_taiwan_tea",
+    "band": "C",
+    "bandLabel": "Band C · C1–C2",
+    "category": "culture",
+    "categoryName": "Văn hóa & Kinh tế",
+    "title": "從高山烏龍到冷泡茶：台灣茶文化的轉型",
+    "titleVn": "Từ Ô Long núi cao đến trà ủ lạnh: Sự chuyển mình của văn hóa trà Đài Loan",
+    "summary": "Bài đọc chuyên sâu Band C về cách ngành trà truyền thống Đài Loan đổi mới để chinh phục thế hệ trẻ và thị trường quốc tế.",
+    "paragraphs": [
+      {
+        "zh": "提起台灣的代表性特產，高山烏龍茶與東方美人茶總能名列前茅。過去，品茶常被視為長輩才懂得欣賞的雅興，講究壺具、水溫與沖泡秒數，對步調緊湊的年輕族群而言，難免顯得門檻過高。儘管傳統茶行仍保有深厚的製茶工藝，但面對手搖飲與精品咖啡的夾擊，如何吸引新世代走進茶的世界，成為茶產業迫切思考的課題。",
+        "vn": "Nhắc tới đặc sản tiêu biểu của Đài Loan, trà Ô Long núi cao và trà Đông Phương Mỹ Nhân luôn đứng hàng đầu. Trước đây, thưởng trà thường được xem là thú tao nhã chỉ bậc trưởng bối mới hiểu, cầu kỳ từ ấm chén, nhiệt độ nước đến từng giây hãm trà, nên với giới trẻ nhịp sống hối hả khó tránh cảm giác rào cản quá cao. Dù các tiệm trà truyền thống vẫn giữ tay nghề làm trà sâu dày, nhưng trước sức ép từ trà sữa pha tay và cà phê đặc sản, làm sao thu hút thế hệ mới bước vào thế giới trà đã trở thành bài toán cấp bách của ngành trà."
+      },
+      {
+        "zh": "近十年來，不少返鄉接班的青年茶農大膽展開轉型。他們在堅持自然農法與細膩烘焙的同時，引入冷泡茶、立體茶包以及現代感十足的包裝設計，使好茶得以擺脫老派印象，輕鬆融入通勤與辦公日常。更有些品牌將台灣茶與甜點、調飲結合，讓消費者用更親近的方式體會茶湯「入喉回甘」的層次感。",
+        "vn": "Mười năm gần đây, không ít nông dân trẻ về quê kế nghiệp đã mạnh dạn chuyển đổi. Song song với việc kiên trì canh tác tự nhiên và sao sấy tinh tế, họ đưa vào trà ủ lạnh, túi lọc kim tự tháp cùng thiết kế bao bì đậm chất hiện đại, giúp trà ngon thoát khỏi ấn tượng cũ kỹ để dễ dàng hòa vào nhịp đi làm và công sở. Thậm chí nhiều thương hiệu còn kết hợp trà Đài Loan với bánh ngọt và đồ uống pha chế, giúp người tiêu dùng cảm nhận tầng vị 'hậu ngọt nơi cổ họng' theo cách gần gũi hơn."
+      },
+      {
+        "zh": "這場轉型證明，傳統與創新並非互相排斥。唯有在守護核心品質的基礎上勇於回應時代需求，百年茶香才能跨越世代與國界，持續在世界各地散發獨特魅力。",
+        "vn": "Cuộc chuyển mình này chứng minh truyền thống và đổi mới không hề bài trừ lẫn nhau. Chỉ khi dũng cảm đáp ứng nhu cầu thời đại trên nền tảng bảo vệ chất lượng cốt lõi, hương trà trăm năm mới có thể vượt qua khoảng cách thế hệ và biên giới quốc gia để tiếp tục tỏa sức hút riêng trên khắp thế giới."
+      }
+    ],
+    "grammarPoints": [
+      { "pattern": "儘管…但…", "tokens": ["儘管", "但"], "meaning": "Mặc dù… nhưng…" },
+      { "pattern": "使…得以…", "tokens": ["使", "得以"], "meaning": "Khiến cho… có thể / đạt được… (văn viết Band C)" },
+      { "pattern": "唯有…才…", "tokens": ["唯有", "才能", "才"], "meaning": "Chỉ có duy nhất… mới có thể…" }
+    ],
+    "vocab": [
+      { "w": "名列前茅", "py": "míngliè-qiánmáo", "vn": "đứng đầu bảng, nằm trong top đầu" },
+      { "w": "門檻", "py": "ménkǎn", "vn": "ngưỡng cửa, rào cản gia nhập" },
+      { "w": "手搖飲", "py": "shǒuyáoyǐn", "vn": "đồ uống pha lắc tay (trà sữa Đài Loan)" },
+      { "w": "烘焙", "py": "hōngbèi", "vn": "sao sấy (trà), nướng (bánh)" },
+      { "w": "回甘", "py": "huígān", "vn": "hậu vị ngọt thanh sau khi uống trà" },
+      { "w": "排斥", "py": "páichì", "vn": "bài trừ, gạt bỏ" }
+    ],
+    "questions": [
+      {
+        "q": "過去年輕人對傳統品茶文化感到距離感的主要原因是什麼？",
+        "opts": ["茶葉在台灣買不到", "傳統泡茶講究器具與步驟，顯得門檻過高", "年輕人完全不喝任何飲料", "高山烏龍茶只能在冬天喝"],
+        "ans": 1,
+        "explain": "Đoạn 1: 「講究壺具、水溫與沖泡秒數，對步調緊湊的年輕族群而言，難免顯得門檻過高。」"
+      },
+      {
+        "q": "返鄉青年茶農採取了哪些轉型做法？",
+        "opts": ["放棄傳統烘焙技術，全面改賣咖啡", "保留製茶品質並推出冷泡茶、立體茶包與現代包裝", "只賣給外國觀光客", "提高茶具價格以維持高端形象"],
+        "ans": 1,
+        "explain": "Đoạn 2: kiên trì canh tác tự nhiên và sao sấy tinh tế, đồng thời ra mắt trà ủ lạnh, túi lọc, bao bì hiện đại."
+      },
+      {
+        "q": "文章最後一段傳達的核心觀點是什麼？",
+        "opts": ["為了創新必須拋棄所有傳統", "只要改包裝就能成功，品質不重要", "在守護核心品質的基礎上勇於創新，傳統文化才能延續", "茶文化終將被手搖飲完全取代"],
+        "ans": 2,
+        "explain": "Đoạn 3: 「唯有在守護核心品質的基礎上勇於回應時代需求，百年茶香才能跨越世代與國界」."
+      }
+    ]
+  }
+]

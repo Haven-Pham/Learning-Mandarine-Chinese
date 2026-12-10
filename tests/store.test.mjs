@@ -523,3 +523,38 @@ test("importAll merge unions grammarSentences across devices and respects remova
   assert.equal(merged.grammarSentences.ba[0].vn.length, 240);
   assert.equal(Object.prototype.hasOwnProperty.call(merged.grammarSentences, "constructor"), false);
 });
+
+test("importAll merge unions reading completed/tombstones and takes max bestCpm & quizBest", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    reading: {
+      completed: { rd_a2_breakfast: 3000, rd_b1_nightmarket: 1000 },
+      completedRemoved: { rd_a2_mrt: 2500 },
+      bestCpm: { rd_a2_breakfast: 145, rd_b1_nightmarket: 110 },
+      quizBest: { rd_a2_breakfast: 2 },
+    },
+  });
+
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          reading: {
+            completed: { rd_a2_breakfast: 2000, rd_a2_mrt: 2000, rd_b2_ai_workplace: 4000, constructor: 9999 },
+            bestCpm: { rd_a2_breakfast: 170, rd_b2_ai_workplace: 130, prototype: 999 },
+            quizBest: { rd_a2_breakfast: 3, rd_b2_ai_workplace: 3 },
+          },
+        },
+      },
+    }),
+    "merge"
+  );
+
+  const s = plain(await Store.get("kv", "settings"));
+  assert.deepEqual(s.reading.completed, { rd_a2_breakfast: 3000, rd_b1_nightmarket: 1000, rd_b2_ai_workplace: 4000 });
+  assert.equal(Object.prototype.hasOwnProperty.call(s.reading.completed, "constructor"), false);
+  assert.equal(Object.prototype.hasOwnProperty.call(s.reading.bestCpm, "prototype"), false);
+  assert.equal(s.reading.completedRemoved.rd_a2_mrt, 2500);
+  assert.deepEqual(s.reading.bestCpm, { rd_a2_breakfast: 170, rd_b1_nightmarket: 110, rd_b2_ai_workplace: 130 });
+  assert.deepEqual(s.reading.quizBest, { rd_a2_breakfast: 3, rd_b2_ai_workplace: 3 });
+});

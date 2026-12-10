@@ -29,8 +29,12 @@ function pickVoice() {
 }
 if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
 function say(text, rate) {
-  try { if (!("speechSynthesis" in window) || !text) return; speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.lang = "zh-TW"; if (voice) u.voice = voice; u.rate = rate || 0.9; speechSynthesis.speak(u); } catch (e) {}
+  try {
+    if (typeof window._stopReadAudio === "function") window._stopReadAudio();
+    if (!("speechSynthesis" in window) || !text) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = "zh-TW"; if (voice) u.voice = voice; u.rate = rate || 0.9; speechSynthesis.speak(u);
+  } catch (e) {}
 }
 window.speak = say;
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-say]"); if (b) { e.preventDefault(); say(b.dataset.say, Number(b.dataset.rate) || 0.9); } });
@@ -1189,6 +1193,9 @@ function route(opts) {
   window._matchSeq = (window._matchSeq || 0) + 1;
   window._shadowSyncUI = null;
   if (typeof window.stopShadowingSession === "function") window.stopShadowingSession({ keepBlob: false, silentSync: true });
+  if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
+  window._readAudioSeq = (window._readAudioSeq || 0) + 1;
+  window._stopReadAudio = null;
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -2644,9 +2651,10 @@ VIEWS["trang-chu"] = () => {
             <span class="w-1.5 h-5 rounded-full bg-primary-container"></span>
             <h2 class="font-headline-md text-headline-md text-on-surface m-0">Lối tắt luyện tập</h2>
           </div>
-          <div class="flex items-center gap-3 flex-wrap">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <a href="#doc-hieu" id="homeQuickReading" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-jade-subtle border border-secondary/30 text-xs font-semibold text-secondary hover:bg-secondary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_stories</span><span>Đọc hiểu bài dài →</span></a>
             ${weakMatchCount > 0 ? `<a href="#hoc/tu-yeu" id="homeQuickWeakMatch" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-amber-subtle border border-tertiary/30 text-xs font-semibold text-tertiary hover:bg-tertiary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">target</span><span>Ghép từ hay quên (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatchCount))}) →</span></a>` : ""}
-            ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : (!weakMatchCount ? `<span class="text-xs text-outline">Chọn kỹ năng bạn muốn rèn hôm nay</span>` : "")}
+            ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : ""}
           </div>
         </div>
 
@@ -3297,6 +3305,9 @@ function prepareStudySession(mode, totalCount) {
   window._matchSeq = (window._matchSeq || 0) + 1;
   window._shadowSyncUI = null;
   if (typeof window.stopShadowingSession === "function") window.stopShadowingSession({ keepBlob: false, silentSync: true });
+  if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
+  window._readAudioSeq = (window._readAudioSeq || 0) + 1;
+  window._stopReadAudio = null;
   S.session = { answered: 0, shown: false, start: totalCount, lastNote: null, mode, newKeys: new Set(), queue: [] };
   S.session.current = nextCard(Date.now());
 }
@@ -3866,10 +3877,12 @@ function renderMatchView() {
                         <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center shrink-0 transition-colors" data-say="${esc(it.w)}" data-rate="${ms.speechRate || 1}" title="Nghe phát âm" aria-label="Nghe ${esc(it.w)}">
                           <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
                         </button>
+                        ${it.n ? `
                         <select class="min-h-[40px] flex-1 sm:flex-none px-2.5 py-1 rounded-lg bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface" data-match-set-lvl="${esc(it.id)}" aria-label="Chỉnh mức nhớ cho ${esc(it.w)}">
                           ${curLvl === 0 ? `<option value="" selected disabled>Chưa học</option>` : ""}
                           ${levelOptions(curLvl, false)}
                         </select>
+                        ` : `<span class="px-2.5 py-1.5 rounded-lg bg-paper-muted text-on-surface-variant text-xs font-medium border border-border-subtle whitespace-nowrap">Từ bài đọc</span>`}
                       </div>
                     </div>
                   `;
@@ -8663,6 +8676,1087 @@ VIEWS["ngu-phap"] = (arg) => {
 };
 
 // =========================================================================
+// 4b. PHÒNG ĐỌC HIỂU ĐÀI LOAN (C1: Graded Reader + Tap-to-Lookup + CPM Timer)
+// =========================================================================
+window._READING_PASSAGES = window._READING_PASSAGES || null;
+window._readingLoadPromise = null;
+async function getReadingPassages() {
+  if (Array.isArray(window._READING_PASSAGES) && window._READING_PASSAGES.length) {
+    return window._READING_PASSAGES;
+  }
+  if (!window._readingLoadPromise) {
+    window._readingLoadPromise = getJSON("data/reading_passages.json")
+      .then((arr) => {
+        if (Array.isArray(arr) && arr.length) window._READING_PASSAGES = arr;
+        return window._READING_PASSAGES || [];
+      })
+      .catch((err) => {
+        console.error("Failed to load reading passages:", err);
+        window._readingLoadPromise = null;
+        return [];
+      });
+  }
+  return window._readingLoadPromise;
+}
+
+function getReadingSaved() {
+  if (!isPlainObj(S.settings)) S.settings = {};
+  if (!isPlainObj(S.settings.reading)) S.settings.reading = {};
+  const r = S.settings.reading;
+  if (!isPlainObj(r.completed)) r.completed = {};
+  if (!isPlainObj(r.completedRemoved)) r.completedRemoved = {};
+  if (!isPlainObj(r.bestCpm)) r.bestCpm = {};
+  if (!isPlainObj(r.quizBest)) r.quizBest = {};
+  return r;
+}
+
+function readingHanCount(passage) {
+  const full = (passage && Array.isArray(passage.paragraphs))
+    ? passage.paragraphs.map((p) => p.zh || "").join("")
+    : "";
+  return hanOnly(full).length;
+}
+
+function segmentReadingParagraph(zh, passage) {
+  const gramMap = new Map();
+  for (const gp of (passage && passage.grammarPoints) || []) {
+    for (const tk of (gp.tokens || [])) {
+      if (tk && !gramMap.has(tk)) gramMap.set(tk, gp);
+    }
+  }
+  const vocabMap = new Map();
+  for (const v of (passage && passage.vocab) || []) {
+    if (v && v.w && !vocabMap.has(v.w)) vocabMap.set(v.w, v);
+  }
+  const chars = [...String(zh || "")];
+  // Pre-pin multi-char curated vocab & grammar tokens so greedy left-hand dictionary matches never swallow them
+  const pinnedAt = new Map();
+  const pinnedCover = new Set();
+  for (let k = 0; k < chars.length; ) {
+    if (!isHan(chars[k])) { k++; continue; }
+    let pin = null;
+    const maxL = Math.min(8, chars.length - k);
+    for (let L = maxL; L >= 2; L--) {
+      const w = chars.slice(k, k + L).join("");
+      if (gramMap.has(w)) {
+        pin = { t: w, kind: "gram", gram: gramMap.get(w), vocab: vocabMap.get(w) || null, n: S.noteByWord.get(w) || null, len: L };
+        break;
+      }
+      if (vocabMap.has(w)) {
+        pin = { t: w, kind: "vocab", gram: null, vocab: vocabMap.get(w), n: S.noteByWord.get(w) || null, len: L };
+        break;
+      }
+    }
+    if (pin) {
+      pinnedAt.set(k, pin);
+      for (let p = k; p < k + pin.len; p++) pinnedCover.add(p);
+      k += pin.len;
+    } else {
+      k++;
+    }
+  }
+
+  const out = [];
+  let i = 0;
+  while (i < chars.length) {
+    if (!isHan(chars[i])) {
+      let j = i + 1;
+      while (j < chars.length && !isHan(chars[j])) j++;
+      out.push({ t: chars.slice(i, j).join(""), kind: "punct" });
+      i = j;
+      continue;
+    }
+    if (pinnedAt.has(i)) {
+      const p = pinnedAt.get(i);
+      out.push({ t: p.t, kind: p.kind, gram: p.gram, vocab: p.vocab, n: p.n });
+      i += p.len;
+      continue;
+    }
+    // Compute max safe Han length before hitting non-Han or a pinned curated span
+    let maxSafeL = 0;
+    while (maxSafeL < 8 && i + maxSafeL < chars.length && isHan(chars[i + maxSafeL]) && !pinnedCover.has(i + maxSafeL)) {
+      maxSafeL++;
+    }
+    let hit = null;
+    // 1. Multi-char TOCFL vocab notes (longest first) — prevents 1-char grammar tokens from splitting compounds like 一直/就是/才能
+    for (let L = maxSafeL; L >= 2; L--) {
+      const w = chars.slice(i, i + L).join("");
+      const n = S.noteByWord.get(w);
+      if (n) { hit = { t: w, kind: "word", gram: null, vocab: null, n }; break; }
+    }
+    // 2. Multi-char CC-CEDICT words (with 1-char lookahead so weak 2-char CEDICT matches like 在台/還清 don't split TOCFL words like 台灣/清楚)
+    if (!hit && S.ced) {
+      for (let L = maxSafeL; L >= 2; L--) {
+        const w = chars.slice(i, i + L).join("");
+        if (!S.ced.has(w)) continue;
+        if (L === 2 && i + 2 < chars.length && isHan(chars[i + 2]) && !pinnedCover.has(i + 1) && !pinnedCover.has(i + 2)) {
+          const next2 = chars.slice(i + 1, i + 3).join("");
+          if (S.noteByWord.has(next2)) continue;
+        }
+        hit = { t: w, kind: "word", gram: null, vocab: null, n: null };
+        break;
+      }
+    }
+    // 3. Single-char fallback (1-char grammar marker, 1-char curated vocab, or single Hanzi)
+    if (!hit) {
+      const ch = chars[i];
+      if (gramMap.has(ch)) {
+        hit = { t: ch, kind: "gram", gram: gramMap.get(ch), vocab: vocabMap.get(ch) || null, n: S.noteByWord.get(ch) || null };
+      } else if (vocabMap.has(ch)) {
+        hit = { t: ch, kind: "vocab", gram: null, vocab: vocabMap.get(ch), n: S.noteByWord.get(ch) || null };
+      } else {
+        hit = { t: ch, kind: "word", gram: null, vocab: null, n: S.noteByWord.get(ch) || null };
+      }
+    }
+    out.push(hit);
+    i += [...hit.t].length;
+  }
+  return out;
+}
+
+VIEWS["doc-hieu"] = async (arg) => {
+  const renderSeq = (window._readRenderSeq = (window._readRenderSeq || 0) + 1);
+  if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
+  window._readAudioSeq = (window._readAudioSeq || 0) + 1;
+  window._stopReadAudio = null;
+
+  if (!S.readUI) {
+    S.readUI = {
+      bandFilter: "all",
+      statusFilter: "all",
+      searchQuery: "",
+      showHighlight: true,
+      showPinyin: false,
+      showTrans: false,
+      fontSize: "md",
+      speed: 1.0,
+      quizState: {}
+    };
+  }
+  const ui = S.readUI;
+  const passages = await getReadingPassages();
+  if (window._readRenderSeq !== renderSeq) return;
+  const curH = location.hash || "";
+  if (curH !== "#doc-hieu" && !curH.startsWith("#doc-hieu/")) return;
+
+  if (!passages.length) {
+    setView(`
+      <div class="max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-xl">
+        <div class="bg-paper-card rounded-2xl p-space-xl border border-border-subtle text-center flex flex-col items-center gap-3">
+          <span class="material-symbols-outlined text-[36px] text-primary" aria-hidden="true">auto_stories</span>
+          <h1 class="font-headline-md text-xl font-bold text-on-surface m-0">Chưa tải được kho bài đọc hiểu</h1>
+          <p class="text-sm text-on-surface-variant m-0">Vui lòng kiểm tra kết nối mạng và thử tải lại trang.</p>
+          <a href="#trang-chu" class="min-h-[40px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-xs font-semibold no-underline inline-flex items-center">Về Trang chủ</a>
+        </div>
+      </div>
+    `);
+    return;
+  }
+
+  const saved = getReadingSaved();
+  const saveReading = () => {
+    saveSettings().catch((err) => console.error("Failed to save reading progress:", err));
+    if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+  };
+  const BAND_META = {
+    A2: { label: "Band A · A2", tier: "tier-a" },
+    B1: { label: "Band B · B1", tier: "tier-b" },
+    B2: { label: "Band B · B2", tier: "tier-indigo" },
+    C:  { label: "Band C · C1–C2", tier: "tier-c" }
+  };
+
+  const selectedId = arg ? String(arg).trim() : "";
+  const passage = selectedId ? passages.find((p) => p.id === selectedId) : null;
+  if (selectedId && !passage) {
+    showToast("Không tìm thấy bài đọc yêu cầu.");
+    try { history.replaceState(null, "", "#doc-hieu"); } catch (e) {}
+  }
+
+  // ===================== MODE 1: PASSAGE READER (#doc-hieu/:id) =====================
+  if (passage) {
+    const meta = BAND_META[passage.band] || BAND_META.B1;
+    const hanTotal = readingHanCount(passage);
+    const isDone = Boolean(saved.completed[passage.id]);
+    const bestCpm = Number(saved.bestCpm[passage.id]) || 0;
+    const quizBest = Number(saved.quizBest[passage.id]) || 0;
+    const pIdx = passages.indexOf(passage);
+    const nextPassage = passages[pIdx + 1] || passages.find((p) => !saved.completed[p.id] && p.id !== passage.id) || null;
+    const prevPassage = pIdx > 0 ? passages[pIdx - 1] : null;
+    const vocabByWord = new Map((passage.vocab || []).map((v) => [v.w, v]));
+    const gramByToken = new Map();
+    for (const gp of (passage.grammarPoints || [])) {
+      for (const tk of (gp.tokens || [])) if (tk && !gramByToken.has(tk)) gramByToken.set(tk, gp);
+    }
+
+    const renderParagraphsHTML = () => (passage.paragraphs || []).map((para, pIndex) => {
+      const toks = segmentReadingParagraph(para.zh, passage);
+      const tokensHTML = toks.map((tk) => {
+        if (tk.kind === "punct") return `<span>${esc(tk.t)}</span>`;
+        const cls = tk.kind === "gram" ? "read-tok is-gram" : (tk.kind === "vocab" ? "read-tok is-vocab" : "read-tok");
+        const py = ui.showPinyin
+          ? ((tk.vocab && tk.vocab.py) || (tk.n && itemOf(tk.n).py) || (typeof pinyinProOf === "function" ? pinyinProOf(tk.t) : ""))
+          : "";
+        const inner = (ui.showPinyin && py) ? `<ruby>${esc(tk.t)}<rt>${esc(py)}</rt></ruby>` : esc(tk.t);
+        return `<button type="button" class="${cls}" data-read-tok="${esc(tk.t)}" aria-pressed="false">${inner}</button>`;
+      }).join("");
+      return `
+        <div class="read-para flex flex-col gap-2" data-read-para="${pIndex}">
+          <div class="leading-loose" lang="zh-Hant">${tokensHTML}</div>
+          <div class="read-trans-box text-sm text-on-surface-variant font-sans leading-relaxed pt-2 border-t border-border-subtle/70 ${ui.showTrans ? "" : "hidden"}">${esc(para.vn || "")}</div>
+        </div>
+      `;
+    }).join("");
+
+    const questions = Array.isArray(passage.questions) ? passage.questions : [];
+    const optLetters = ["A", "B", "C", "D"];
+
+    const renderQuizHTML = () => {
+      const qPicked = ui.quizState[passage.id] || {};
+      return questions.map((q, qi) => {
+        const chosen = qPicked[qi];
+        const answered = typeof chosen === "number";
+        return `
+        <div class="p-3.5 rounded-xl bg-paper-base border border-border-subtle flex flex-col gap-2.5" data-read-q="${qi}">
+          <div class="flex items-start gap-2">
+            <span class="w-6 h-6 rounded-full bg-primary-container text-on-primary font-code text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${qi + 1}</span>
+            <p class="font-serif text-base font-semibold text-on-surface m-0 leading-snug" lang="zh-Hant">${esc(q.q)}</p>
+          </div>
+          <div class="flex flex-col gap-1.5">
+            ${(q.opts || []).map((opt, oi) => {
+              let cls = "read-quiz-opt";
+              if (answered) {
+                if (oi === q.ans) cls += " is-correct";
+                else if (oi === chosen) cls += " is-wrong";
+              }
+              return `
+                <button type="button" class="${cls}" data-read-qidx="${qi}" data-read-oidx="${oi}" ${answered ? "disabled" : ""}>
+                  <span class="w-6 h-6 rounded-md bg-surface-container text-on-surface-variant font-code text-xs font-bold inline-flex items-center justify-center shrink-0">${optLetters[oi] || oi + 1}</span>
+                  <span class="font-serif text-sm sm:text-base flex-1" lang="zh-Hant">${esc(opt)}</span>
+                </button>
+              `;
+            }).join("")}
+          </div>
+          ${answered ? `
+            <div class="p-2.5 rounded-lg text-xs leading-relaxed ${chosen === q.ans ? "bg-jade-subtle text-secondary border border-secondary/20" : "bg-cinnabar-subtle text-primary border border-primary/20"}" role="status">
+              <strong>${chosen === q.ans ? "✓ Chính xác!" : "✕ Chưa đúng."}</strong> ${esc(q.explain || "")}
+            </div>
+          ` : ""}
+        </div>
+      `;
+      }).join("");
+    };
+
+    const renderVocabListHTML = () => (passage.vocab || []).map((v) => {
+      const inBox = Boolean(S.noteByWord && S.noteByWord.has(v.w) && S.settings && S.settings.extra && S.settings.extra[v.w]);
+      return `
+        <div class="p-2.5 rounded-xl bg-paper-base border border-border-subtle flex items-center justify-between gap-2 min-w-0">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" class="font-serif text-sm font-bold text-on-surface hover:text-primary bg-transparent border-0 p-0 cursor-pointer text-left" data-read-tok="${esc(v.w)}" lang="zh-Hant">${esc(v.w)}</button>
+              <span class="font-code text-xs text-primary">${esc(v.py || "")}</span>
+            </div>
+            <span class="text-xs text-on-surface-variant block truncate" title="${esc(v.vn || "")}">${esc(v.vn || "")}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button type="button" class="w-10 h-10 rounded-full bg-paper-card text-on-surface-variant hover:text-primary hover:bg-cinnabar-subtle flex items-center justify-center border border-border-subtle transition-colors" data-say="${esc(v.w)}" data-rate="0.92" title="Phát âm" aria-label="Phát âm ${esc(v.w)}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+            </button>
+            <button type="button" class="w-10 h-10 rounded-full ${inBox ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-card text-on-surface-variant hover:text-secondary hover:bg-jade-subtle border-border-subtle"} flex items-center justify-center border transition-colors" data-read-save-vocab="${esc(v.w)}" title="${inBox ? "Đã có trong Sổ từ" : "Lưu vào Sổ từ SRS"}" aria-label="${inBox ? "Đã lưu " + esc(v.w) : "Lưu " + esc(v.w) + " vào sổ từ"}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${inBox ? "bookmark_added" : "bookmark_add"}</span>
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    setView(`
+      <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-md w-full">
+        <!-- Compact Reader Top Bar -->
+        <section class="dicta-tier-scope ${meta.tier} flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-border-subtle">
+          <div class="flex items-center gap-2 flex-wrap min-w-0">
+            <a href="#doc-hieu" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs sm:text-sm font-semibold inline-flex items-center gap-1 no-underline whitespace-nowrap transition-colors">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+              <span>Danh sách bài đọc</span>
+            </a>
+            <span class="home-band-tier-pill">${esc(passage.bandLabel || passage.band)}</span>
+            <span class="home-band-status-pill bg-paper-card text-on-surface-variant border border-border-subtle font-code">${fmt(hanTotal)} chữ Hán</span>
+            ${bestCpm > 0 ? `<span id="readBestCpmBadge" class="home-band-status-pill bg-amber-subtle text-tertiary border border-tertiary/30 font-code">Kỷ lục: ${fmt(bestCpm)} chữ/phút</span>` : `<span id="readBestCpmBadge" class="hidden home-band-status-pill bg-amber-subtle text-tertiary border border-tertiary/30 font-code"></span>`}
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btnReadMarkDone" aria-pressed="${isDone}" class="min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${isDone ? "bg-secondary text-white border-secondary shadow-sm" : "bg-paper-card hover:bg-jade-subtle text-on-surface hover:text-secondary border-border-subtle"}">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${isDone ? "check_circle" : "task_alt"}</span>
+              <span id="btnReadMarkDoneLabel">${isDone ? "Đã hoàn thành" : "Đánh dấu đã đọc"}</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Main 8 + 4 Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+          <div class="lg:col-span-8 flex flex-col gap-space-md min-w-0">
+            <article class="dicta-lesson-card read-article-card ${meta.tier} p-4 sm:p-space-lg flex flex-col gap-space-md">
+              <!-- Passage Title -->
+              <div class="flex flex-col gap-1 pb-3 border-b border-border-subtle">
+                <span class="text-xs font-semibold text-on-surface-variant">${esc(passage.categoryName || "Đọc hiểu Đài Loan")}</span>
+                <h1 class="font-headline-lg text-2xl sm:text-3xl font-bold text-on-surface font-serif m-0 leading-snug" lang="zh-Hant">${esc(passage.title)}</h1>
+                <p class="text-sm text-on-surface-variant m-0">${esc(passage.titleVn || "")}</p>
+              </div>
+
+              <!-- Reading Speed Timer & Audio Follow-Along Deck -->
+              <div class="p-3 rounded-xl bg-surface-container-low border border-border-subtle flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <button type="button" id="btnReadTimer" aria-pressed="false" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors">
+                      <span class="material-symbols-outlined text-[18px]" id="iconReadTimer" aria-hidden="true">timer</span>
+                      <span id="labelReadTimer">Bắt đầu bấm giờ đọc</span>
+                    </button>
+                    <span id="readTimerClock" class="hidden px-2.5 py-1 rounded-lg bg-paper-card border border-border-subtle font-code text-xs font-bold text-primary">0:00</span>
+                    <span id="readCpmResult" class="text-xs font-semibold text-secondary" role="status"></span>
+                  </div>
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="btnReadAudioAll" aria-pressed="false" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1 transition-colors">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">volume_up</span>
+                      <span id="labelReadAudioAll">Nghe cả bài</span>
+                    </button>
+                    <button type="button" id="btnReadAudioStop" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-paper-card hover:bg-cinnabar-subtle text-on-surface-variant hover:text-primary border border-border-subtle text-xs font-semibold inline-flex items-center gap-1 transition-colors" title="Dừng đọc" aria-label="Dừng đọc cả bài">
+                      <span class="material-symbols-outlined text-[17px]" aria-hidden="true">stop_circle</span>
+                    </button>
+                    <div class="inline-flex items-center gap-1">
+                      ${[0.85, 1.0, 1.15].map((sp) => `<button type="button" class="read-speed-btn min-h-[40px] px-2 py-1 rounded-lg font-code text-xs border transition-colors ${ui.speed === sp ? "bg-secondary text-white border-secondary font-bold" : "bg-paper-card text-on-surface-variant border-border-subtle hover:bg-surface-container"}" data-read-speed="${sp}" aria-pressed="${ui.speed === sp}">${sp}x</button>`).join("")}
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Display Aid Toggles -->
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle/70">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <button type="button" id="btnReadHighlight" aria-pressed="${ui.showHighlight}" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${ui.showHighlight ? "bg-amber-subtle text-tertiary border-tertiary/30" : "bg-paper-card text-on-surface-variant border-border-subtle"}">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">auto_awesome</span>
+                      <span>Tô ngữ pháp</span>
+                    </button>
+                    <button type="button" id="btnReadPinyin" aria-pressed="${ui.showPinyin}" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-code font-semibold border transition-colors ${ui.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-card text-on-surface-variant border-border-subtle"}">
+                      Pīnyīn
+                    </button>
+                    <button type="button" id="btnReadTrans" aria-pressed="${ui.showTrans}" class="min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${ui.showTrans ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-card text-on-surface-variant border-border-subtle"}">
+                      <span class="material-symbols-outlined text-[16px]" aria-hidden="true">translate</span>
+                      <span>Dịch Việt</span>
+                    </button>
+                  </div>
+                  <div class="inline-flex items-center gap-1" aria-label="Cỡ chữ bài đọc">
+                    <button type="button" id="btnReadFontDown" class="w-10 h-10 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-bold transition-colors" title="Giảm cỡ chữ" aria-label="Giảm cỡ chữ">A-</button>
+                    <button type="button" id="btnReadFontUp" class="w-10 h-10 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-bold transition-colors" title="Tăng cỡ chữ" aria-label="Tăng cỡ chữ">A+</button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Sticky Inline Smart Lookup Card (Visible on BOTH Desktop & Mobile while scrolling!) -->
+              <div id="readingLookupCard" class="sticky top-[84px] z-20 p-3 rounded-xl bg-paper-card/95 backdrop-blur-md border border-border-subtle shadow-sm max-sm:max-h-[34vh] max-sm:overflow-y-auto" role="region" aria-live="polite" aria-label="Tra nhanh từ trong bài đọc">
+                <div class="flex items-center gap-2 text-xs text-on-surface-variant">
+                  <span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">touch_app</span>
+                  <span>Chạm vào bất kỳ từ chữ Hán nào bên dưới để xem Pinyin, nghĩa Việt, nghe giọng Đài Loan &amp; lưu 1 chạm vào Sổ từ SRS.</span>
+                </div>
+              </div>
+
+              <!-- Interactive Segmented Passage Body -->
+              <div id="readingPassageBody" class="read-body is-fs-${esc(ui.fontSize)} ${ui.showHighlight ? "is-hl-on" : ""} flex flex-col gap-3.5">
+                ${renderParagraphsHTML()}
+              </div>
+            </article>
+
+            <!-- TOCFL Reading Comprehension Quiz -->
+            <section class="bg-paper-card rounded-2xl p-4 sm:p-space-lg border border-border-subtle shadow-sm flex flex-col gap-3.5" id="readingQuizCard">
+              <div class="flex items-center justify-between gap-2 flex-wrap pb-2.5 border-b border-border-subtle">
+                <h2 class="font-headline-md text-base sm:text-lg font-bold text-on-surface m-0 flex items-center gap-2">
+                  <span class="material-symbols-outlined text-primary text-[20px]" aria-hidden="true">quiz</span>
+                  <span>Câu hỏi đọc hiểu chuẩn TOCFL (${questions.length} câu)</span>
+                </h2>
+                <div class="flex items-center gap-2">
+                  <span id="readQuizScorePill" class="px-2.5 py-1 rounded-lg bg-jade-subtle text-secondary font-code text-xs font-bold border border-secondary/20">
+                    ${quizBest > 0 ? `Tốt nhất: ${quizBest}/${questions.length}` : `0/${questions.length} câu`}
+                  </span>
+                  <button type="button" id="btnReadQuizReset" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-paper-base hover:bg-surface-container text-on-surface-variant border border-border-subtle text-xs font-semibold transition-colors">Làm lại</button>
+                </div>
+              </div>
+              <div id="readQuizList" class="flex flex-col gap-3">
+                ${renderQuizHTML()}
+              </div>
+            </section>
+
+            <!-- Prev / Next Passage Footer -->
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              ${prevPassage ? `<a href="#doc-hieu/${encodeURIComponent(prevPassage.id)}" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-semibold inline-flex items-center gap-1.5 no-underline max-w-[48%]"><span aria-hidden="true">←</span><span class="truncate">${esc(prevPassage.title)}</span></a>` : `<span></span>`}
+              ${nextPassage ? `<a href="#doc-hieu/${encodeURIComponent(nextPassage.id)}" class="min-h-[42px] px-3.5 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 no-underline max-w-[48%]"><span class="truncate">Bài tiếp: ${esc(nextPassage.title)}</span><span aria-hidden="true">→</span></a>` : ""}
+            </div>
+          </div>
+
+          <!-- Sticky Sidebar: Grammar Skeletons + Core Vocab -->
+          <aside class="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-space-md min-w-0">
+            <section class="bg-paper-card p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+                <h3 class="font-label-md text-xs font-bold text-on-surface uppercase m-0 flex items-center gap-1.5">
+                  <span class="w-1.5 h-3.5 rounded-full bg-tertiary inline-block"></span>
+                  <span>Khung ngữ pháp trong bài (${(passage.grammarPoints || []).length})</span>
+                </h3>
+                <span class="text-[11px] text-outline">Bấm để tô nổi</span>
+              </div>
+              <div class="flex flex-col gap-2">
+                ${(passage.grammarPoints || []).map((gp, gi) => `
+                  <button type="button" class="text-left p-2.5 rounded-xl bg-paper-base hover:bg-amber-subtle border border-border-subtle transition-colors flex flex-col gap-0.5 cursor-pointer" data-read-gram-idx="${gi}">
+                    <span class="font-serif text-sm font-bold text-tertiary" lang="zh-Hant">${esc(gp.pattern)}</span>
+                    <span class="text-xs text-on-surface-variant">${esc(gp.meaning)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </section>
+
+            <section class="bg-paper-card p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col gap-2.5">
+              <div class="flex items-center justify-between gap-2 pb-2 border-b border-border-subtle">
+                <h3 class="font-label-md text-xs font-bold text-on-surface uppercase m-0 flex items-center gap-1.5">
+                  <span class="w-1.5 h-3.5 rounded-full bg-secondary inline-block"></span>
+                  <span>Từ vựng cốt lõi (${(passage.vocab || []).length})</span>
+                </h3>
+                <button type="button" id="btnReadSaveAllVocab" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-cinnabar-subtle text-primary hover:bg-primary-container hover:text-on-primary text-xs font-semibold transition-colors">Lưu tất cả</button>
+              </div>
+              <div id="readVocabList" class="flex flex-col gap-2">
+                ${renderVocabListHTML()}
+              </div>
+              ${(passage.vocab || []).length >= 3 ? `
+                <button type="button" id="btnReadMatchVocab" class="min-h-[42px] w-full mt-1 px-3.5 py-2 rounded-xl bg-jade-subtle hover:bg-secondary text-secondary hover:text-white border border-secondary/30 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">style</span>
+                  <span>Ghép cặp ${(passage.vocab || []).length} từ bài này →</span>
+                </button>
+              ` : ""}
+            </section>
+          </aside>
+        </div>
+      </div>
+    `);
+
+    // ---- Interactive Lookup Card Renderer ----
+    const lookupCard = $("#readingLookupCard");
+    const bodyEl = $("#readingPassageBody");
+    let activeLookupWord = "";
+    const syncMarkDoneUI = () => {
+      const doneNow = Boolean(getReadingSaved().completed[passage.id]);
+      const btn = $("#btnReadMarkDone");
+      const lbl = $("#btnReadMarkDoneLabel");
+      if (btn) {
+        btn.setAttribute("aria-pressed", String(doneNow));
+        btn.className = `min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors ${doneNow ? "bg-secondary text-white border-secondary shadow-sm" : "bg-paper-card hover:bg-jade-subtle text-on-surface hover:text-secondary border-border-subtle"}`;
+        const ic = btn.querySelector(".material-symbols-outlined");
+        if (ic) ic.textContent = doneNow ? "check_circle" : "task_alt";
+      }
+      if (lbl) lbl.textContent = doneNow ? "Đã hoàn thành" : "Đánh dấu đã đọc";
+    };
+
+    const showLookupForWord = (w) => {
+      if (!w || !lookupCard) return;
+      activeLookupWord = w;
+      const pv = vocabByWord.get(w) || null;
+      const gp = gramByToken.get(w) || null;
+      const n = S.noteByWord.get(w) || null;
+      const it = n ? itemOf(n) : null;
+      const ced = typeof cedFirst === "function" ? cedFirst(w) : null;
+      const customVi = S.vi ? S.vi.get(w) : null;
+      const py = (pv && pv.py) || (customVi && customVi.py) || (it && it.py) || (ced && ced[0] && ced[0][0]) || (typeof pinyinProOf === "function" ? pinyinProOf(w) : "");
+      let liveVn = (pv && pv.vn) || (customVi && customVi.vn) || (n ? meaningOf(n) : "") || (ced && ced[0] ? ced[0][1].split("/").slice(0, 3).join("; ") : "");
+      const needsAutoVi = !((pv && pv.vn) || (customVi && customVi.vn) || (n && meaningOf(n)));
+      const lvl = n ? noteLevel(n) : 0;
+      const inBox = Boolean(S.noteByWord && S.noteByWord.has(w) && S.settings && S.settings.extra && S.settings.extra[w]);
+
+      lookupCard.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-2.5">
+          <div class="min-w-0 flex-1 flex flex-col gap-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <strong class="font-serif text-xl font-bold text-on-surface" lang="zh-Hant">${esc(w)}</strong>
+              ${py ? `<span class="font-code text-xs font-semibold text-primary">${esc(py)}</span>` : ""}
+              ${lvl > 0 ? `<span class="pill lv-${lvl}">${esc(LEVELS[lvl])}</span>` : ""}
+              ${gp ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-subtle text-tertiary border border-tertiary/30">Ngữ pháp: ${esc(gp.pattern)}</span>` : ""}
+            </div>
+            <div id="readLookupMeaning" class="text-xs sm:text-sm text-on-surface-variant leading-snug break-words">
+              ${liveVn ? esc(liveVn) : '<span class="text-outline italic">Chưa có nghĩa sẵn — bấm "Dịch Việt" hoặc "Chi tiết".</span>'}
+              ${needsAutoVi ? ' <button type="button" id="btnReadLookupTranslate" class="text-secondary hover:underline font-semibold bg-transparent border-0 p-0 cursor-pointer ml-1">Dịch Việt</button>' : ""}
+            </div>
+            ${gp ? `<div class="text-xs text-tertiary font-medium">Khung câu: <strong>${esc(gp.pattern)}</strong> → ${esc(gp.meaning)}</div>` : ""}
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap shrink-0">
+            <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-jade-subtle text-secondary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(w)}" data-rate="0.92" title="Nghe phát âm Đài Loan" aria-label="Nghe ${esc(w)}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">volume_up</span>
+            </button>
+            <button type="button" class="w-10 h-10 rounded-full bg-paper-base hover:bg-amber-subtle text-tertiary border border-border-subtle flex items-center justify-center transition-colors" data-say="${esc(w)}" data-rate="0.72" title="Nghe chậm 0.72x" aria-label="Nghe chậm ${esc(w)}">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">record_voice_over</span>
+            </button>
+            <button type="button" id="btnReadLookupSave" class="min-h-[40px] px-3 py-1.5 rounded-xl text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${inBox ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-primary-container hover:bg-primary text-on-primary border-transparent"}">
+              <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${inBox ? "bookmark_added" : "bookmark_add"}</span>
+              <span>${inBox ? "Đã trong sổ" : "+ Sổ từ"}</span>
+            </button>
+            <a href="#tu/${encodeURIComponent(w)}" class="min-h-[40px] px-2.5 py-1.5 rounded-xl bg-paper-base hover:bg-surface-container text-on-surface border border-border-subtle text-xs font-semibold inline-flex items-center no-underline transition-colors">Chi tiết →</a>
+            <button type="button" id="btnReadLookupClose" class="w-10 h-10 rounded-full bg-paper-base hover:bg-surface-container text-on-surface-variant border border-border-subtle flex items-center justify-center transition-colors" title="Đóng tra nhanh" aria-label="Đóng tra nhanh">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+      `;
+
+      const btnSave = $("#btnReadLookupSave");
+      if (btnSave) {
+        btnSave.onclick = async () => {
+          const already = Boolean(S.noteByWord && S.noteByWord.has(w) && S.settings && S.settings.extra && S.settings.extra[w]);
+          if (already) { showToast(`"${w}" đã có trong Sổ từ SRS của bạn!`); return; }
+          await saveWordToNotebook(w, py, liveVn || (gp ? gp.meaning : ""), passage.band || "Đọc hiểu", { where: "Đọc hiểu" });
+          showLookupForWord(w);
+          const vHost = $("#readVocabList");
+          if (vHost) { vHost.innerHTML = renderVocabListHTML(); bindVocabButtons(); bindTokenClicks(); }
+        };
+      }
+      const btnTr = $("#btnReadLookupTranslate");
+      if (btnTr) {
+        btnTr.onclick = async () => {
+          btnTr.disabled = true;
+          btnTr.textContent = "Đang dịch…";
+          const res = await autoTranslateZhToVi(w);
+          const mEl = $("#readLookupMeaning");
+          if (res && mEl) {
+            liveVn = res;
+            mEl.textContent = res;
+            if (S.vi) S.vi.set(w, Object.assign({}, S.vi.get(w) || {}, { vn: res, py }));
+          } else if (btnTr) {
+            btnTr.disabled = false;
+            btnTr.textContent = "Dịch Việt";
+            showToast("Không dịch tự động được lúc này.");
+          }
+        };
+      }
+      const btnClose = $("#btnReadLookupClose");
+      if (btnClose) {
+        btnClose.onclick = () => {
+          activeLookupWord = "";
+          document.querySelectorAll(".read-tok.is-active").forEach((el) => { el.classList.remove("is-active"); el.setAttribute("aria-pressed", "false"); });
+          document.querySelectorAll(".read-tok.is-gram-focus").forEach((el) => el.classList.remove("is-gram-focus"));
+          lookupCard.innerHTML = `<div class="flex items-center gap-2 text-xs text-on-surface-variant"><span class="material-symbols-outlined text-[18px] text-secondary shrink-0" aria-hidden="true">touch_app</span><span>Chạm vào bất kỳ từ chữ Hán nào bên dưới để xem Pinyin, nghĩa Việt, nghe giọng Đài Loan &amp; lưu 1 chạm vào Sổ từ SRS.</span></div>`;
+        };
+      }
+    };
+
+    const bindTokenClicks = () => {
+      document.querySelectorAll("[data-read-tok]").forEach((btn) => {
+        btn.onclick = () => {
+          const w = btn.dataset.readTok;
+          if (!w) return;
+          document.querySelectorAll(".read-tok.is-active").forEach((el) => { el.classList.remove("is-active"); el.setAttribute("aria-pressed", "false"); });
+          document.querySelectorAll(".read-tok.is-gram-focus").forEach((el) => el.classList.remove("is-gram-focus"));
+          if (btn.classList.contains("read-tok")) {
+            btn.classList.add("is-active");
+            btn.setAttribute("aria-pressed", "true");
+          }
+          showLookupForWord(w);
+        };
+      });
+    };
+    bindTokenClicks();
+
+    // Grammar sidebar highlight focus
+    document.querySelectorAll("[data-read-gram-idx]").forEach((btn) => {
+      btn.onclick = () => {
+        const gp = (passage.grammarPoints || [])[Number(btn.dataset.readGramIdx)];
+        if (!gp) return;
+        if (!ui.showHighlight && bodyEl) {
+          ui.showHighlight = true;
+          bodyEl.classList.add("is-hl-on");
+          const hb = $("#btnReadHighlight");
+          if (hb) {
+            hb.setAttribute("aria-pressed", "true");
+            hb.className = "min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors bg-amber-subtle text-tertiary border-tertiary/30";
+          }
+        }
+        document.querySelectorAll(".read-tok.is-active").forEach((el) => { el.classList.remove("is-active"); el.setAttribute("aria-pressed", "false"); });
+        document.querySelectorAll(".read-tok.is-gram-focus").forEach((el) => el.classList.remove("is-gram-focus"));
+        const tokSet = new Set(gp.tokens || []);
+        let firstMatch = null;
+        document.querySelectorAll("#readingPassageBody .read-tok").forEach((el) => {
+          if (tokSet.has(el.dataset.readTok)) {
+            el.classList.add("is-gram-focus");
+            if (!firstMatch) firstMatch = el;
+          }
+        });
+        if (firstMatch) firstMatch.scrollIntoView({ behavior: "smooth", block: "center" });
+        if (gp.tokens && gp.tokens[0]) showLookupForWord(gp.tokens[0]);
+      };
+    });
+
+    // Core vocab save & Fast Match integration
+    const bindVocabButtons = () => {
+      document.querySelectorAll("[data-read-save-vocab]").forEach((btn) => {
+        btn.onclick = async () => {
+          const w = btn.dataset.readSaveVocab;
+          const v = vocabByWord.get(w);
+          if (!v) return;
+          const already = Boolean(S.noteByWord && S.noteByWord.has(w) && S.settings && S.settings.extra && S.settings.extra[w]);
+          if (already) { showToast(`"${w}" đã có trong Sổ từ SRS!`); return; }
+          await saveWordToNotebook(v.w, v.py, v.vn, passage.band || "Đọc hiểu", { where: "Đọc hiểu" });
+          const vHost = $("#readVocabList");
+          if (vHost) { vHost.innerHTML = renderVocabListHTML(); bindVocabButtons(); bindTokenClicks(); }
+          if (activeLookupWord === v.w) showLookupForWord(activeLookupWord);
+        };
+      });
+    };
+    bindVocabButtons();
+
+    const btnSaveAllV = $("#btnReadSaveAllVocab");
+    if (btnSaveAllV) {
+      btnSaveAllV.onclick = async () => {
+        let added = 0;
+        for (const v of (passage.vocab || [])) {
+          const already = Boolean(S.noteByWord && S.noteByWord.has(v.w) && S.settings && S.settings.extra && S.settings.extra[v.w]);
+          if (already) continue;
+          await saveWordToNotebook(v.w, v.py, v.vn, passage.band || "Đọc hiểu", { where: "Đọc hiểu", silent: true, skipSave: true });
+          added++;
+        }
+        if (added > 0) {
+          try { await saveSettings(); } catch (e) {}
+        }
+        const vHost = $("#readVocabList");
+        if (vHost) { vHost.innerHTML = renderVocabListHTML(); bindVocabButtons(); bindTokenClicks(); }
+        if (activeLookupWord && vocabByWord.has(activeLookupWord)) showLookupForWord(activeLookupWord);
+        showToast(added > 0 ? `Đã lưu ${added} từ cốt lõi vào Sổ từ SRS!` : "Toàn bộ từ cốt lõi bài này đã có trong Sổ từ!");
+      };
+    }
+
+    const btnMatchV = $("#btnReadMatchVocab");
+    if (btnMatchV) {
+      btnMatchV.onclick = () => {
+        const items = (passage.vocab || []).map((v, i) => ({
+          id: `read_${passage.id}_${i}`,
+          n: S.noteByWord.get(v.w) || null,
+          w: v.w,
+          py: v.py || "",
+          pos: "",
+          meaning: v.vn || "",
+          fullMeaning: v.vn || "",
+          source: "practice",
+          lapses: 0,
+          cardType: "rec"
+        })).filter((it) => it.w && it.meaning);
+        if (!items.length) return;
+        if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
+        stopReadAudio();
+        window._stopReadAudio = null;
+        try { history.pushState(null, "", "#hoc/ghep-cap"); } catch (e) {}
+        document.querySelectorAll("[data-view]").forEach((a) => {
+          if (a.dataset.view === "thu-muc") a.setAttribute("aria-current", "page");
+          else a.removeAttribute("aria-current");
+        });
+        startMatchSession({ scope: "practice", customItems: items, listenMode: false });
+      };
+    }
+
+    // ---- Reading Speed (CPM) Timer ----
+    let timerRunning = false;
+    let timerStart = 0;
+    const btnTimer = $("#btnReadTimer");
+    const iconTimer = $("#iconReadTimer");
+    const labelTimer = $("#labelReadTimer");
+    const clockEl = $("#readTimerClock");
+    const cpmResEl = $("#readCpmResult");
+    const fmtClock = (ms) => {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    };
+    if (btnTimer) {
+      btnTimer.onclick = () => {
+        if (!timerRunning) {
+          timerRunning = true;
+          timerStart = Date.now();
+          btnTimer.setAttribute("aria-pressed", "true");
+          btnTimer.className = "min-h-[40px] px-3.5 py-1.5 rounded-xl bg-secondary hover:bg-secondary/90 text-white text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors";
+          if (iconTimer) iconTimer.textContent = "check_circle";
+          if (labelTimer) labelTimer.textContent = "Đọc xong · tính tốc độ";
+          if (clockEl) { clockEl.textContent = "0:00"; clockEl.classList.remove("hidden"); }
+          if (cpmResEl) cpmResEl.textContent = "";
+          window._readTimer = setInterval(() => {
+            if (clockEl) clockEl.textContent = fmtClock(Date.now() - timerStart);
+          }, 500);
+        } else {
+          timerRunning = false;
+          if (window._readTimer) { clearInterval(window._readTimer); window._readTimer = null; }
+          const elapsedSec = Math.max(0.5, (Date.now() - timerStart) / 1000);
+          btnTimer.setAttribute("aria-pressed", "false");
+          btnTimer.className = "min-h-[40px] px-3.5 py-1.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 transition-colors";
+          if (iconTimer) iconTimer.textContent = "timer";
+          if (labelTimer) labelTimer.textContent = "Đo lại tốc độ đọc";
+          if (elapsedSec < 3) {
+            if (cpmResEl) cpmResEl.textContent = "Hãy đọc tối thiểu 3 giây để đo chính xác!";
+            return;
+          }
+          const cpm = Math.min(1200, Math.max(10, Math.round((hanTotal / elapsedSec) * 60)));
+          const tierTxt = cpm >= 180 ? "🔥 Tốc độ TOCFL rất tốt!" : (cpm >= 110 ? "✨ Nhịp đọc ổn định!" : "🌱 Đang làm quen — đọc lại sẽ nhanh hơn!");
+          if (cpmResEl) cpmResEl.textContent = `${fmt(cpm)} chữ/phút · ${tierTxt}`;
+          const curSaved = getReadingSaved();
+          if (cpm > (Number(curSaved.bestCpm[passage.id]) || 0)) {
+            curSaved.bestCpm[passage.id] = cpm;
+            const badge = $("#readBestCpmBadge");
+            if (badge) { badge.textContent = `Kỷ lục: ${fmt(cpm)} chữ/phút`; badge.classList.remove("hidden"); }
+          }
+          curSaved.completed[passage.id] = Math.max(Date.now(), (Number(curSaved.completedRemoved[passage.id]) || 0) + 1);
+          delete curSaved.completedRemoved[passage.id];
+          syncMarkDoneUI();
+          saveReading();
+        }
+      };
+    }
+
+    // ---- Audio Follow-Along ----
+    let activeAudioParaIdx = -1;
+    const stopReadAudio = () => {
+      activeAudioParaIdx = -1;
+      window._readAudioSeq = (window._readAudioSeq || 0) + 1;
+      window._dialoguePlayId = (window._dialoguePlayId || 0) + 1;
+      if (window._dialogueTimer) { clearTimeout(window._dialogueTimer); window._dialogueTimer = null; }
+      if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+      document.querySelectorAll(".read-para.is-speaking-para").forEach((el) => el.classList.remove("is-speaking-para"));
+      const b = $("#btnReadAudioAll");
+      const l = $("#labelReadAudioAll");
+      if (b) b.setAttribute("aria-pressed", "false");
+      if (l) l.textContent = "Nghe cả bài";
+    };
+    window._stopReadAudio = stopReadAudio;
+
+    const startReadAudioFrom = (startIdx) => {
+      if (!("speechSynthesis" in window)) {
+        showToast("Trình duyệt này chưa hỗ trợ đọc tự động (TTS).");
+        return;
+      }
+      stopReadAudio();
+      const mySeq = window._readAudioSeq;
+      const b = $("#btnReadAudioAll");
+      const l = $("#labelReadAudioAll");
+      if (b) b.setAttribute("aria-pressed", "true");
+      if (l) l.textContent = "Đang đọc…";
+      const paras = passage.paragraphs || [];
+      let pIdxAudio = Math.max(0, startIdx || 0);
+      const playNextPara = () => {
+        if (window._readAudioSeq !== mySeq) return;
+        document.querySelectorAll(".read-para.is-speaking-para").forEach((el) => el.classList.remove("is-speaking-para"));
+        if (pIdxAudio >= paras.length) { stopReadAudio(); return; }
+        activeAudioParaIdx = pIdxAudio;
+        const curEl = document.querySelector(`[data-read-para="${pIdxAudio}"]`);
+        if (curEl) curEl.classList.add("is-speaking-para");
+        const text = paras[pIdxAudio].zh || "";
+        pIdxAudio++;
+        playDialogueAudio([{ speaker: "female", text }], ui.speed || 1.0, () => {
+          if (window._readAudioSeq !== mySeq) return;
+          playNextPara();
+        });
+      };
+      playNextPara();
+    };
+
+    const btnAudioAll = $("#btnReadAudioAll");
+    const btnAudioStop = $("#btnReadAudioStop");
+    if (btnAudioStop) btnAudioStop.onclick = stopReadAudio;
+    if (btnAudioAll) {
+      btnAudioAll.onclick = () => {
+        if (btnAudioAll.getAttribute("aria-pressed") === "true") { stopReadAudio(); return; }
+        startReadAudioFrom(0);
+      };
+    }
+
+    document.querySelectorAll(".read-speed-btn").forEach((btn) => {
+      btn.onclick = () => {
+        ui.speed = Number(btn.dataset.readSpeed || 1.0);
+        document.querySelectorAll(".read-speed-btn").forEach((b) => {
+          const on = Number(b.dataset.readSpeed || 1.0) === ui.speed;
+          b.setAttribute("aria-pressed", String(on));
+          b.className = `read-speed-btn min-h-[40px] px-2 py-1 rounded-lg font-code text-xs border transition-colors ${on ? "bg-secondary text-white border-secondary font-bold" : "bg-paper-card text-on-surface-variant border-border-subtle hover:bg-surface-container"}`;
+        });
+        if (activeAudioParaIdx >= 0) {
+          startReadAudioFrom(activeAudioParaIdx);
+        }
+      };
+    });
+
+    // ---- Display Aid Toggles ----
+    const btnHl = $("#btnReadHighlight");
+    if (btnHl && bodyEl) {
+      btnHl.onclick = () => {
+        ui.showHighlight = !ui.showHighlight;
+        btnHl.setAttribute("aria-pressed", String(ui.showHighlight));
+        btnHl.className = `min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${ui.showHighlight ? "bg-amber-subtle text-tertiary border-tertiary/30" : "bg-paper-card text-on-surface-variant border-border-subtle"}`;
+        bodyEl.classList.toggle("is-hl-on", ui.showHighlight);
+      };
+    }
+    const btnPy = $("#btnReadPinyin");
+    if (btnPy && bodyEl) {
+      btnPy.onclick = () => {
+        const activeWord = (bodyEl.querySelector(".read-tok.is-active") || {}).dataset?.readTok || "";
+        const gramFocusWords = new Set([...bodyEl.querySelectorAll(".read-tok.is-gram-focus")].map((el) => el.dataset.readTok));
+        const speakingParaIdx = activeAudioParaIdx;
+        ui.showPinyin = !ui.showPinyin;
+        btnPy.setAttribute("aria-pressed", String(ui.showPinyin));
+        btnPy.className = `min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-code font-semibold border transition-colors ${ui.showPinyin ? "bg-cinnabar-subtle text-primary border-primary/30" : "bg-paper-card text-on-surface-variant border-border-subtle"}`;
+        bodyEl.innerHTML = renderParagraphsHTML();
+        bindTokenClicks();
+        if (activeWord) {
+          const matchEl = [...bodyEl.querySelectorAll(".read-tok")].find((el) => el.dataset.readTok === activeWord);
+          if (matchEl) { matchEl.classList.add("is-active"); matchEl.setAttribute("aria-pressed", "true"); }
+        }
+        if (gramFocusWords.size) {
+          bodyEl.querySelectorAll(".read-tok").forEach((el) => {
+            if (gramFocusWords.has(el.dataset.readTok)) el.classList.add("is-gram-focus");
+          });
+        }
+        if (speakingParaIdx >= 0) {
+          const spEl = bodyEl.querySelector(`[data-read-para="${speakingParaIdx}"]`);
+          if (spEl) spEl.classList.add("is-speaking-para");
+        }
+      };
+    }
+    const btnTr = $("#btnReadTrans");
+    if (btnTr) {
+      btnTr.onclick = () => {
+        ui.showTrans = !ui.showTrans;
+        btnTr.setAttribute("aria-pressed", String(ui.showTrans));
+        btnTr.className = `min-h-[40px] px-3 py-1.5 rounded-lg text-xs font-semibold border inline-flex items-center gap-1 transition-colors ${ui.showTrans ? "bg-jade-subtle text-secondary border-secondary/30" : "bg-paper-card text-on-surface-variant border-border-subtle"}`;
+        document.querySelectorAll(".read-trans-box").forEach((el) => el.classList.toggle("hidden", !ui.showTrans));
+      };
+    }
+    const fsOrder = ["sm", "md", "lg"];
+    const btnFsDown = $("#btnReadFontDown");
+    const btnFsUp = $("#btnReadFontUp");
+    const syncFsButtons = () => {
+      const idx = fsOrder.indexOf(ui.fontSize);
+      if (btnFsDown) { btnFsDown.disabled = idx <= 0; btnFsDown.classList.toggle("opacity-40", idx <= 0); }
+      if (btnFsUp) { btnFsUp.disabled = idx >= fsOrder.length - 1; btnFsUp.classList.toggle("opacity-40", idx >= fsOrder.length - 1); }
+    };
+    const applyFontSize = (nextFs) => {
+      ui.fontSize = nextFs;
+      if (bodyEl) {
+        bodyEl.classList.remove("is-fs-sm", "is-fs-md", "is-fs-lg");
+        bodyEl.classList.add(`is-fs-${nextFs}`);
+      }
+      syncFsButtons();
+    };
+    syncFsButtons();
+    if (btnFsDown) btnFsDown.onclick = () => applyFontSize(fsOrder[Math.max(0, fsOrder.indexOf(ui.fontSize) - 1)]);
+    if (btnFsUp) btnFsUp.onclick = () => applyFontSize(fsOrder[Math.min(fsOrder.length - 1, fsOrder.indexOf(ui.fontSize) + 1)]);
+
+    // ---- Mark Done Toggle ----
+    const btnDone = $("#btnReadMarkDone");
+    if (btnDone) {
+      btnDone.onclick = () => {
+        const curSaved = getReadingSaved();
+        if (curSaved.completed[passage.id]) {
+          curSaved.completedRemoved[passage.id] = Math.max(Date.now(), (Number(curSaved.completed[passage.id]) || 0) + 1);
+          delete curSaved.completed[passage.id];
+          showToast("Đã bỏ đánh dấu hoàn thành bài đọc.");
+        } else {
+          curSaved.completed[passage.id] = Math.max(Date.now(), (Number(curSaved.completedRemoved[passage.id]) || 0) + 1);
+          delete curSaved.completedRemoved[passage.id];
+          showToast(`✓ Đã đánh dấu hoàn thành "${passage.title}"!`);
+        }
+        syncMarkDoneUI();
+        saveReading();
+      };
+    }
+
+    // ---- Quiz Interactions ----
+    const quizListHost = $("#readQuizList");
+    const quizScorePill = $("#readQuizScorePill");
+    const bindQuizClicks = () => {
+      if (!quizListHost) return;
+      quizListHost.querySelectorAll("[data-read-qidx]").forEach((btn) => {
+        btn.onclick = () => {
+          const qi = Number(btn.dataset.readQidx);
+          const oi = Number(btn.dataset.readOidx);
+          if (!ui.quizState[passage.id]) ui.quizState[passage.id] = {};
+          ui.quizState[passage.id][qi] = oi;
+          const curState = ui.quizState[passage.id];
+          const okCnt = questions.filter((q, idx) => curState[idx] === q.ans).length;
+          const ansCnt = Object.keys(curState).length;
+          if (quizScorePill) quizScorePill.textContent = `${okCnt}/${questions.length} câu đúng`;
+          if (ansCnt >= questions.length) {
+            const curSaved = getReadingSaved();
+            if (okCnt > (Number(curSaved.quizBest[passage.id]) || 0)) curSaved.quizBest[passage.id] = okCnt;
+            if (!curSaved.completed[passage.id]) {
+              curSaved.completed[passage.id] = Math.max(Date.now(), (Number(curSaved.completedRemoved[passage.id]) || 0) + 1);
+              delete curSaved.completedRemoved[passage.id];
+              syncMarkDoneUI();
+            }
+            saveReading();
+            showToast(`Hoàn thành câu hỏi đọc hiểu: ${okCnt}/${questions.length} câu đúng!`);
+          }
+          quizListHost.innerHTML = renderQuizHTML();
+          bindQuizClicks();
+        };
+      });
+    };
+    bindQuizClicks();
+    const btnQuizReset = $("#btnReadQuizReset");
+    if (btnQuizReset) {
+      btnQuizReset.onclick = () => {
+        ui.quizState[passage.id] = {};
+        if (quizScorePill) quizScorePill.textContent = `0/${questions.length} câu`;
+        if (quizListHost) { quizListHost.innerHTML = renderQuizHTML(); bindQuizClicks(); }
+      };
+    }
+    return;
+  }
+
+  // ===================== MODE 2: READING LIBRARY LANDING (#doc-hieu) =====================
+  const completedCount = passages.filter((p) => Boolean(saved.completed[p.id])).length;
+  const cpmVals = passages.map((p) => Number(saved.bestCpm[p.id]) || 0).filter((v) => v > 0);
+  const avgCpm = cpmVals.length ? Math.round(cpmVals.reduce((a, b) => a + b, 0) / cpmVals.length) : 0;
+  const suggested = passages.find((p) => !saved.completed[p.id]) || passages[0];
+
+  const pillCls = (on) => on
+    ? "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-primary-container text-on-primary text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
+    : "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-paper-card text-on-surface-variant hover:bg-paper-muted text-xs font-medium border border-border-subtle transition-colors whitespace-nowrap";
+  const statusPillCls = (on) => on
+    ? "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-secondary text-white text-xs font-semibold shadow-sm transition-colors whitespace-nowrap"
+    : "min-h-[40px] inline-flex items-center px-3 py-1.5 rounded-lg bg-paper-card text-on-surface-variant hover:bg-paper-muted text-xs font-medium border border-border-subtle transition-colors whitespace-nowrap";
+
+  const renderLibraryGridHTML = () => {
+    const q = String(ui.searchQuery || "").trim().toLowerCase();
+    const list = passages.filter((p) => {
+      if (ui.bandFilter !== "all" && p.band !== ui.bandFilter) return false;
+      const done = Boolean(saved.completed[p.id]);
+      if (ui.statusFilter === "done" && !done) return false;
+      if (ui.statusFilter === "todo" && done) return false;
+      if (q) {
+        const hay = `${p.title} ${p.titleVn} ${p.summary} ${p.categoryName} ${(p.grammarPoints || []).map((g) => g.pattern).join(" ")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    if (!list.length) {
+      return `<div class="p-8 text-center text-sm text-on-surface-variant bg-paper-card rounded-2xl border border-border-subtle">Không tìm thấy bài đọc phù hợp với bộ lọc hiện tại.</div>`;
+    }
+    return `
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-space-md">
+        ${list.map((p) => {
+          const meta = BAND_META[p.band] || BAND_META.B1;
+          const chars = readingHanCount(p);
+          const done = Boolean(saved.completed[p.id]);
+          const cpm = Number(saved.bestCpm[p.id]) || 0;
+          const qBest = Number(saved.quizBest[p.id]) || 0;
+          const qTot = (p.questions || []).length;
+          return `
+            <a href="#doc-hieu/${encodeURIComponent(p.id)}" class="dicta-topic-card ${meta.tier}${done ? " is-completed" : ""} no-underline text-left">
+              <div class="flex flex-col gap-1.5 w-full min-w-0">
+                <div class="flex items-center justify-between gap-1.5 flex-wrap">
+                  <span class="home-band-tier-pill">${esc(p.bandLabel || p.band)}</span>
+                  ${done
+                    ? `<span class="home-band-status-pill bg-jade-subtle text-secondary">✓ Đã đọc${cpm > 0 ? ` · ${fmt(cpm)} chữ/ph` : ""}</span>`
+                    : `<span class="text-[11px] font-code text-outline">${fmt(chars)} chữ · ~${Math.max(1, Math.round(chars / 120))} phút</span>`}
+                </div>
+                <h3 class="font-serif text-base font-bold dicta-topic-title leading-snug m-0 break-words" lang="zh-Hant">${esc(p.title)}</h3>
+                <div class="text-xs font-semibold text-on-surface-variant">${esc(p.titleVn || "")}</div>
+                <p class="text-xs text-on-surface-variant line-clamp-2 m-0 leading-relaxed">${esc(p.summary || "")}</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1 mt-1">
+                ${(p.grammarPoints || []).slice(0, 3).map((g) => `<span class="px-1.5 py-0.5 rounded bg-paper-base border border-border-subtle font-serif text-[11px] text-tertiary" lang="zh-Hant">${esc(g.pattern)}</span>`).join("")}
+              </div>
+              <div class="flex items-center justify-between text-xs pt-2 mt-auto border-t border-border-subtle/60 w-full">
+                <span class="font-code text-outline">${qBest > 0 ? `Quiz: ${qBest}/${qTot}` : `${fmt(chars)} chữ Hán`}</span>
+                <span class="font-semibold ${done ? "text-secondary" : "text-primary"}">${done ? "Đọc lại →" : "Đọc ngay →"}</span>
+              </div>
+            </a>
+          `;
+        }).join("")}
+      </div>
+    `;
+  };
+
+  setView(`
+    <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-lg w-full">
+      <!-- Cohesive Panda Banner -->
+      <section class="home-band-card vocab-parent-banner tier-a !flex-col md:!flex-row md:items-center !justify-between !gap-4">
+        <span class="home-band-watermark" aria-hidden="true" lang="zh-Hant">讀</span>
+        <div class="flex items-start gap-3.5 min-w-0 relative z-10">
+          <img src="img/home-grammar.jpg" alt="" width="56" height="56" loading="lazy" class="home-band-avatar shrink-0" onerror="this.onerror=null;this.src='img/icon-192.png'">
+          <div class="min-w-0 flex flex-col gap-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="home-band-tier-pill">${fmt(passages.length)} bài đọc Đài Loan · Band A2–C</span>
+              <span class="home-band-status-pill bg-jade-subtle text-secondary border border-secondary/20 font-code">✓ Đã đọc ${fmt(completedCount)}/${fmt(passages.length)} bài</span>
+              ${avgCpm > 0 ? `<span class="home-band-status-pill bg-amber-subtle text-tertiary border border-tertiary/30 font-code">TB: ${fmt(avgCpm)} chữ/phút</span>` : ""}
+            </div>
+            <h1 class="font-display text-2xl md:text-3xl text-on-surface font-semibold tracking-tight font-serif m-0 leading-tight">
+              Phòng Đọc Hiểu <span class="text-outline font-normal text-xl" lang="zh-Hant">閱讀</span>
+            </h1>
+            <p class="font-body-sm text-xs sm:text-sm text-on-surface-variant m-0 leading-relaxed max-w-2xl">
+              Luyện tốc độ đọc bài dài chuẩn Phồn thể Đài Loan: chạm trực tiếp vào từ để tra nghĩa &amp; lưu SRS 1 chạm, tô nổi khung ngữ pháp và bấm giờ đo tốc độ chữ/phút.
+            </p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0 relative z-10">
+          <a href="#doc-hieu/${encodeURIComponent(suggested.id)}" id="btnReadSuggested" class="min-h-[42px] px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold shadow-sm inline-flex items-center gap-1.5 no-underline transition-colors max-w-full">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">auto_stories</span>
+            <span class="truncate max-w-[210px]">${completedCount > 0 ? "Đọc tiếp" : "Bắt đầu"}: ${esc(suggested.title)}</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Filters & Search -->
+      <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle shadow-sm flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="text-xs font-bold text-outline uppercase mr-0.5">Band:</span>
+            ${[["all", `Tất cả (${passages.length})`], ["A2", `A2 (${passages.filter((p) => p.band === "A2").length})`], ["B1", `B1 (${passages.filter((p) => p.band === "B1").length})`], ["B2", `B2 (${passages.filter((p) => p.band === "B2").length})`], ["C", `C (${passages.filter((p) => p.band === "C").length})`]].map(([k, lbl]) => `<button type="button" class="${pillCls(ui.bandFilter === k)}" data-read-band="${k}" aria-pressed="${ui.bandFilter === k}">${lbl}</button>`).join("")}
+          </div>
+          <div class="dict-search-box relative flex items-center w-full sm:w-64 px-3">
+            <span class="material-symbols-outlined text-[18px] text-outline mr-1.5 shrink-0" aria-hidden="true">search</span>
+            <input id="readSearchInput" type="search" value="${esc(ui.searchQuery || "")}" placeholder="Tìm bài đọc, ngữ pháp..." class="w-full min-w-0 h-10 bg-transparent text-xs sm:text-sm text-on-surface placeholder:text-outline focus:outline-none" autocomplete="off">
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-wrap pt-2 border-t border-border-subtle/60">
+          <span class="text-xs font-bold text-outline uppercase mr-0.5">Trạng thái:</span>
+          ${[["all", "Tất cả"], ["todo", "Chưa đọc"], ["done", `✓ Đã đọc (${completedCount})`]].map(([k, lbl]) => `<button type="button" class="${statusPillCls(ui.statusFilter === k)}" data-read-status="${k}" aria-pressed="${ui.statusFilter === k}">${lbl}</button>`).join("")}
+        </div>
+      </section>
+
+      <div id="readLibraryGridHost">
+        ${renderLibraryGridHTML()}
+      </div>
+    </div>
+  `);
+
+  const refreshLibraryGrid = () => {
+    const host = $("#readLibraryGridHost");
+    if (host) host.innerHTML = renderLibraryGridHTML();
+  };
+  document.querySelectorAll("[data-read-band]").forEach((b) => {
+    b.onclick = () => {
+      ui.bandFilter = b.dataset.readBand;
+      document.querySelectorAll("[data-read-band]").forEach((el) => {
+        const on = el.dataset.readBand === ui.bandFilter;
+        el.setAttribute("aria-pressed", String(on));
+        el.className = pillCls(on);
+      });
+      refreshLibraryGrid();
+    };
+  });
+  document.querySelectorAll("[data-read-status]").forEach((b) => {
+    b.onclick = () => {
+      ui.statusFilter = b.dataset.readStatus;
+      document.querySelectorAll("[data-read-status]").forEach((el) => {
+        const on = el.dataset.readStatus === ui.statusFilter;
+        el.setAttribute("aria-pressed", String(on));
+        el.className = statusPillCls(on);
+      });
+      refreshLibraryGrid();
+    };
+  });
+  const sInp = $("#readSearchInput");
+  if (sInp) {
+    const refresh = () => {
+      ui.searchQuery = sInp.value || "";
+      refreshLibraryGrid();
+    };
+    sInp.oninput = refresh;
+    sInp.onsearch = refresh;
+  }
+};
+
+// =========================================================================
 // 5. TRA CỨU & NHẬP TỪ VỰNG (Exact Stitch Design + Hanzii VIP & Auto-Translate)
 // =========================================================================
 
@@ -10323,8 +11417,9 @@ function playDialogueAudio(input, speed = 0.9, onDone) {
       if (window._dialoguePlayId !== playId) return;
       window._dialogueTimer = setTimeout(speakNext, 220);
     };
-    u.onerror = () => {
+    u.onerror = (e) => {
       if (window._dialoguePlayId !== playId) return;
+      if (e && (e.error === "canceled" || e.error === "interrupted")) return;
       window._dialogueTimer = setTimeout(speakNext, 100);
     };
 
@@ -14486,6 +15581,7 @@ async function saveSettings() {
         if (mergedCrdt.grammarDoneRemoved !== undefined) out.grammarDoneRemoved = mergedCrdt.grammarDoneRemoved;
         if (mergedCrdt.grammarSentences !== undefined) out.grammarSentences = mergedCrdt.grammarSentences;
         if (mergedCrdt.grammarSentencesRemoved !== undefined) out.grammarSentencesRemoved = mergedCrdt.grammarSentencesRemoved;
+        if (mergedCrdt.reading !== undefined) out.reading = mergedCrdt.reading;
         if (mergedCrdt.dictation !== undefined) {
           out.dictation = mergedCrdt.dictation;
           // Preserve explicit local backward/forward navigation pos for the active dictation topic
@@ -14531,6 +15627,7 @@ async function loadProgress(opts = {}) {
       if (merged.grammarDoneRemoved !== undefined) loaded.grammarDoneRemoved = merged.grammarDoneRemoved;
       if (merged.grammarSentences !== undefined) loaded.grammarSentences = merged.grammarSentences;
       if (merged.grammarSentencesRemoved !== undefined) loaded.grammarSentencesRemoved = merged.grammarSentencesRemoved;
+      if (merged.reading !== undefined) loaded.reading = merged.reading;
       if (merged.dictation !== undefined) loaded.dictation = merged.dictation;
       S.settings = loaded;
       await saveSettings().catch(() => {});
@@ -14559,7 +15656,7 @@ function isUserEditingForm() {
 function refreshViewAfterSync() {
   if (!S.ready || isUserEditingForm()) return;
   const h = location.hash;
-  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap";
+  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu";
   if (isRefreshable) route({ preserveScroll: true });
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)
