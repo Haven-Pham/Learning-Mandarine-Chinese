@@ -1,0 +1,441 @@
+[
+  {
+    "id": "hz_ji_yi_si",
+    "band": "A1",
+    "chars": [
+      { "ch": "己", "py": "jǐ", "hv": "KỶ", "vn": "bản thân (自己)", "tip": "Miệng bên trái MỞ hẳn" },
+      { "ch": "已", "py": "yǐ", "hv": "DĨ", "vn": "đã rồi (已經)", "tip": "Nét sổ gập nhô lên NỬA chừng" },
+      { "ch": "巳", "py": "sì", "hv": "TỴ", "vn": "giờ Tỵ / địa chi", "tip": "ĐÓNG kín hoàn toàn trên đầu" }
+    ],
+    "questions": [
+      { "sentence": "他______經把今天的作業全部寫完了。", "vn": "Anh ấy đã viết xong toàn bộ bài tập hôm nay rồi.", "answer": "已" },
+      { "sentence": "出門在外要記得好好照顧自______的身體。", "vn": "Đi xa nhà phải nhớ chăm sóc thật tốt sức khỏe bản thân.", "answer": "己" }
+    ]
+  },
+  {
+    "id": "hz_mai_mai",
+    "band": "A1",
+    "chars": [
+      { "ch": "買", "py": "mǎi", "hv": "MÃI", "vn": "mua vào", "tip": "KHÔNG có bộ 士 trên đầu" },
+      { "ch": "賣", "py": "mài", "hv": "MẠI", "vn": "bán ra", "tip": "CÓ thêm chữ 士 (người bán) ở trên đầu" }
+    ],
+    "questions": [
+      { "sentence": "這家早餐店只______蛋餅、三明治和豆漿。", "vn": "Quán ăn sáng này chỉ bán bánh trứng cuộn, sandwich và sữa đậu nành.", "answer": "賣" },
+      { "sentence": "我想去便利商店______一張悠遊卡。", "vn": "Tôi muốn ra cửa hàng tiện lợi mua một chiếc thẻ EasyCard.", "answer": "買" }
+    ]
+  },
+  {
+    "id": "hz_bian_bian_ban",
+    "band": "B2",
+    "chars": [
+      { "ch": "辨", "py": "biàn", "hv": "BIỆN", "vn": "phân biệt (分辨)", "tip": "Giữa là bộ 刂 (dao phân tách)" },
+      { "ch": "辯", "py": "biàn", "hv": "BIỆN", "vn": "tranh biện (辯論)", "tip": "Giữa là bộ 言 (lời nói tranh luận)" },
+      { "ch": "辦", "py": "bàn", "hv": "BIỆN", "vn": "xử lý, làm (辦理)", "tip": "Giữa là bộ 力 (dùng sức làm việc)" }
+    ],
+    "questions": [
+      { "sentence": "請問外國學生要到哪個窗口______理居留證延期？", "vn": "Xin hỏi sinh viên nước ngoài cần tới quầy nào làm thủ tục gia hạn thẻ cư trú?", "answer": "辦" },
+      { "sentence": "光看外觀很難分______這兩種零件的材質差異。", "vn": "Chỉ nhìn bề ngoài rất khó phân biệt sự khác nhau về chất liệu của hai loại linh kiện này.", "answer": "辨" }
+    ]
+  },
+  {
+    "id": "hz_qing_jing_qing",
+    "band": "A2",
+    "chars": [
+      { "ch": "晴", "py": "qíng", "hv": "TÌNH", "vn": "trời nắng (晴天)", "tip": "Bộ 日 (mặt trời) bên trái" },
+      { "ch": "睛", "py": "jīng", "hv": "TINH", "vn": "con mắt (眼睛)", "tip": "Bộ 目 (con mắt) bên trái" },
+      { "ch": "精", "py": "jīng", "hv": "TINH", "vn": "tinh thần, xuất sắc (精彩)", "tip": "Bộ 米 (gạo tinh tuyển) bên trái" },
+      { "ch": "請", "py": "qǐng", "hv": "THỈNH", "vn": "mời, xin (請問)", "tip": "Bộ 言 (lời nói) bên trái" }
+    ],
+    "questions": [
+      { "sentence": "長時間看電腦螢幕對眼______很不好，記得定時休息。", "vn": "Nhìn màn hình máy tính lâu rất hại mắt, nhớ nghỉ định kỳ nhé.", "answer": "睛" },
+      { "sentence": "今天天氣非常______朗，很適合去陽明山走走。", "vn": "Hôm nay trời rất nắng đẹp, rất hợp lên Dương Minh Sơn đi dạo.", "answer": "晴" }
+    ]
+  },
+  {
+    "id": "hz_hou_hou",
+    "band": "A2",
+    "chars": [
+      { "ch": "候", "py": "hòu", "hv": "HẬU", "vn": "chờ đợi, lúc (時候/氣候)", "tip": "CÓ một nét sổ ngắn 丨 ở giữa" },
+      { "ch": "侯", "py": "hóu", "hv": "HẦU", "vn": "họ Hầu, tước hầu", "tip": "KHÔNG có nét sổ ngắn ở giữa" }
+    ],
+    "questions": [
+      { "sentence": "台灣的氣______比較潮濕，冬天北部常下雨。", "vn": "Khí hậu Đài Loan tương đối ẩm ướt, mùa đông miền Bắc hay mưa.", "answer": "候" },
+      { "sentence": "不好意思讓您久______了，您的餐點已經準備好囉！", "vn": "Ngại quá đã để quý khách chờ lâu, món ăn của bạn đã chuẩn bị xong rồi ạ!", "answer": "候" }
+    ]
+  },
+  {
+    "id": "hz_dai_dai",
+    "band": "A2",
+    "chars": [
+      { "ch": "帶", "py": "dài", "hv": "ĐỚI", "vn": "mang theo (攜帶)", "tip": "Dưới là bộ 巾 (dải khăn mang theo)" },
+      { "ch": "戴", "py": "dài", "hv": "ĐỚI", "vn": "đội, đeo lên người (戴眼鏡)", "tip": "Bên phải có bộ 戈 (đội mũ/đeo kính)" }
+    ],
+    "questions": [
+      { "sentence": "今天降雨機率很高，出門別忘了______雨傘。", "vn": "Hôm nay xác suất mưa rất cao, ra ngoài đừng quên mang ô.", "answer": "帶" },
+      { "sentence": "在醫院裡看診時，請務必全程配______口罩。", "vn": "Khi đi khám trong bệnh viện, vui lòng luôn đeo khẩu trang.", "answer": "戴" }
+    ]
+  },
+  {
+    "id": "hz_zai_zai",
+    "band": "A1",
+    "chars": [
+      { "ch": "在", "py": "zài", "hv": "TẠI", "vn": "ở tại, đang (在學校)", "tip": "Bên trong có chữ 土 (đất — nơi chốn)" },
+      { "ch": "再", "py": "zài", "hv": "TÁI", "vn": "lại lần nữa (再見)", "tip": "Hai tầng chồng lên nhau — lặp lại" }
+    ],
+    "questions": [
+      { "sentence": "這個問題我們先收集資料，明天______一起討論。", "vn": "Vấn đề này ta thu thập dữ liệu trước, ngày mai lại thảo luận cùng nhau.", "answer": "再" },
+      { "sentence": "他目前______新竹科學園區一家電子廠擔任工程師。", "vn": "Anh ấy hiện làm kỹ sư tại một nhà máy điện tử ở Khu Công nghệ Tân Trúc.", "answer": "在" }
+    ]
+  },
+  {
+    "id": "hz_zuo_zuo",
+    "band": "A2",
+    "chars": [
+      { "ch": "做", "py": "zuò", "hv": "TỐ", "vn": "làm cụ thể (做飯/做事)", "tip": "Chế tạo, làm việc đời thường cụ thể" },
+      { "ch": "作", "py": "zuò", "hv": "TÁC", "vn": "tác phẩm, công việc trừu tượng (作業/合作)", "tip": "Từ ghép Hán Việt trang trọng (工作, 作文)" }
+    ],
+    "questions": [
+      { "sentence": "這家公司很重視跨部門之間的團隊合______。", "vn": "Công ty này rất coi trọng sự hợp tác nhóm giữa các phòng ban.", "answer": "作" },
+      { "sentence": "她很喜歡週末在家自己______越南春捲請朋友吃。", "vn": "Cô ấy rất thích cuối tuần ở nhà tự làm gỏi cuốn Việt Nam mời bạn ăn.", "answer": "做" }
+    ]
+  },
+  {
+    "id": "hz_wen_jian_wen",
+    "band": "A2",
+    "chars": [
+      { "ch": "問", "py": "wèn", "hv": "VẤN", "vn": "hỏi (問題)", "tip": "Trong cửa 門 là 口 (cái miệng hỏi)" },
+      { "ch": "間", "py": "jiān", "hv": "GIAN", "vn": "khoảng, căn phòng (時間/房間)", "tip": "Trong cửa 門 là 日 (mặt trời qua khe cửa)" },
+      { "ch": "聞", "py": "wén", "hv": "VĂN", "vn": "nghe, tin tức (新聞)", "tip": "Trong cửa 門 là 耳 (cái tai nghe)" }
+    ],
+    "questions": [
+      { "sentence": "我每天早上搭捷運時都會滑手機看新______。", "vn": "Mỗi sáng đi MRT tôi đều lướt điện thoại xem tin tức.", "answer": "聞" },
+      { "sentence": "這______會議室下午三點已經被行銷部預約了。", "vn": "Phòng họp này lúc 3 giờ chiều đã được phòng marketing đặt trước rồi.", "answer": "間" }
+    ]
+  },
+  {
+    "id": "hz_mo_wei",
+    "band": "B1",
+    "chars": [
+      { "ch": "末", "py": "mò", "hv": "MẠT", "vn": "cuối cùng (週末/期末)", "tip": "Nét ngang TRÊN DÀI hơn nét dưới" },
+      { "ch": "未", "py": "wèi", "hv": "VỊ", "vn": "chưa, tương lai (未來/尚未)", "tip": "Nét ngang TRÊN NGẮN hơn nét dưới" }
+    ],
+    "questions": [
+      { "sentence": "你對______來三年的職涯發展有什麼規劃嗎？", "vn": "Bạn có kế hoạch gì cho phát triển sự nghiệp ba năm tương lai không?", "answer": "未" },
+      { "sentence": "這學期的期______報告需要在下週五前上傳到系統。", "vn": "Báo cáo cuối kỳ học kỳ này cần tải lên hệ thống trước thứ Sáu tuần sau.", "answer": "末" }
+    ]
+  },
+  {
+    "id": "hz_ba_bo",
+    "band": "B2",
+    "chars": [
+      { "ch": "拔", "py": "bá", "hv": "BẠT", "vn": "nhổ, rút ra (拔插頭/拔牙)", "tip": "Bên phải là 犮 (ít nét hơn)" },
+      { "ch": "撥", "py": "bō", "hv": "BÁT", "vn": "gọi điện, phân bổ (撥打/調撥)", "tip": "Bên phải là 發 (phát đi — bấm gọi/phân bổ)" }
+    ],
+    "questions": [
+      { "sentence": "離開辦公室前，請記得將不使用的電器插頭______掉。", "vn": "Trước khi rời văn phòng, nhớ rút phích cắm các thiết bị điện không dùng.", "answer": "拔" },
+      { "sentence": "如有急事，請直接______打我的分機號碼聯絡。", "vn": "Nếu có việc gấp, xin bấm gọi trực tiếp số máy lẻ của tôi để liên hệ.", "answer": "撥" }
+    ]
+  },
+  {
+    "id": "hz_wei_zheng",
+    "band": "B2",
+    "chars": [
+      { "ch": "微", "py": "wéi", "hv": "VI", "vn": "nhỏ nhẹ, ít (微糖/稍微)", "tip": "Giữa là 山 + 几 (nhỏ bé)" },
+      { "ch": "徵", "py": "zhēng", "hv": "TRƯNG", "vn": "tuyển dụng, đặc trưng (徵才/特徵)", "tip": "Giữa là 山 + 王 (tuyển người/dấu hiệu)" }
+    ],
+    "questions": [
+      { "sentence": "這家半導體大廠最近正在積極______才，開出不少工程師職缺。", "vn": "Hãng bán dẫn lớn này gần đây đang tích cực tuyển dụng, mở khá nhiều vị trí kỹ sư.", "answer": "徵" },
+      { "sentence": "今天的紅茶拿鐵請幫我做______糖去冰。", "vn": "Hồng trà sữa hôm nay phiền làm giúp tôi ít đường không đá.", "answer": "微" }
+    ]
+  },
+  {
+    "id": "hz_li_li",
+    "band": "B1",
+    "chars": [
+      { "ch": "歷", "py": "lì", "hv": "LỊCH", "vn": "lịch sử, lý lịch (履歷/經歷)", "tip": "Dưới là 止 (bước chân đã đi qua)" },
+      { "ch": "曆", "py": "lì", "hv": "LỊCH", "vn": "tờ lịch, dương lịch (行事曆/農曆)", "tip": "Dưới là 日 (ngày tháng mặt trời)" }
+    ],
+    "questions": [
+      { "sentence": "投遞履______前，最好先請學長姐幫忙檢查排版和用字。", "vn": "Trước khi gửi CV, tốt nhất nên nhờ anh chị khóa trên xem giúp bố cục và câu chữ.", "answer": "歷" },
+      { "sentence": "我已經把明天開會的時間加入共同行事______了。", "vn": "Tôi đã thêm giờ họp ngày mai vào lịch làm việc chung rồi.", "answer": "曆" }
+    ]
+  },
+  {
+    "id": "hz_xu_xu",
+    "band": "B1",
+    "chars": [
+      { "ch": "需", "py": "xū", "hv": "NHU", "vn": "cần, nhu cầu (需要/需求)", "tip": "Có bộ 雨 (mưa — cây cối cần mưa)" },
+      { "ch": "須", "py": "xū", "hv": "TU", "vn": "phải, bắt buộc (必須/須知)", "tip": "Trái là 彡, phải là 頁 (quy định bắt buộc)" }
+    ],
+    "questions": [
+      { "sentence": "這批急單必______在星期五中午前完成包裝出貨。", "vn": "Lô đơn gấp này bắt buộc phải hoàn tất đóng gói xuất hàng trước trưa thứ Sáu.", "answer": "須" },
+      { "sentence": "最近市場對高階伺服器的______求大幅成長。", "vn": "Gần đây nhu cầu thị trường đối với máy chủ cao cấp tăng trưởng mạnh.", "answer": "需" }
+    ]
+  },
+  {
+    "id": "hz_cai_cai",
+    "band": "B1",
+    "chars": [
+      { "ch": "採", "py": "cǎi", "hv": "THẢI", "vn": "thu mua, áp dụng (採購/採用)", "tip": "Bộ 扌 (bàn tay chọn mua/hái)" },
+      { "ch": "彩", "py": "cǎi", "hv": "THẢI", "vn": "màu sắc, rực rỡ (精彩/彩色)", "tip": "Bên phải có 彡 (sắc màu lấp lánh)" }
+    ],
+    "questions": [
+      { "sentence": "他在電子公司擔任______購專員，負責管理二十家供應商。", "vn": "Anh ấy làm chuyên viên thu mua tại công ty điện tử, phụ trách quản lý 20 nhà cung cấp.", "answer": "採" },
+      { "sentence": "這場專題演講內容非常精______，現場掌聲不斷。", "vn": "Buổi diễn thuyết chuyên đề này nội dung vô cùng xuất sắc, tiếng vỗ tay không ngớt.", "answer": "彩" }
+    ]
+  },
+  {
+    "id": "hz_zhu_wang_zhu",
+    "band": "A1",
+    "chars": [
+      { "ch": "住", "py": "zhù", "hv": "TRÚ", "vn": "ở, cư trú (住在桃園)", "tip": "Bộ 亻 (người ở trong nhà)" },
+      { "ch": "往", "py": "wǎng", "hv": "VÃNG", "vn": "hướng về (往前/以往)", "tip": "Bộ 彳 (bước đi hai phẩy)" },
+      { "ch": "注", "py": "zhù", "hv": "CHÚ", "vn": "chú ý, ghi chú (注意/注音)", "tip": "Bộ 氵 (nước đổ vào — tập trung)" }
+    ],
+    "questions": [
+      { "sentence": "過馬路的時候請______意左右來車。", "vn": "Khi sang đường xin chú ý xe cộ hai bên trái phải.", "answer": "注" },
+      { "sentence": "請問你現在______在學校宿舍還是外面租房子？", "vn": "Xin hỏi hiện tại bạn ở ký túc xá trường hay thuê nhà bên ngoài?", "answer": "住" }
+    ]
+  },
+  {
+    "id": "hz_pei_pei_pei",
+    "band": "B1",
+    "chars": [
+      { "ch": "陪", "py": "péi", "hv": "BỒI", "vn": "đi cùng, bầu bạn (陪伴)", "tip": "Bộ 阝 (đi kề bên nhau)" },
+      { "ch": "賠", "py": "péi", "hv": "BỒI", "vn": "bồi thường, lỗ vốn (賠償/賠錢)", "tip": "Bộ 貝 (tiền bạc đền bù)" },
+      { "ch": "培", "py": "péi", "hv": "BỒI", "vn": "bồi dưỡng, đào tạo (培訓/培養)", "tip": "Bộ 土 (vun đất trồng cây/đào tạo)" }
+    ],
+    "questions": [
+      { "sentence": "公司每季都會安排專業課程來______訓新進員工。", "vn": "Mỗi quý công ty đều sắp xếp khóa học chuyên môn để đào tạo nhân viên mới.", "answer": "培" },
+      { "sentence": "貨物如果在運送過程中損壞，物流公司必須負責______償。", "vn": "Nếu hàng hóa hư hại trong quá trình vận chuyển, công ty logistics phải chịu trách nhiệm bồi thường.", "answer": "賠" }
+    ]
+  },
+  {
+    "id": "hz_lan_lan",
+    "band": "A2",
+    "chars": [
+      { "ch": "藍", "py": "lán", "hv": "LAM", "vn": "màu xanh lam (藍色/藍芽)", "tip": "Đầu bộ 艹 (cỏ chàm nhuộm màu xanh)" },
+      { "ch": "籃", "py": "lán", "hv": "LAM", "vn": "cái giỏ, bóng rổ (籃球/菜籃)", "tip": "Đầu bộ 竹 (tre đan thành giỏ)" }
+    ],
+    "questions": [
+      { "sentence": "下課後他常跟同學去體育館打______球。", "vn": "Tan học anh ấy hay cùng bạn học ra nhà thi đấu chơi bóng rổ.", "answer": "籃" },
+      { "sentence": "今天天空一片蔚______，完全沒有烏雲。", "vn": "Hôm nay bầu trời một màu xanh ngắt, hoàn toàn không có mây đen.", "answer": "藍" }
+    ]
+  },
+  {
+    "id": "hz_zuo_zuo_seat",
+    "band": "A2",
+    "chars": [
+      { "ch": "坐", "py": "zuò", "hv": "TỌA", "vn": "ngồi (động từ: 請坐/坐車)", "tip": "KHÔNG có mái che 广" },
+      { "ch": "座", "py": "zuò", "hv": "TỌA", "vn": "chỗ ngồi, lượng từ tòa nhà (座位/一座橋)", "tip": "CÓ mái che 广 (danh từ chỗ ngồi/công trình)" }
+    ],
+    "questions": [
+      { "sentence": "捷運上的博愛______請優先讓給需要的人。", "vn": "Ghế ưu tiên trên tàu MRT xin nhường trước cho người có nhu cầu.", "answer": "座" },
+      { "sentence": "會議還沒開始，大家請先隨意______。", "vn": "Cuộc họp chưa bắt đầu, mọi người cứ ngồi tự nhiên trước nhé.", "answer": "坐" }
+    ]
+  },
+  {
+    "id": "hz_xiang_xiang",
+    "band": "A2",
+    "chars": [
+      { "ch": "像", "py": "xiàng", "hv": "TƯỢNG", "vn": "giống như, bức tượng (好像/偶像)", "tip": "Có bộ 亻 (người) bên trái" },
+      { "ch": "象", "py": "xiàng", "hv": "TƯỢNG", "vn": "con voi, hiện tượng (大象/印象/現象)", "tip": "Không có bộ 亻 (dùng cho 印象, 對象, 氣象)" }
+    ],
+    "questions": [
+      { "sentence": "台北的夜市文化給第一次來的旅客留下深刻印______。", "vn": "Văn hóa chợ đêm Đài Bắc để lại ấn tượng sâu sắc cho du khách lần đầu đến.", "answer": "象" },
+      { "sentence": "外面天色突然暗了下來，好______快要下雨了。", "vn": "Bầu trời bên ngoài đột nhiên tối sầm lại, hình như sắp mưa rồi.", "answer": "像" }
+    ]
+  },
+  {
+    "id": "hz_zhe_chai",
+    "band": "B1",
+    "chars": [
+      { "ch": "折", "py": "zhé", "hv": "CHIẾT", "vn": "gấp, giảm giá (打折/折疊)", "tip": "Bên phải là 斤 (không có chấm 丶)" },
+      { "ch": "拆", "py": "chāi", "hv": "SÁCH", "vn": "tháo dỡ, mở gói hàng (拆包裹/拆除)", "tip": "Bên phải là 斥 (CÓ thêm một chấm 丶)" }
+    ],
+    "questions": [
+      { "sentence": "這家服飾店週年慶全館打八______，逛街的人特別多。", "vn": "Cửa hàng quần áo này kỷ niệm giảm 20% toàn bộ cửa hàng, người đi dạo cực đông.", "answer": "折" },
+      { "sentence": "網購包裹送到後，我迫不及待馬上______開檢查。", "vn": "Kiện hàng mua online giao tới, tôi háo hức lập tức bóc ra kiểm tra.", "answer": "拆" }
+    ]
+  },
+  {
+    "id": "hz_jing_jing",
+    "band": "B2",
+    "chars": [
+      { "ch": "竟", "py": "jìng", "hv": "CÁNH", "vn": "rốt cuộc, hóa ra lại (竟然/畢竟)", "tip": "Một đầu 立 + 日 + 儿" },
+      { "ch": "競", "py": "jìng", "hv": "CẠNH", "vn": "cạnh tranh, thi đấu (競爭/競賽)", "tip": "HAI đầu 立 đứng song song đua nhau" }
+    ],
+    "questions": [
+      { "sentence": "半導體產業的全球______爭非常激烈，必須持續投入研發。", "vn": "Cạnh tranh toàn cầu của ngành bán dẫn vô cùng khốc liệt, phải liên tục đầu tư R&D.", "answer": "競" },
+      { "sentence": "沒想到這份原本很棘手的提案，最後______然順利過關了。", "vn": "Không ngờ đề xuất vốn rất hóc búa này, cuối cùng lại thuận lợi được thông qua.", "answer": "竟" }
+    ]
+  },
+  {
+    "id": "hz_li_li_encourage",
+    "band": "B1",
+    "chars": [
+      { "ch": "厲", "py": "lì", "hv": "LỆ", "vn": "lợi hại, nghiêm khắc (厲害/嚴厲)", "tip": "Không có bộ 力 bên phải" },
+      { "ch": "勵", "py": "lì", "hv": "LỆ", "vn": "khích lệ, cổ vũ (鼓勵/獎勵)", "tip": "CÓ thêm bộ 力 (tiếp sức cổ vũ) bên phải" }
+    ],
+    "questions": [
+      { "sentence": "非常感謝老師一路上的鼓______，讓我更有信心參加考試。", "vn": "Vô cùng cảm ơn sự khích lệ của thầy cô suốt chặng đường giúp em tự tin hơn khi dự thi.", "answer": "勵" },
+      { "sentence": "你的中文進步得好快，真是太______害了！", "vn": "Tiếng Hoa của bạn tiến bộ nhanh quá, thật sự quá lợi hại!", "answer": "厲" }
+    ]
+  },
+  {
+    "id": "hz_bei_bei",
+    "band": "B1",
+    "chars": [
+      { "ch": "備", "py": "bèi", "hv": "BỊ", "vn": "chuẩn bị, thiết bị (準備/設備/備援)", "tip": "Bên phải có 艸 + 用" },
+      { "ch": "倍", "py": "bèi", "hv": "BỘI", "vn": "gấp bội (兩倍/加倍)", "tip": "Bên phải là 立 + 口 (nhân đôi số lượng)" }
+    ],
+    "questions": [
+      { "sentence": "今年AI伺服器的訂單量比去年成長了將近兩______。", "vn": "Lượng đơn hàng máy chủ AI năm nay tăng trưởng gần gấp đôi so với năm ngoái.", "answer": "倍" },
+      { "sentence": "面試前把常見問題先準______好，現場回答會更從容。", "vn": "Trước khi phỏng vấn chuẩn bị sẵn các câu hỏi thường gặp, lúc trả lời thực tế sẽ bình tĩnh hơn.", "answer": "備" }
+    ]
+  },
+  {
+    "id": "hz_wu_yu",
+    "band": "B1",
+    "chars": [
+      { "ch": "誤", "py": "wù", "hv": "NGỘ", "vn": "sai lầm, chậm trễ (錯誤/延誤/誤會)", "tip": "Bộ 言 (nói sai/hiểu nhầm)" },
+      { "ch": "娛", "py": "yú", "hv": "NGU", "vn": "giải trí, vui chơi (娛樂)", "tip": "Bộ 女 bên trái (giải trí vui vẻ)" }
+    ],
+    "questions": [
+      { "sentence": "因為天候不佳，這班飛往高雄的班機延______了三十分鐘。", "vn": "Do thời tiết xấu, chuyến bay đi Cao Hùng này bị trễ 30 phút.", "answer": "誤" },
+      { "sentence": "週末看電影和唱 KTV 是許多台灣上班族常見的______樂活動。", "vn": "Cuối tuần xem phim và hát KTV là hoạt động giải trí phổ biến của nhiều dân văn phòng Đài Loan.", "answer": "娛" }
+    ]
+  },
+  {
+    "id": "hz_wang_mang",
+    "band": "A1",
+    "chars": [
+      { "ch": "忘", "py": "wàng", "hv": "VONG", "vn": "quên mất (忘記)", "tip": "亡 ở trên, 心 ở dưới (mất khỏi tâm trí)" },
+      { "ch": "忙", "py": "máng", "hv": "MANG", "vn": "bận rộn (幫忙/忙碌)", "tip": "忄 ở trái, 亡 ở phải (bận tối mặt)" }
+    ],
+    "questions": [
+      { "sentence": "不好意思，可以請你幫______看一下這份中文信件嗎？", "vn": "Ngại quá, có thể nhờ bạn xem giúp bức thư tiếng Hoa này không?", "answer": "忙" },
+      { "sentence": "出門前別______記帶鑰匙跟手機充電器。", "vn": "Trước khi ra ngoài đừng quên mang chìa khóa và sạc điện thoại nhé.", "answer": "忘" }
+    ]
+  },
+  {
+    "id": "hz_ju_zhen",
+    "band": "A2",
+    "chars": [
+      { "ch": "具", "py": "jù", "hv": "CỤ", "vn": "công cụ, có đủ (工具/家具/具備)", "tip": "KHÔNG có bộ 十 trên đầu" },
+      { "ch": "真", "py": "zhēn", "hv": "CHÂN", "vn": "thật sự, chân thật (真的/認真)", "tip": "CÓ bộ 十 trên đầu" }
+    ],
+    "questions": [
+      { "sentence": "這家店的手工水餃______的非常好吃，每次去都要排隊。", "vn": "Sủi cảo thủ công quán này thật sự rất ngon, lần nào đi cũng phải xếp hàng.", "answer": "真" },
+      { "sentence": "這套分析工______能幫我們自動整理每天的出貨數據。", "vn": "Bộ công cụ phân tích này có thể giúp chúng ta tự động tổng hợp dữ liệu giao hàng mỗi ngày.", "answer": "具" }
+    ]
+  },
+  {
+    "id": "hz_jue_que",
+    "band": "B1",
+    "chars": [
+      { "ch": "決", "py": "jué", "hv": "QUYẾT", "vn": "quyết định, giải quyết (決定/解決)", "tip": "Bộ 氵 (nước khai thông — quyết đoán)" },
+      { "ch": "缺", "py": "quē", "hv": "KHUYẾT", "vn": "thiếu hụt, khuyết điểm (缺點/缺料/職缺)", "tip": "Bộ 缶 (bình sứt mẻ — thiếu khuyết)" }
+    ],
+    "questions": [
+      { "sentence": "因為關鍵晶片______貨，這批產品的出貨日期只好延後。", "vn": "Do thiếu hàng chip trọng yếu, ngày giao của lô sản phẩm này đành phải lùi lại.", "answer": "缺" },
+      { "sentence": "我們已經______定下個月開始導入新的庫存管理流程。", "vn": "Chúng tôi đã quyết định tháng sau bắt đầu áp dụng quy trình quản lý tồn kho mới.", "answer": "決" }
+    ]
+  },
+  {
+    "id": "hz_zhun_tui",
+    "band": "A2",
+    "chars": [
+      { "ch": "準", "py": "zhǔn", "hv": "CHUẨN", "vn": "chuẩn xác, đúng giờ (準時/準備/標準)", "tip": "Bộ 氵 bên trái, dưới có 十" },
+      { "ch": "推", "py": "tuī", "hv": "THÔI", "vn": "đẩy, giới thiệu (推薦/推動)", "tip": "Bộ 扌 (bàn tay đẩy/đề cử)" }
+    ],
+    "questions": [
+      { "sentence": "請問台北附近有沒有你最______薦的牛肉麵店？", "vn": "Xin hỏi quanh Đài Bắc có quán mì bò nào bạn gợi ý nhất không?", "answer": "推" },
+      { "sentence": "高鐵非常______時，從桃園到台北只要二十分鐘左右。", "vn": "Tàu cao tốc rất đúng giờ, từ Đào Viên lên Đài Bắc chỉ mất khoảng 20 phút.", "answer": "準" }
+    ]
+  },
+  {
+    "id": "hz_fei_fei",
+    "band": "B1",
+    "chars": [
+      { "ch": "費", "py": "fèi", "hv": "PHÍ", "vn": "chi phí, tiêu tốn (費用/免費/浪費)", "tip": "Dưới là bộ 貝 (tiền bạc)" },
+      { "ch": "廢", "py": "fèi", "hv": "PHẾ", "vn": "phế thải, bỏ đi (廢棄/作廢/半途而廢)", "tip": "Có mái che 广 (ngôi nhà bỏ hoang)" }
+    ],
+    "questions": [
+      { "sentence": "這張發票號碼印錯了，必須先作______再重新開立。", "vn": "Tờ hóa đơn này in sai số rồi, phải hủy bỏ trước rồi xuất lại.", "answer": "廢" },
+      { "sentence": "刷這張信用卡在超商結帳不需要額外手續______。", "vn": "Quẹt thẻ tín dụng này thanh toán ở cửa hàng tiện lợi không tốn thêm phí giao dịch.", "answer": "費" }
+    ]
+  },
+  {
+    "id": "hz_ji_ji",
+    "band": "B1",
+    "chars": [
+      { "ch": "記", "py": "jì", "hv": "KÝ", "vn": "ghi nhớ, nhật ký (記得/筆記/記錄)", "tip": "Bộ 言 (lời nói ghi nhớ)" },
+      { "ch": "紀", "py": "jì", "hv": "KỶ", "vn": "kỷ niệm, kỷ luật, thế kỷ (紀念品/紀錄)", "tip": "Bộ 糸 (sợi tơ — kỷ niệm/kỷ lục)" }
+    ],
+    "questions": [
+      { "sentence": "他這次跑馬拉松刷新了自己歷年來的最佳______錄。", "vn": "Lần chạy marathon này anh ấy đã phá kỷ lục tốt nhất qua các năm của bản thân.", "answer": "紀" },
+      { "sentence": "明天出差前，______得把護照和簡報隨身碟放進背包。", "vn": "Trước khi đi công tác ngày mai, nhớ bỏ hộ chiếu và USB bài thuyết trình vào balo nhé.", "answer": "記" }
+    ]
+  },
+  {
+    "id": "hz_ti_ti",
+    "band": "A2",
+    "chars": [
+      { "ch": "提", "py": "tí", "hv": "ĐỀ", "vn": "xách, đề xuất, nhắc (提供/提出/提醒)", "tip": "Bộ 扌 (bàn tay xách/đưa ra)" },
+      { "ch": "題", "py": "tí", "hv": "ĐỀ", "vn": "câu hỏi, đề tài (問題/主題/題目)", "tip": "Bộ 頁 bên phải (trang sách/tiêu đề)" }
+    ],
+    "questions": [
+      { "sentence": "今天的專題討論主______是如何降低倉儲呆滯料。", "vn": "Chủ đề thảo luận chuyên đề hôm nay là cách giảm tồn kho chậm luân chuyển.", "answer": "題" },
+      { "sentence": "謝謝你提前______醒我明天會議改到十點開始。", "vn": "Cảm ơn bạn đã nhắc trước cho tôi biết cuộc họp ngày mai đổi sang 10 giờ bắt đầu.", "answer": "提" }
+    ]
+  },
+  {
+    "id": "hz_gan_gan",
+    "band": "A2",
+    "chars": [
+      { "ch": "感", "py": "gǎn", "hv": "CẢM", "vn": "cảm ơn, cảm thấy (感謝/感覺/感冒)", "tip": "Dưới là bộ 心 (cảm xúc từ tim)" },
+      { "ch": "敢", "py": "gǎn", "hv": "CẢM", "vn": "dám, dũng cảm (勇敢/不敢)", "tip": "Phải là bộ 攵 (hành động táo bạo)" }
+    ],
+    "questions": [
+      { "sentence": "只要多練習開口，就能越來越勇______地用中文溝通。", "vn": "Chỉ cần luyện mở lời nhiều, sẽ ngày càng mạnh dạn giao tiếp bằng tiếng Hoa.", "answer": "敢" },
+      { "sentence": "非常______謝大家這段時間的協助與配合！", "vn": "Vô cùng cảm ơn sự hỗ trợ và phối hợp của mọi người thời gian qua!", "answer": "感" }
+    ]
+  },
+  {
+    "id": "hz_shi_shi",
+    "band": "A2",
+    "chars": [
+      { "ch": "試", "py": "shì", "hv": "THÍ", "vn": "thử, thi cử (考試/面試/試用)", "tip": "Có bộ 言 bên trái" },
+      { "ch": "式", "py": "shì", "hv": "THỨC", "vn": "kiểu cách, nghi thức (方式/正式/格式)", "tip": "Không có bộ 言 bên trái" }
+    ],
+    "questions": [
+      { "sentence": "下週二我有一場線上面______，這幾天正在加緊準備。", "vn": "Thứ Ba tuần sau tôi có một buổi phỏng vấn online, mấy hôm nay đang gấp rút chuẩn bị.", "answer": "試" },
+      { "sentence": "這份報表的格______非常清楚，主管一眼就能看懂重點。", "vn": "Định dạng của bản báo cáo này rất rõ ràng, quản lý nhìn thoáng qua là nắm được trọng tâm.", "answer": "式" }
+    ]
+  },
+  {
+    "id": "hz_qing_jing",
+    "band": "B1",
+    "chars": [
+      { "ch": "輕", "py": "qīng", "hv": "KHINH", "vn": "nhẹ, trẻ tuổi (輕鬆/年輕/減輕)", "tip": "Bộ 車 (xe nhẹ chạy êm)" },
+      { "ch": "經", "py": "jīng", "hv": "KINH", "vn": "trải qua, kinh nghiệm (經驗/經理/已經)", "tip": "Bộ 糸 (sợi dệt dọc — kinh nghiệm)" }
+    ],
+    "questions": [
+      { "sentence": "他在供應鏈規劃領域累積了超過五年的實務______驗。", "vn": "Anh ấy đã tích lũy hơn năm năm kinh nghiệm thực tế trong lĩnh vực hoạch định chuỗi cung ứng.", "answer": "經" },
+      { "sentence": "這台新筆電重量很______，每天背著通勤也不會覺得累。", "vn": "Chiếc laptop mới này trọng lượng rất nhẹ, đeo đi làm mỗi ngày cũng không thấy mệt.", "answer": "輕" }
+    ]
+  },
+  {
+    "id": "hz_lian_lian",
+    "band": "B1",
+    "chars": [
+      { "ch": "練", "py": "liàn", "hv": "LUYỆN", "vn": "luyện tập (練習/熟練/教練)", "tip": "Bộ 糸 (luyện sợi tơ — rèn kỹ năng)" },
+      { "ch": "煉", "py": "liàn", "hv": "LUYỆN", "vn": "nấu luyện, tôi luyện (鍛煉/提煉)", "tip": "Bộ 火 (lửa nung — tôi luyện sức khỏe/kim loại)" }
+    ],
+    "questions": [
+      { "sentence": "每天花十五分鐘______習聽力，幾個月後耳朵會明顯變靈敏。", "vn": "Mỗi ngày dành 15 phút luyện nghe, vài tháng sau tai sẽ nhạy hơn rõ rệt.", "answer": "練" },
+      { "sentence": "他下班後常去健身房鍛______體力，保持充沛精神。", "vn": "Sau giờ tan làm anh ấy hay ra phòng gym rèn luyện thể lực, giữ tinh thần tràn đầy.", "answer": "煉" }
+    ]
+  }
+]

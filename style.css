@@ -3324,6 +3324,112 @@ header a[data-view="cai-dat"][aria-current="page"] {
 :root[data-theme="dark"] .hover\:border-primary\/50:hover { border-color: rgba(226, 125, 120, 0.55) !important; }
 :root[data-theme="dark"] .hover\:border-secondary:hover { border-color: var(--secondary) !important; }
 
+/* ===== Wave D1 & D2: TOCFL Trap Lab & Taiwan Listening Lab ===== */
+.trap-opt-btn {
+  min-height: 48px;
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper-base);
+  color: var(--on-surface);
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.65rem;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.trap-opt-btn:hover:not(:disabled) {
+  border-color: var(--primary-container);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+.trap-opt-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.trap-opt-btn.is-selected {
+  border-color: var(--primary);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+.trap-opt-btn.is-correct {
+  border-color: var(--secondary);
+  background: var(--jade-soft);
+  color: var(--secondary);
+}
+.trap-opt-btn.is-wrong {
+  border-color: var(--primary);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+:root[data-theme="dark"] .trap-opt-btn {
+  background: var(--paper-muted);
+  border-color: var(--border-subtle);
+}
+:root[data-theme="dark"] .trap-opt-btn:hover:not(:disabled),
+:root[data-theme="dark"] .trap-opt-btn.is-selected,
+:root[data-theme="dark"] .trap-opt-btn.is-wrong {
+  border-color: var(--primary);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+:root[data-theme="dark"] .trap-opt-btn.is-correct {
+  border-color: var(--secondary);
+  background: var(--jade-soft);
+  color: var(--secondary);
+}
+
+.ls-matrix-btn {
+  min-height: 44px;
+  padding: 0.5rem 0.4rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper-base);
+  color: var(--on-surface);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.ls-matrix-btn:hover:not(:disabled) {
+  border-color: var(--primary-container);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+.ls-matrix-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.ls-matrix-btn.is-correct {
+  border-color: var(--secondary);
+  background: var(--jade-soft);
+  color: var(--secondary);
+}
+.ls-matrix-btn.is-wrong {
+  border-color: var(--primary);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+:root[data-theme="dark"] .ls-matrix-btn {
+  background: var(--paper-muted);
+}
+:root[data-theme="dark"] .ls-matrix-btn:hover:not(:disabled),
+:root[data-theme="dark"] .ls-matrix-btn.is-wrong {
+  border-color: var(--primary);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+:root[data-theme="dark"] .ls-matrix-btn.is-correct {
+  border-color: var(--secondary);
+  background: var(--jade-soft);
+  color: var(--secondary);
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

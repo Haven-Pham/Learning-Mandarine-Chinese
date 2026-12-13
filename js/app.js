@@ -1208,6 +1208,10 @@ function route(opts) {
   window._flushWriteDraftSave = null;
   window._writeRenderSeq = (window._writeRenderSeq || 0) + 1;
   window._writeCharSeq = (window._writeCharSeq || 0) + 1;
+  if (typeof window._stopListenPlayback === "function") { try { window._stopListenPlayback(); } catch (e) {} }
+  window._stopListenPlayback = null;
+  window._trapsRenderSeq = (window._trapsRenderSeq || 0) + 1;
+  window._listenRenderSeq = (window._listenRenderSeq || 0) + 1;
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -1215,11 +1219,14 @@ function route(opts) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
   document.querySelectorAll("[data-view]").forEach((a) => {
+    const inDrawer = Boolean(a.closest && a.closest("#mobileMenu"));
     if (a.dataset.view === name || 
        ((name === "tu" || name === "nhap") && a.dataset.view === "tu-dien") ||
        (name === "muc-nho" && a.dataset.view === "trang-chu") ||
        ((name === "thu-muc" || name === "hoc" || name === "loc-nhanh") && a.dataset.view === "thu-muc") ||
-       (name === "ngu-phap" && a.dataset.view === "ngu-phap")) {
+       (name === "ngu-phap" && a.dataset.view === "ngu-phap") ||
+       (!inDrawer && name === "luyen-nghe" && a.dataset.view === "chinh-ta") ||
+       (!inDrawer && name === "luyen-bay" && arg === "ngu-phap" && a.dataset.view === "ngu-phap")) {
       a.setAttribute("aria-current", "page");
     } else {
       a.removeAttribute("aria-current");
@@ -2666,7 +2673,9 @@ VIEWS["trang-chu"] = () => {
           <div class="flex items-center gap-2.5 flex-wrap">
             <a href="#doc-hieu" id="homeQuickReading" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-jade-subtle border border-secondary/30 text-xs font-semibold text-secondary hover:bg-secondary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_stories</span><span>Đọc hiểu bài dài →</span></a>
             <a href="#giao-tiep" id="homeQuickSpeaking" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-cinnabar-subtle border border-primary/30 text-xs font-semibold text-primary hover:bg-primary-container hover:text-on-primary transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">record_voice_over</span><span>Phản xạ giao tiếp →</span></a>
-            <a href="#luyen-viet" id="homeQuickWriting" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-surface-container border border-border-subtle text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary hover:border-primary-container transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">draw</span><span>Luyện viết chữ &amp; đoạn →</span></a>
+            <a href="#luyen-viet" id="homeQuickWriting" class="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-surface-container border border-border-subtle text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary hover:border-primary-container transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">draw</span><span>Luyện viết chữ &amp; đoạn →</span></a>
+            <a href="#luyen-bay" id="homeQuickTraps" class="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-amber-subtle border border-tertiary/30 text-xs font-semibold text-tertiary hover:bg-tertiary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">rule</span><span>Luyện bẫy TOCFL →</span></a>
+            <a href="#luyen-nghe" id="homeQuickListening" class="min-h-[44px] px-2.5 py-1.5 rounded-lg bg-jade-subtle border border-secondary/30 text-xs font-semibold text-secondary hover:bg-secondary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">hearing</span><span>Luyện tai &amp; Nghe hiểu →</span></a>
             ${weakMatchCount > 0 ? `<a href="#hoc/tu-yeu" id="homeQuickWeakMatch" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-amber-subtle border border-tertiary/30 text-xs font-semibold text-tertiary hover:bg-tertiary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">target</span><span>Ghép từ hay quên (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatchCount))}) →</span></a>` : ""}
             ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : ""}
           </div>
@@ -8507,9 +8516,15 @@ VIEWS["ngu-phap"] = (arg) => {
             Chia gọn thành 5 nhóm theo Band TOCFL (A1/A2, B1, B2, C) và khẩu ngữ Đài Loan.
           </p>
         </div>
-        <div class="relative w-full md:w-72">
-          <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-outline pointer-events-none" aria-hidden="true">search</span>
-          <input class="w-full h-11 pl-9 pr-3 rounded-xl bg-paper-card text-on-surface text-sm placeholder:text-outline border border-border-subtle focus:outline-none focus:border-primary" placeholder="${currentParent ? `Tìm trong ${esc(currentParent.shortLabel)}…` : `Tìm ${GRAMMAR_MASTER_LIST.length} mẫu câu (把, B2…)`}" type="search" id="grammarSearchInput" value="${esc(window.GRAMMAR_SEARCH_QUERY || "")}" oninput="filterGrammarSearch(this.value)" onsearch="filterGrammarSearch(this.value)"/>
+        <div class="flex items-center gap-2 flex-wrap w-full md:w-auto">
+          <a href="#luyen-bay/ngu-phap" id="grammarTrapShortcut" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-cinnabar-subtle border border-primary/25 text-xs font-semibold text-primary hover:bg-primary-container hover:text-on-primary transition-colors no-underline inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">rule</span>
+            <span>Luyện bắt lỗi ngữ pháp →</span>
+          </a>
+          <div class="relative flex-1 md:flex-none md:w-72 min-w-[200px]">
+            <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-outline pointer-events-none" aria-hidden="true">search</span>
+            <input class="w-full h-11 pl-9 pr-3 rounded-xl bg-paper-card text-on-surface text-sm placeholder:text-outline border border-border-subtle focus:outline-none focus:border-primary" placeholder="${currentParent ? `Tìm trong ${esc(currentParent.shortLabel)}…` : `Tìm ${GRAMMAR_MASTER_LIST.length} mẫu câu (把, B2…)`}" type="search" id="grammarSearchInput" value="${esc(window.GRAMMAR_SEARCH_QUERY || "")}" oninput="filterGrammarSearch(this.value)" onsearch="filterGrammarSearch(this.value)"/>
+          </div>
         </div>
       </section>
 
@@ -10871,6 +10886,45 @@ VIEWS["luyen-viet"] = async (arg) => {
 };
 
 // =========================================================================
+// 4e. LUYỆN BẪY TOCFL (D1: Từ dễ nhầm · Bắt lỗi ngữ pháp · 形近字)
+// =========================================================================
+VIEWS["luyen-bay"] = async (arg) => {
+  if (!window.TrapsLab || typeof window.TrapsLab.render !== "function") {
+    setView(`<div class="max-w-4xl mx-auto px-margin py-space-xl"><div class="note">Không tải được module Luyện bẫy TOCFL (js/traps.js). Vui lòng tải lại trang.</div></div>`);
+    return;
+  }
+  await window.TrapsLab.render(arg, {
+    S,
+    esc,
+    fmt,
+    getJSON,
+    speak: typeof say === "function" ? say : () => {},
+    saveSettings,
+    setView,
+  });
+};
+
+// =========================================================================
+// 4f. LUYỆN TAI GIỌNG ĐÀI LOAN & NGHE HIỂU TOCFL (D2)
+// =========================================================================
+VIEWS["luyen-nghe"] = async (arg) => {
+  if (!window.ListeningLab || typeof window.ListeningLab.render !== "function") {
+    setView(`<div class="max-w-4xl mx-auto px-margin py-space-xl"><div class="note">Không tải được module Luyện tai &amp; Nghe hiểu (js/listening.js). Vui lòng tải lại trang.</div></div>`);
+    return;
+  }
+  await window.ListeningLab.render(arg, {
+    S,
+    esc,
+    fmt,
+    getJSON,
+    speak: typeof say === "function" ? say : () => {},
+    saveSettings,
+    showToast: typeof showToast === "function" ? showToast : () => {},
+    setView,
+  });
+};
+
+// =========================================================================
 // 5. TRA CỨU & NHẬP TỪ VỰNG (Exact Stitch Design + Hanzii VIP & Auto-Translate)
 // =========================================================================
 
@@ -12971,6 +13025,22 @@ VIEWS["chinh-ta"] = async () => {
   setView(`
     <div class="max-w-7xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-lg w-full">
       ${!inLesson ? `
+        <!-- Unified Listening Hub Strip (3 listening modes without adding desktop nav tabs) -->
+        <div class="flex items-center gap-2 flex-wrap" aria-label="Các chế độ luyện nghe">
+          <span class="min-h-[44px] px-3.5 py-2 rounded-full bg-cinnabar-subtle border border-primary text-xs font-semibold text-primary inline-flex items-center gap-1.5">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_note</span>
+            <span>Chép chính tả (${fmt(allTopics.length)} bài)</span>
+          </span>
+          <a href="#luyen-nghe/thanh-dieu" id="dictToToneLab" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-on-surface no-underline inline-flex items-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">graphic_eq</span>
+            <span>Thanh điệu &amp; Biện âm Đài Loan</span>
+          </a>
+          <a href="#luyen-nghe/nghe-hieu" id="dictToListeningComp" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-on-surface no-underline inline-flex items-center gap-1.5 transition-colors">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">headphones</span>
+            <span>Nghe hiểu TOCFL (12 bài)</span>
+          </a>
+        </div>
+
         <!-- Cohesive Panda Landing Banner -->
         <section class="home-band-card vocab-parent-banner tier-b !flex-col md:!flex-row md:items-center !justify-between !gap-4">
           <span class="home-band-watermark" aria-hidden="true" lang="zh-Hant">聽</span>
@@ -16777,7 +16847,8 @@ function refreshViewAfterSync() {
   if (!S.ready || isUserEditingForm()) return;
   const h = location.hash;
   const isWriteLib = h === "#luyen-viet/viet-doan" || (h === "#luyen-viet" && S.writeUI && S.writeUI.tab === "compose");
-  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep" || isWriteLib;
+  const isListenLib = h === "#luyen-nghe/nghe-hieu";
+  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep" || isWriteLib || isListenLib;
   if (isRefreshable) route({ preserveScroll: true });
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)

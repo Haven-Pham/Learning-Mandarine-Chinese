@@ -1,0 +1,452 @@
+[
+  {
+    "id": "cf_a2_gangcai_zuijin",
+    "band": "A2",
+    "words": ["剛才", "最近"],
+    "diff": "剛才 chỉ vài phút ngay trước lúc nói; 最近 chỉ khoảng thời gian nhiều ngày hoặc nhiều tuần gần đây.",
+    "questions": [
+      { "sentence": "你______去哪裡了？我五分鐘前打電話給你沒人接。", "vn": "Lúc nãy bạn đi đâu vậy? Năm phút trước tôi gọi bạn không ai nghe máy.", "answer": "剛才" },
+      { "sentence": "好久不見！你______工作忙不忙？", "vn": "Lâu rồi không gặp! Dạo gần đây công việc của bạn có bận không?", "answer": "最近" }
+    ]
+  },
+  {
+    "id": "cf_a2_huozhe_haishi",
+    "band": "A2",
+    "words": ["或者", "還是"],
+    "diff": "還是 dùng trong câu hỏi lựa chọn hoặc sau 不知道/問; 或者 dùng trong câu trần thuật (A hoặc B đều được).",
+    "questions": [
+      { "sentence": "今天的飲料你要喝紅茶______珍珠奶茶？", "vn": "Đồ uống hôm nay bạn muốn uống hồng trà hay trà sữa trân châu?", "answer": "還是" },
+      { "sentence": "週末我們可以去淡水逛老街，______去北投泡溫泉。", "vn": "Cuối tuần chúng ta có thể đi Đạm Thủy dạo phố cổ, hoặc đi Bắc Đầu tắm suối khoáng.", "answer": "或者" }
+    ]
+  },
+  {
+    "id": "cf_a2_yidian_youyidian",
+    "band": "A2",
+    "words": ["一點", "有一點"],
+    "diff": "有一點 đặt TRƯỚC tính từ (hơi không hài lòng: 有一點冷); 一點 đặt SAU tính từ/động từ (mang nghĩa so sánh/đề nghị: 慢一點).",
+    "questions": [
+      { "sentence": "這間教室的冷氣開得______太冷了。", "vn": "Điều hòa trong phòng học này mở hơi quá lạnh rồi.", "answer": "有一點" },
+      { "sentence": "不好意思，請問你可以說得慢______嗎？", "vn": "Ngại quá, xin hỏi bạn có thể nói chậm hơn một chút không?", "answer": "一點" }
+    ]
+  },
+  {
+    "id": "cf_a2_yihou_houlai",
+    "band": "A2",
+    "words": ["以後", "後來"],
+    "diff": "以後 dùng được cho cả quá khứ lẫn tương lai và đứng sau mốc thời gian (下班以後); 後來 chỉ dùng cho sự việc đã xảy ra trong quá khứ.",
+    "questions": [
+      { "sentence": "明天開會______，我們一起去附近吃便當吧。", "vn": "Ngày mai họp xong chúng ta cùng ra gần đây ăn cơm hộp nhé.", "answer": "以後" },
+      { "sentence": "他原本計畫留在家鄉工作，______決定來台灣念研究所。", "vn": "Anh ấy vốn định ở lại quê làm việc, sau đó lại quyết định sang Đài Loan học cao học.", "answer": "後來" }
+    ]
+  },
+  {
+    "id": "cf_a2_renshi_zhidao",
+    "band": "A2",
+    "words": ["認識", "知道"],
+    "diff": "認識 là quen biết người, nhận mặt chữ hoặc biết đường đi; 知道 là biết một thông tin, sự việc hay kiến thức.",
+    "questions": [
+      { "sentence": "請問你______這家餐廳的老闆嗎？", "vn": "Xin hỏi bạn có quen biết chủ quán ăn này không?", "answer": "認識" },
+      { "sentence": "你______明天捷運幾點發第一班車嗎？", "vn": "Bạn có biết ngày mai tàu MRT chuyến đầu chạy lúc mấy giờ không?", "answer": "知道" }
+    ]
+  },
+  {
+    "id": "cf_a2_chuan_dai",
+    "band": "A2",
+    "words": ["穿", "戴"],
+    "diff": "穿 dùng cho quần áo, giày tất; 戴 dùng cho phụ kiện đeo trên đầu/mặt/tay như mũ, kính, khẩu trang, đồng hồ.",
+    "questions": [
+      { "sentence": "今天風很大，出門記得多______一件外套。", "vn": "Hôm nay gió lớn lắm, ra ngoài nhớ mặc thêm một chiếc áo khoác.", "answer": "穿" },
+      { "sentence": "騎機車的時候一定要______安全帽，不然會被開罰單。", "vn": "Lúc đi xe máy nhất định phải đội mũ bảo hiểm, không sẽ bị phạt.", "answer": "戴" }
+    ]
+  },
+  {
+    "id": "cf_a2_kanshu_dushu",
+    "band": "A2",
+    "words": ["看書", "讀書"],
+    "diff": "看書 là đọc sách nói chung (kể cả truyện, tạp chí); tại Đài Loan 讀書 còn mang nghĩa rộng là đi học đại học/cao học hoặc ôn thi.",
+    "questions": [
+      { "sentence": "我妹妹現在在台北______，明年六月就要畢業了。", "vn": "Em gái tôi hiện đang đi học ở Đài Bắc, tháng 6 năm sau sẽ tốt nghiệp.", "answer": "讀書" },
+      { "sentence": "他週末最喜歡坐在咖啡廳裡安靜地______。", "vn": "Cuối tuần anh ấy thích nhất là ngồi trong quán cà phê yên tĩnh đọc sách.", "answer": "看書" }
+    ]
+  },
+  {
+    "id": "cf_a2_yinhang_youju",
+    "band": "A2",
+    "words": ["銀行", "郵局"],
+    "diff": "銀行 chuyên giao dịch tài chính và đổi ngoại tệ; 郵局 là bưu điện gửi thư/bưu kiện (ở Đài Loan cũng có sổ tiết kiệm bưu điện).",
+    "questions": [
+      { "sentence": "我要去______寄一個國際包裹回越南給家人。", "vn": "Tôi cần ra bưu điện gửi một kiện hàng quốc tế về Việt Nam cho gia đình.", "answer": "郵局" },
+      { "sentence": "明天早上我得去______把美金換成台幣。", "vn": "Sáng mai tôi phải ra ngân hàng đổi đô la Mỹ sang Đài tệ.", "answer": "銀行" }
+    ]
+  },
+  {
+    "id": "cf_a2_zai_zhengzai",
+    "band": "A2",
+    "words": ["再", "又"],
+    "diff": "再 dùng cho hành động lặp lại CHƯA xảy ra (tương lai / đề nghị); 又 dùng cho hành động lặp lại ĐÃ xảy ra rồi.",
+    "questions": [
+      { "sentence": "昨天已經下雨了，今天早上______下起大雨。", "vn": "Hôm qua trời đã mưa rồi, sáng nay lại đổ mưa to nữa.", "answer": "又" },
+      { "sentence": "這題我沒聽清楚，麻煩老師______念一次好嗎？", "vn": "Câu này em nghe chưa rõ, phiền cô đọc lại một lần nữa được không ạ?", "answer": "再" }
+    ]
+  },
+  {
+    "id": "cf_a2_kuai_mashang",
+    "band": "A2",
+    "words": ["快", "馬上"],
+    "diff": "快 đứng trước tính từ/động từ chỉ sắp xảy ra (快到了) hoặc tốc độ nhanh; 馬上 nhấn mạnh thực hiện ngay lập tức không chần chừ.",
+    "questions": [
+      { "sentence": "公車______來了，我們趕緊走到站牌那邊吧！", "vn": "Xe buýt sắp tới rồi, chúng ta mau bước lại chỗ biển dừng đi!", "answer": "快" },
+      { "sentence": "收到您的訊息了，我______把檔案寄到您的信箱。", "vn": "Đã nhận tin nhắn của anh/chị, tôi sẽ gửi tệp vào hộp thư ngay lập tức.", "answer": "馬上" }
+    ]
+  },
+  {
+    "id": "cf_a2_gen_gei",
+    "band": "A2",
+    "words": ["跟", "給"],
+    "diff": "跟 biểu thị 'cùng với' hoặc hướng nói/hỏi tới ai (跟老闆請假); 給 biểu thị trao tặng hoặc làm lợi cho ai (給他一杯水).",
+    "questions": [
+      { "sentence": "明天我要______主管討論下個月的排班表。", "vn": "Ngày mai tôi cần thảo luận lịch trực tháng sau với quản lý.", "answer": "跟" },
+      { "sentence": "這是我從台南買回來的伴手禮，送______你們吃。", "vn": "Đây là quà đặc sản tôi mua từ Đài Nam về, tặng cho mọi người ăn.", "answer": "給" }
+    ]
+  },
+  {
+    "id": "cf_a2_wang_qu",
+    "band": "A2",
+    "words": ["往", "去"],
+    "diff": "往 là giới từ chỉ phương hướng di chuyển (往右轉 / 往前走); 去 là động từ đi tới một đích đến cụ thể.",
+    "questions": [
+      { "sentence": "從這個路口______前走兩百公尺就會看到便利商店。", "vn": "Từ ngã tư này đi thẳng về phía trước 200 mét sẽ thấy cửa hàng tiện lợi.", "answer": "往" },
+      { "sentence": "下課後我打算______圖書館借兩本中文小說。", "vn": "Tan học tôi định đi thư viện mượn hai cuốn tiểu thuyết tiếng Hoa.", "answer": "去" }
+    ]
+  },
+  {
+    "id": "cf_b1_suoyou_quanbu",
+    "band": "B1",
+    "words": ["所有", "全部"],
+    "diff": "所有 thường đứng trước danh từ (所有(的)+N+都) chứ không làm phó từ trực tiếp trước động từ; 全部 vừa làm định ngữ vừa đứng trực tiếp trước động từ (全部吃完).",
+    "questions": [
+      { "sentence": "這份名單上的資料我都已經______核對完了。", "vn": "Dữ liệu trong danh sách này tôi đều đã đối chiếu xong toàn bộ rồi.", "answer": "全部" },
+      { "sentence": "非常感謝______在這段期間協助過我的同事。", "vn": "Vô cùng cảm ơn tất cả các đồng nghiệp đã hỗ trợ tôi trong thời gian qua.", "answer": "所有" }
+    ]
+  },
+  {
+    "id": "cf_b1_yizhi_zongshi",
+    "band": "B1",
+    "words": ["一直", "總是"],
+    "diff": "一直 nhấn mạnh trạng thái liên tục không ngắt quãng (一直下雨) hoặc đi thẳng; 總是 chỉ thói quen lặp đi lặp lại nhiều lần.",
+    "questions": [
+      { "sentence": "從早上九點到現在，外面的雨______下個不停。", "vn": "Từ chín giờ sáng đến giờ, mưa bên ngoài cứ rơi liên tục không ngớt.", "answer": "一直" },
+      { "sentence": "每次開小組會議，他______第一個準時到場。", "vn": "Mỗi lần họp nhóm, anh ấy luôn luôn là người đầu tiên có mặt đúng giờ.", "answer": "總是" }
+    ]
+  },
+  {
+    "id": "cf_b1_benlai_yuanlai",
+    "band": "B1",
+    "words": ["本來", "原來"],
+    "diff": "本來 chỉ kế hoạch ban đầu hoặc lẽ đương nhiên; 原來 ngoài nghĩa 'vốn dĩ' còn dùng khi bất ngờ ngộ ra sự thật (原來如此!).",
+    "questions": [
+      { "sentence": "我以為這間店今天休息，______只是中午才開始營業！", "vn": "Tôi cứ tưởng quán này hôm nay nghỉ, hóa ra chỉ là trưa mới bắt đầu mở cửa!", "answer": "原來" },
+      { "sentence": "我們______打算騎腳踏車去河濱公園，結果突然下大雨。", "vn": "Chúng tôi vốn định đạp xe ra công viên ven sông, kết quả trời đổ mưa bất ngờ.", "answer": "本來" }
+    ]
+  },
+  {
+    "id": "cf_b1_shihe_heshi",
+    "band": "B1",
+    "words": ["適合", "合適"],
+    "diff": "適合 là động từ, theo sau mang tân ngữ trực tiếp (適合我 / 適合夏天); 合適 là tính từ, không mang tân ngữ phía sau (非常合適).",
+    "questions": [
+      { "sentence": "這份工作需要頻繁出差，非常______喜歡接觸客戶的人。", "vn": "Công việc này cần công tác thường xuyên, rất phù hợp với người thích tiếp xúc khách hàng.", "answer": "適合" },
+      { "sentence": "這雙運動鞋穿起來大小剛剛好，價錢也很______。", "vn": "Đôi giày thể thao này đi vào cỡ vừa khít, giá tiền cũng rất hợp lý.", "answer": "合適" }
+    ]
+  },
+  {
+    "id": "cf_b1_canjia_jiaru",
+    "band": "B1",
+    "words": ["參加", "加入"],
+    "diff": "參加 là tham dự sự kiện, cuộc họp, kỳ thi, hoạt động; 加入 là gia nhập tổ chức/nhóm/đội ngũ hoặc thêm thành phần vào.",
+    "questions": [
+      { "sentence": "下個月我打算報名______華語文能力測驗。", "vn": "Tháng sau tôi định đăng ký tham dự kỳ thi năng lực Hoa ngữ TOCFL.", "answer": "參加" },
+      { "sentence": "歡迎你______我們的專案團隊，以後請多多指教！", "vn": "Chào mừng bạn gia nhập nhóm dự án của chúng tôi, sau này mong chỉ giáo thêm!", "answer": "加入" }
+    ]
+  },
+  {
+    "id": "cf_b1_jingguo_tongguo",
+    "band": "B1",
+    "words": ["經過", "通過"],
+    "diff": "經過 nhấn mạnh quá trình trải qua thời gian/địa điểm (經過討論 / 經過車站); 通過 nhấn mạnh đạt chuẩn vượt qua kỳ thi/xét duyệt hoặc thông qua kênh phương tiện.",
+    "questions": [
+      { "sentence": "恭喜你順利______了公司三個月的試用期考核！", "vn": "Chúc mừng bạn đã thuận lợi vượt qua kỳ đánh giá thử việc 3 tháng của công ty!", "answer": "通過" },
+      { "sentence": "每天下班搭公車回家時，我都會______那間很有名的麵包店。", "vn": "Mỗi ngày tan làm đi xe buýt về nhà, tôi đều đi ngang qua tiệm bánh mì nổi tiếng đó.", "answer": "經過" }
+    ]
+  },
+  {
+    "id": "cf_b1_yiwei_renwei",
+    "band": "B1",
+    "words": ["以為", "認為"],
+    "diff": "以為 là 'cứ tưởng rằng' (suy đoán sai sự thật); 認為 là 'cho rằng / nhận định' (nêu quan điểm khách quan).",
+    "questions": [
+      { "sentence": "我______今天是星期四，看了行事曆才發現已經星期五了。", "vn": "Tôi cứ tưởng hôm nay là thứ Năm, xem lịch mới phát hiện đã là thứ Sáu rồi.", "answer": "以為" },
+      { "sentence": "多數專家______，定期運動對維持專注力很有幫助。", "vn": "Đa số chuyên gia cho rằng tập thể dục đều đặn rất có ích cho việc duy trì sự tập trung.", "answer": "認為" }
+    ]
+  },
+  {
+    "id": "cf_b1_jueding_jiejue",
+    "band": "B1",
+    "words": ["決定", "解決"],
+    "diff": "決定 là đưa ra quyết định lựa chọn hành động; 解決 là xử lý dứt điểm một vấn đề, khó khăn hay sự cố.",
+    "questions": [
+      { "sentence": "經過深思熟慮後，她______接受台北這家科技公司的錄取通知。", "vn": "Sau khi cân nhắc kỹ, cô ấy quyết định nhận thư mời làm việc của công ty công nghệ ở Đài Bắc này.", "answer": "決定" },
+      { "sentence": "工程師花了一整個下午，終於把系統當機的問題______了。", "vn": "Kỹ sư mất nguyên một buổi chiều, cuối cùng đã giải quyết xong sự cố treo hệ thống.", "answer": "解決" }
+    ]
+  },
+  {
+    "id": "cf_b1_yingxiang_yinxiang",
+    "band": "B1",
+    "words": ["影響", "印象"],
+    "diff": "影響 là ảnh hưởng/tác động (động từ & danh từ); 印象 chỉ là danh từ nghĩa là 'ấn tượng lưu lại trong trí nhớ'.",
+    "questions": [
+      { "sentence": "颱風帶來的大雨嚴重______了南部地區的交通。", "vn": "Mưa lớn do bão mang tới đã ảnh hưởng nghiêm trọng đến giao thông khu vực miền Nam.", "answer": "影響" },
+      { "sentence": "台南熱情的在地美食讓我留下了非常深刻的______。", "vn": "Ẩm thực địa phương nhiệt tình của Đài Nam đã để lại cho tôi ấn tượng vô cùng sâu sắc.", "answer": "印象" }
+    ]
+  },
+  {
+    "id": "cf_b1_zhongyu_zuihou",
+    "band": "B1",
+    "words": ["終於", "最後"],
+    "diff": "終於 là phó từ 'cuối cùng cũng' (diễn tả mong đợi lâu nay đã thành hiện thực); 最後 là danh từ thời gian/thứ tự 'cuối cùng' (không nhất thiết có kỳ vọng trước).",
+    "questions": [
+      { "sentence": "排了將近四十分鐘的隊，我們______買到這家店的限量點心了！", "vn": "Xếp hàng gần 40 phút, cuối cùng chúng tôi cũng mua được món bánh giới hạn của quán này rồi!", "answer": "終於" },
+      { "sentence": "請大家把______一頁的表格填寫完畢再交回櫃檯。", "vn": "Phiền mọi người điền xong bảng ở trang cuối cùng rồi nộp lại cho quầy.", "answer": "最後" }
+    ]
+  },
+  {
+    "id": "cf_b1_guanxin_guanzhu",
+    "band": "B1",
+    "words": ["關心", "關注"],
+    "diff": "關心 thiên về quan tâm tình cảm, sức khỏe con người; 關注 thiên về theo dõi sát sao vấn đề xã hội, thị trường, tin tức.",
+    "questions": [
+      { "sentence": "謝謝你特地打電話來______我的身體狀況。", "vn": "Cảm ơn bạn đã đặc biệt gọi điện hỏi thăm sức khỏe của tôi.", "answer": "關心" },
+      { "sentence": "近幾年台灣社會非常______半導體產業與綠能轉型的發展。", "vn": "Vài năm gần đây xã hội Đài Loan rất theo dõi sát sự phát triển của ngành bán dẫn và chuyển đổi năng lượng xanh.", "answer": "關注" }
+    ]
+  },
+  {
+    "id": "cf_b1_jixu_chixu",
+    "band": "B1",
+    "words": ["繼續", "持續"],
+    "diff": "繼續 nhấn mạnh làm tiếp việc đang dở hoặc tiếp tục sau khi tạm dừng (繼續開會); 持續 nhấn mạnh duy trì liên tục kéo dài không gián đoạn (持續成長).",
+    "questions": [
+      { "sentence": "大家先休息十分鐘，等一下我們再______討論下一個議題。", "vn": "Mọi người nghỉ giải lao 10 phút trước, lát nữa chúng ta lại tiếp tục thảo luận chủ đề tiếp theo.", "answer": "繼續" },
+      { "sentence": "這波高溫天氣預計還會______到本週日，出門請多補充水分。", "vn": "Đợt nắng nóng này dự kiến sẽ còn kéo dài liên tục đến Chủ Nhật tuần này, ra ngoài nhớ bổ sung nước.", "answer": "持續" }
+    ]
+  },
+  {
+    "id": "cf_b1_jinxing_juxing",
+    "band": "B1",
+    "words": ["進行", "舉行"],
+    "diff": "進行 là tiến hành một công việc/quy trình/nghiên cứu/kiểm tra; 舉行 là tổ chức một sự kiện lớn có nghi thức (hội nghị, triển lãm, lễ tốt nghiệp).",
+    "questions": [
+      { "sentence": "今年的資訊科技展覽將於下個月在南港展覽館______。", "vn": "Triển lãm công nghệ thông tin năm nay sẽ được tổ chức vào tháng sau tại Trung tâm Triển lãm Nam Cảng.", "answer": "舉行" },
+      { "sentence": "為了確保品質，每一批零件出貨前都會______嚴格檢測。", "vn": "Để đảm bảo chất lượng, mỗi lô linh kiện trước khi xuất xưởng đều sẽ tiến hành kiểm tra nghiêm ngặt.", "answer": "進行" }
+    ]
+  },
+  {
+    "id": "cf_b1_fangbian_pianyi",
+    "band": "B1",
+    "words": ["方便", "便宜"],
+    "diff": "Cùng chữ 便 nhưng đọc và nghĩa hoàn toàn khác: 方便 (fāngbiàn = thuận tiện); 便宜 (piányi = rẻ tiền).",
+    "questions": [
+      { "sentence": "這間套房離捷運站只要走三分鐘，生活機能非常______。", "vn": "Căn phòng khép kín này cách ga MRT chỉ 3 phút đi bộ, tiện ích sinh hoạt vô cùng thuận tiện.", "answer": "方便" },
+      { "sentence": "傳統市場的水果不但新鮮，價錢也比超市______不少。", "vn": "Trái cây ở chợ truyền thống không chỉ tươi mà giá cũng rẻ hơn siêu thị khá nhiều.", "answer": "便宜" }
+    ]
+  },
+  {
+    "id": "cf_b1_yinggai_bixu",
+    "band": "B1",
+    "words": ["應該", "必須"],
+    "diff": "應該 là 'nên' (lời khuyên hợp lý hoặc suy đoán xác suất); 必須 là 'bắt buộc phải' (yêu cầu cứng, không thể thiếu).",
+    "questions": [
+      { "sentence": "進入無塵室作業前，所有人員都______換上防靜電服。", "vn": "Trước khi vào phòng sạch làm việc, tất cả nhân sự đều bắt buộc phải mặc đồ chống tĩnh điện.", "answer": "必須" },
+      { "sentence": "已經十點半了，以他的習慣現在______快到辦公室了。", "vn": "Đã 10 rưỡi rồi, theo thói quen của anh ấy thì chắc bây giờ sắp tới văn phòng rồi.", "answer": "應該" }
+    ]
+  },
+  {
+    "id": "cf_b1_faxian_faming",
+    "band": "B1",
+    "words": ["發現", "發明"],
+    "diff": "發現 là phát hiện ra thứ vốn đã tồn tại sẵn nhưng trước đó chưa ai biết/nhận ra; 發明 là phát minh sáng chế ra thứ mới hoàn toàn.",
+    "questions": [
+      { "sentence": "我在核對報表時，______上週的庫存數字少記了一筆。", "vn": "Lúc đối chiếu báo cáo, tôi phát hiện số liệu tồn kho tuần trước ghi thiếu một khoản.", "answer": "發現" },
+      { "sentence": "這項節能技術是由該研究團隊在五年前______的。", "vn": "Công nghệ tiết kiệm năng lượng này do đội ngũ nghiên cứu đó phát minh ra cách đây năm năm.", "answer": "發明" }
+    ]
+  },
+  {
+    "id": "cf_b1_gaibian_gaishan",
+    "band": "B1",
+    "words": ["改變", "改善"],
+    "diff": "改變 là thay đổi (có thể tốt hơn, xấu đi hoặc đổi hướng); 改善 luôn mang nghĩa tích cực là 'cải thiện cho tốt lên'.",
+    "questions": [
+      { "sentence": "導入自動化排程系統後，工廠的準時交貨率明顯______了。", "vn": "Sau khi đưa vào hệ thống lập lịch tự động, tỷ lệ giao hàng đúng hạn của nhà máy đã cải thiện rõ rệt.", "answer": "改善" },
+      { "sentence": "因為臨時下起豪雨，我們只好______原訂的戶外行程。", "vn": "Do bất ngờ đổ mưa lớn, chúng tôi đành phải thay đổi lịch trình ngoài trời đã định.", "answer": "改變" }
+    ]
+  },
+  {
+    "id": "cf_b1_manyi_manzu",
+    "band": "B1",
+    "words": ["滿意", "滿足"],
+    "diff": "滿意 là hài lòng về thái độ/kết quả (對…很滿意, không mang tân ngữ trực tiếp); 滿足 vừa nghĩa 'thỏa mãn' vừa làm động từ 'đáp ứng nhu cầu/điều kiện' (滿足客戶需求).",
+    "questions": [
+      { "sentence": "為了______不同客戶的客製化需求，我們新增了三種規格。", "vn": "Để đáp ứng nhu cầu tùy chỉnh của các khách hàng khác nhau, chúng tôi đã bổ sung thêm ba quy cách.", "answer": "滿足" },
+      { "sentence": "客戶對我們這次的售後服務速度感到非常______。", "vn": "Khách hàng cảm thấy vô cùng hài lòng với tốc độ dịch vụ hậu mãi lần này của chúng tôi.", "answer": "滿意" }
+    ]
+  },
+  {
+    "id": "cf_b2_jiran_suiran",
+    "band": "B2",
+    "words": ["既然", "雖然"],
+    "diff": "既然…就… nêu sự thật đã rõ làm tiền đề suy ra kết luận/hành động; 雖然…但是… biểu thị quan hệ nhượng bộ đối lập.",
+    "questions": [
+      { "sentence": "______雙方已經確認好交期，我們就立刻安排生產吧。", "vn": "Một khi hai bên đã xác nhận xong hạn giao hàng, chúng ta hãy lập tức sắp xếp sản xuất đi.", "answer": "既然" },
+      { "sentence": "______這個方案的初期成本較高，但長期來看能省下許多人力。", "vn": "Tuy phương án này chi phí ban đầu cao hơn, nhưng về dài hạn có thể tiết kiệm rất nhiều nhân lực.", "answer": "雖然" }
+    ]
+  },
+  {
+    "id": "cf_b2_buguan_jinguan",
+    "band": "B2",
+    "words": ["不管", "儘管"],
+    "diff": "不管 đứng trước điều kiện mở rộng có từ nghi vấn/lựa chọn (不管誰 / 不管多忙…都…); 儘管 đứng trước một sự thật cụ thể (= 雖然, đi với 還是/仍然).",
+    "questions": [
+      { "sentence": "______遇到什麼突發狀況，團隊都應該在第一時間彼此通報。", "vn": "Bất kể gặp tình huống đột xuất nào, cả đội đều nên thông báo cho nhau ngay lập tức.", "answer": "不管" },
+      { "sentence": "______這項專案時間非常緊迫，大家仍然準時交出了高品質成果。", "vn": "Mặc dù dự án này thời gian rất gấp rút, mọi người vẫn giao kết quả chất lượng cao đúng hạn.", "answer": "儘管" }
+    ]
+  },
+  {
+    "id": "cf_b2_nanmian_bimian",
+    "band": "B2",
+    "words": ["難免", "避免"],
+    "diff": "難免 là phó từ 'khó tránh khỏi' (thường đứng trước động từ/tính từ); 避免 là động từ 'phòng tránh không để xảy ra' (theo sau là sự việc không mong muốn).",
+    "questions": [
+      { "sentence": "剛轉換到全新產業工作，初期______會感到有些不適應。", "vn": "Mới chuyển sang làm việc ở một ngành hoàn toàn mới, giai đoạn đầu khó tránh khỏi thấy hơi chưa quen.", "answer": "難免" },
+      { "sentence": "為了______類似的出貨錯誤再次發生，我們新增了雙重覆核步驟。", "vn": "Để tránh sai sót giao hàng tương tự tái diễn, chúng tôi đã bổ sung bước đối chiếu kép.", "answer": "避免" }
+    ]
+  },
+  {
+    "id": "cf_b2_bujin_buzhi",
+    "band": "B2",
+    "words": ["不僅", "不只"],
+    "diff": "不僅 là liên từ văn viết (= 不但, nối mệnh đề tăng tiến 不僅…而且…); 不只 còn đứng trước danh từ/số lượng mang nghĩa 'không chỉ dừng ở mức…' (不只三個人).",
+    "questions": [
+      { "sentence": "報名這次職場工作坊的人數______兩百位，現場幾乎座無虛席。", "vn": "Số người đăng ký hội thảo nghề nghiệp lần này không chỉ 200 người, hội trường gần như kín chỗ.", "answer": "不只" },
+      { "sentence": "這個儀表板______能即時追蹤庫存，還能自動預警缺料風險。", "vn": "Bảng điều khiển này không những theo dõi tồn kho thời gian thực mà còn tự động cảnh báo rủi ro thiếu liệu.", "answer": "不僅" }
+    ]
+  },
+  {
+    "id": "cf_b2_faner_que",
+    "band": "B2",
+    "words": ["反而", "卻"],
+    "diff": "反而 nhấn mạnh kết quả đảo ngược hoàn toàn so với lẽ thường (càng A lại càng ngược lại); 卻 chỉ chuyển ý tương phản nhẹ giữa hai vế.",
+    "questions": [
+      { "sentence": "他原本想省錢買便宜零件，結果維修次數增加，總花費______更高。", "vn": "Anh ấy vốn muốn tiết kiệm mua linh kiện rẻ, kết quả số lần sửa tăng lên, tổng chi phí ngược lại còn cao hơn.", "answer": "反而" },
+      { "sentence": "這家餐廳外觀看起來很普通，裡面的牛肉麵______意外地美味。", "vn": "Quán ăn này bề ngoài trông rất bình thường, nhưng mì bò bên trong lại ngon bất ngờ.", "answer": "卻" }
+    ]
+  },
+  {
+    "id": "cf_b2_shenzhi_lian",
+    "band": "B2",
+    "words": ["甚至", "連"],
+    "diff": "連 luôn đi thành cặp 連…都/也… đặt ngay trước đối tượng cực đoan; 甚至 là phó từ/liên từ nhấn mạnh mức độ tăng tiến ('thậm chí còn…').",
+    "questions": [
+      { "sentence": "他最近忙著準備簡報，______午餐都忘了吃。", "vn": "Dạo này anh ấy bận chuẩn bị bài thuyết trình đến mức ngay cả bữa trưa cũng quên ăn.", "answer": "連" },
+      { "sentence": "這份報告資料非常詳盡，______連未來三年的風險情境都分析好了。", "vn": "Bản báo cáo này dữ liệu rất chi tiết, thậm chí ngay cả kịch bản rủi ro ba năm tới cũng đã phân tích xong.", "answer": "甚至" }
+    ]
+  },
+  {
+    "id": "cf_b2_zhendui_duiyu",
+    "band": "B2",
+    "words": ["針對", "對於"],
+    "diff": "針對 nhấn mạnh nhắm thẳng mục tiêu cụ thể để xử lý/phản hồi (針對這項問題提出對策); 對於 mang nghĩa 'đối với' rộng hơn để bày tỏ thái độ/quan điểm.",
+    "questions": [
+      { "sentence": "______客戶反映的包裝受損問題，品管部門已提出具體改善措施。", "vn": "Nhắm thẳng vào vấn đề bao bì hư hại khách phản ánh, bộ phận QC đã đưa ra biện pháp cải thiện cụ thể.", "answer": "針對" },
+      { "sentence": "______是否要全面推行遠距辦公，各部門主管的看法仍不太一致。", "vn": "Đối với việc có nên triển khai toàn diện làm việc từ xa hay không, quan điểm các quản lý phòng ban vẫn chưa thống nhất.", "answer": "對於" }
+    ]
+  },
+  {
+    "id": "cf_b2_weichi_baochi",
+    "band": "B2",
+    "words": ["維持", "保持"],
+    "diff": "維持 là duy trì giữ vững mức độ/trật tự/vận hành không để tụt xuống (維持秩序 / 維持水準); 保持 nhấn mạnh giữ nguyên trạng thái tốt đẹp hoặc khoảng cách/liên lạc (保持冷靜 / 保持聯絡).",
+    "questions": [
+      { "sentence": "離職後我們還是要______聯絡，有空隨時約出來喝咖啡！", "vn": "Sau khi nghỉ việc chúng ta vẫn phải giữ liên lạc nhé, lúc nào rảnh cứ hẹn ra uống cà phê!", "answer": "保持" },
+      { "sentence": "即使原物料價格上漲，公司仍努力______原本的產品售價。", "vn": "Dù giá nguyên vật liệu tăng, công ty vẫn nỗ lực duy trì mức giá bán sản phẩm như ban đầu.", "answer": "維持" }
+    ]
+  },
+  {
+    "id": "cf_b2_shishi_zhixing",
+    "band": "B2",
+    "words": ["實施", "執行"],
+    "diff": "實施 dùng cho chính sách, chế độ, pháp lệnh bắt đầu có hiệu lực rộng rãi; 執行 dùng cho thực thi nhiệm vụ, kế hoạch, mệnh lệnh, chương trình cụ thể.",
+    "questions": [
+      { "sentence": "新的垃圾減量政策將從明年一月起正式在全台______。", "vn": "Chính sách giảm rác thải mới sẽ chính thức được áp dụng trên toàn Đài Loan từ tháng 1 năm sau.", "answer": "實施" },
+      { "sentence": "這項採購計畫已經核准，請相關人員依照時程開始______。", "vn": "Kế hoạch thu mua này đã được phê duyệt, đề nghị nhân sự liên quan bắt đầu thực thi theo tiến độ.", "answer": "執行" }
+    ]
+  },
+  {
+    "id": "cf_b2_qiangdiao_jianchi",
+    "band": "B2",
+    "words": ["強調", "堅持"],
+    "diff": "強調 là nhấn mạnh một điểm quan trọng khi nói/viết; 堅持 là kiên trì bám trụ nguyên tắc hoặc không bỏ cuộc dù khó khăn.",
+    "questions": [
+      { "sentence": "簡報最後，經理特別______準時交貨是本季最重要的目標。", "vn": "Cuối buổi thuyết trình, giám đốc đặc biệt nhấn mạnh giao hàng đúng hạn là mục tiêu quan trọng nhất quý này.", "answer": "強調" },
+      { "sentence": "學語言最怕半途而廢，只要每天______練習十五分鐘就會看到成果。", "vn": "Học ngoại ngữ ngại nhất bỏ dở giữa chừng, chỉ cần mỗi ngày kiên trì luyện 15 phút sẽ thấy kết quả.", "answer": "堅持" }
+    ]
+  },
+  {
+    "id": "cf_b2_qingxiang_qushi",
+    "band": "B2",
+    "words": ["傾向", "趨勢"],
+    "diff": "傾向 vừa làm động từ 'có xu hướng nghiêng về' (傾向於選擇…) vừa là khuynh hướng cá nhân; 趨勢 là danh từ 'xu thế phát triển vĩ mô' của thị trường/thời đại.",
+    "questions": [
+      { "sentence": "綠色供應鏈與減碳已經成為全球製造業不可逆轉的______。", "vn": "Chuỗi cung ứng xanh và giảm carbon đã trở thành xu thế không thể đảo ngược của ngành sản xuất toàn cầu.", "answer": "趨勢" },
+      { "sentence": "比起長時間通勤，許多年輕求職者更______選擇混合辦公的職缺。", "vn": "So với đi lại đường dài, nhiều ứng viên trẻ nghiêng về lựa chọn các vị trí làm việc kết hợp hơn.", "answer": "傾向" }
+    ]
+  },
+  {
+    "id": "cf_b2_pinggu_guji",
+    "band": "B2",
+    "words": ["評估", "估計"],
+    "diff": "評估 là đánh giá bài bản có tiêu chí về rủi ro/hiệu quả/tính khả thi; 估計 là ước tính sơ bộ con số, thời gian hay xác suất.",
+    "questions": [
+      { "sentence": "在更換供應商之前，採購團隊必須全面______成本與交期風險。", "vn": "Trước khi đổi nhà cung cấp, đội ngũ thu mua phải đánh giá toàn diện chi phí và rủi ro thời gian giao.", "answer": "評估" },
+      { "sentence": "目前高速公路有點塞車，我______大概還要半小時才會抵達新竹。", "vn": "Hiện cao tốc hơi kẹt xe, tôi ước chừng chắc khoảng nửa tiếng nữa mới tới Tân Trúc.", "answer": "估計" }
+    ]
+  },
+  {
+    "id": "cf_b2_kefu_jiejue",
+    "band": "B2",
+    "words": ["克服", "解決"],
+    "diff": "克服 dùng với khó khăn, trở ngại, nỗi sợ hay hạn chế bản thân (克服困難 / 克服緊張); 解決 dùng với bài toán, sự cố, tranh chấp (解決問題).",
+    "questions": [
+      { "sentence": "透過反覆模擬面試，他終於______了用中文回答問題時的緊張感。", "vn": "Nhờ luyện phỏng vấn mô phỏng nhiều lần, anh ấy cuối cùng đã vượt qua cảm giác căng thẳng khi trả lời bằng tiếng Hoa.", "answer": "克服" },
+      { "sentence": "我們必須先找出延誤的根本原因，才能徹底______交期不穩的問題。", "vn": "Chúng ta phải tìm ra nguyên nhân gốc rễ của sự chậm trễ trước mới có thể giải quyết triệt để vấn đề giao hàng bất ổn.", "answer": "解決" }
+    ]
+  },
+  {
+    "id": "cf_b2_jubei_juyou",
+    "band": "B2",
+    "words": ["具備", "具有"],
+    "diff": "具備 nhấn mạnh có đủ năng lực, điều kiện, phẩm chất cần thiết (具備分析能力); 具有 mang nghĩa 'có tính chất / mang đặc điểm / có giá trị' (具有代表性 / 具有挑戰性).",
+    "questions": [
+      { "sentence": "這個職位要求應徵者______基本的 SQL 查詢與跨部門溝通能力。", "vn": "Vị trí này yêu cầu ứng viên hội đủ năng lực truy vấn SQL cơ bản và giao tiếp liên phòng ban.", "answer": "具備" },
+      { "sentence": "這份市場分析報告的數據來源嚴謹，非常______參考價值。", "vn": "Bản báo cáo phân tích thị trường này nguồn dữ liệu chặt chẽ, rất có giá trị tham khảo.", "answer": "具有" }
+    ]
+  },
+  {
+    "id": "cf_b2_fanying_fanying",
+    "band": "B2",
+    "words": ["反映", "反應"],
+    "diff": "Cùng đọc fǎnyìng! 反映 là 'phản ánh' ý kiến lên cấp trên hoặc phản ánh hiện thực; 反應 là 'phản ứng' lại tác động (nhanh nhạy / phản ứng hóa học / phản ứng thị trường).",
+    "questions": [
+      { "sentence": "這張圖表清楚______了過去三年台灣電子業庫存週期的變化。", "vn": "Biểu đồ này phản ánh rõ nét biến động chu kỳ tồn kho ngành điện tử Đài Loan ba năm qua.", "answer": "反映" },
+      { "sentence": "突發狀況發生時，現場人員的臨場______非常迅速冷靜。", "vn": "Khi tình huống đột xuất xảy ra, phản ứng ứng biến tại chỗ của nhân viên hiện trường rất nhanh nhạy và bình tĩnh.", "answer": "反應" }
+    ]
+  }
+]

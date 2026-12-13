@@ -420,15 +420,21 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2.5 flex-wrap pt-2 border-t border-border-subtle" role="tablist" aria-label="Chế độ luyện viết">
-            <button type="button" role="tab" aria-selected="${ui.tab === "hanzi" ? "true" : "false"}" aria-controls="wrTabBody" id="wrTabHanzi" class="${tabBtnCls(ui.tab === "hanzi")}">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">draw</span>
-              <span>Luyện viết chữ Hán (寫字)</span>
-            </button>
-            <button type="button" role="tab" aria-selected="${ui.tab === "compose" ? "true" : "false"}" aria-controls="wrTabBody" id="wrTabCompose" class="${tabBtnCls(ui.tab === "compose")}">
-              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_document</span>
-              <span>Viết câu &amp; đoạn văn (寫作 · ${fmt(prompts.length)} đề)</span>
-            </button>
+          <div class="flex items-center justify-between gap-2.5 flex-wrap pt-2 border-t border-border-subtle">
+            <div class="flex items-center gap-2.5 flex-wrap" role="tablist" aria-label="Chế độ luyện viết">
+              <button type="button" role="tab" aria-selected="${ui.tab === "hanzi" ? "true" : "false"}" aria-controls="wrTabBody" id="wrTabHanzi" class="${tabBtnCls(ui.tab === "hanzi")}">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">draw</span>
+                <span>Luyện viết chữ Hán (寫字)</span>
+              </button>
+              <button type="button" role="tab" aria-selected="${ui.tab === "compose" ? "true" : "false"}" aria-controls="wrTabBody" id="wrTabCompose" class="${tabBtnCls(ui.tab === "compose")}">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_document</span>
+                <span>Viết câu &amp; đoạn văn (寫作 · ${fmt(prompts.length)} đề)</span>
+              </button>
+            </div>
+            <a href="#luyen-bay/hinh-gan-giong" id="wrToHanziTraps" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-surface-container border border-border-subtle text-xs font-semibold text-on-surface hover:border-primary/40 hover:text-primary no-underline inline-flex items-center gap-1.5 transition-colors">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">compare</span>
+              <span>Phân biệt chữ gần giống 形近字 →</span>
+            </a>
           </div>
         </section>
 

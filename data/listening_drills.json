@@ -1,0 +1,376 @@
+[
+  {
+    "id": "ls_a2_mrt_announce",
+    "band": "A2",
+    "genre": "Thông báo MRT",
+    "titleZh": "台北捷運轉乘廣播",
+    "titleVi": "Thông báo chuyển tuyến & cửa ra tàu MRT Đài Bắc",
+    "turns": [
+      { "speaker": "廣播", "zh": "各位旅客您好，列車即將抵達台北車站。", "py": "Gèwèi lǚkè nín hǎo, lièchē jíjiāng dǐdá Táiběi Chēzhàn.", "vi": "Kính chào quý hành khách, tàu sắp đến Ga Đài Bắc." },
+      { "speaker": "廣播", "zh": "要轉乘板南線、高鐵或台鐵的旅客，請在本站下車。", "py": "Yào zhuǎnchéng Bǎnnánxiàn, Gāotiě huò Táitiě de lǚkè, qǐng zài běnzhàn xiàchē.", "vi": "Hành khách muốn chuyển sang tuyến Bản Nam, tàu cao tốc hoặc tàu hỏa vui lòng xuống ở ga này." },
+      { "speaker": "廣播", "zh": "本站為右側開門，下車時請注意月台間隙，並記得攜帶隨身行李。", "py": "Běnzhàn wéi yòucè kāimén, xiàchē shí qǐng zhùyì yuètái jiànxì, bìng jìde xiédài suíshēn xínglǐ.", "vi": "Ga này mở cửa bên phải, khi xuống tàu chú ý khe hở sân ga và nhớ mang hành lý cá nhân." },
+      { "speaker": "廣播", "zh": "另外，因出口電扶梯正在例行保養，請改搭無障礙電梯或走樓梯。", "py": "Lìngwài, yīn chūkǒu diànfútī zhèngzài lìxíng bǎoyǎng, qǐng gǎidā wúzhàng'ài diàntī huò zǒu lóutī.", "vi": "Ngoài ra, do thang cuốn lối ra đang bảo dưỡng định kỳ, vui lòng đi thang máy hoặc cầu thang bộ." }
+    ],
+    "questions": [
+      {
+        "qZh": "這班列車接下來要在哪一邊開門？",
+        "qVi": "Chuyến tàu này sắp mở cửa ở phía nào?",
+        "options": ["左側開門", "右側開門", "兩側同時開門", "廣播沒有提到"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Thông báo nói rõ 「本站為右側開門」 (Ga này mở cửa bên phải)."
+      },
+      {
+        "qZh": "為什麼廣播請旅客改走樓梯或搭電梯？",
+        "qVi": "Vì sao loa thông báo đề nghị hành khách đi thang bộ hoặc thang máy?",
+        "options": ["因為出口淹水", "因為電扶梯正在保養", "因為車站客滿", "因為路線停駛"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Câu cuối nêu 「因出口電扶梯正在例行保養」 (thang cuốn lối ra đang bảo dưỡng định kỳ)."
+      }
+    ]
+  },
+  {
+    "id": "ls_a2_hotpot_book",
+    "band": "A2",
+    "genre": "Điện thoại · Quán ăn",
+    "titleZh": "電話預約火鍋店座位",
+    "titleVi": "Gọi điện đặt bàn quán lẩu cuối tuần",
+    "turns": [
+      { "speaker": "店員", "zh": "您好，這裡是暖心小火鍋，請問有什麼可以為您服務？", "py": "Nín hǎo, zhèlǐ shì Nuǎnxīn Xiǎohuǒguō, qǐngwèn yǒu shénme kěyǐ wèi nín fúwù?", "vi": "Xin chào, đây là quán lẩu Ấm Lòng, xin hỏi có thể giúp gì cho quý khách?" },
+      { "speaker": "客人", "zh": "你好，我想訂這週六晚上七點，四位大人。", "py": "Nǐ hǎo, wǒ xiǎng dìng zhè zhōuliù wǎnshang qī diǎn, sì wèi dàrén.", "vi": "Chào bạn, tôi muốn đặt 7 giờ tối thứ Bảy tuần này, 4 người lớn." },
+      { "speaker": "店員", "zh": "不好意思，週六七點已經客滿了，請問六點半或八點可以嗎？", "py": "Bù hǎoyìsi, zhōuliù qī diǎn yǐjīng kèmǎn le, qǐngwèn liù diǎn bàn huò bā diǎn kěyǐ ma?", "vi": "Ngại quá, 7 giờ thứ Bảy kín chỗ rồi, xin hỏi 6 giờ rưỡi hoặc 8 giờ được không ạ?" },
+      { "speaker": "客人", "zh": "那改六點半好了。對了，我們有一位朋友吃素，你們有素食鍋嗎？", "py": "Nà gǎi liù diǎn bàn hǎo le. Duìle, wǒmen yǒu yí wèi péngyou chīsù, nǐmen yǒu sùshí guō ma?", "vi": "Vậy đổi sang 6 giờ rưỡi nhé. À, có một bạn ăn chay, quán có nồi chay không?" },
+      { "speaker": "店員", "zh": "有的，我們有藥膳素食鍋。訂位會為您保留十分鐘，請問您貴姓？", "py": "Yǒu de, wǒmen yǒu yàoshàn sùshí guō. Dìngwèi huì wèi nín bǎoliú shí fēnzhōng, qǐngwèn nín guìxìng?", "vi": "Có ạ, quán có lẩu chay thuốc bắc. Bàn đặt được giữ trong 10 phút, xin hỏi quý danh?" }
+    ],
+    "questions": [
+      {
+        "qZh": "客人最後預約的是幾點的座位？",
+        "qVi": "Cuối cùng khách đặt bàn lúc mấy giờ?",
+        "options": ["晚上六點", "晚上六點半", "晚上七點", "晚上八點"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "7 giờ đã kín chỗ nên khách chốt 「那改六點半好了」 (đổi sang 6 giờ rưỡi)."
+      },
+      {
+        "qZh": "關於這家火鍋店，下列哪一項是正確的？",
+        "qVi": "Thông tin nào đúng về quán lẩu này?",
+        "options": ["沒有提供素食鍋", "訂位可以保留半小時", "提供藥膳素食鍋，訂位保留十分鐘", "週六全天公休"],
+        "answerIdx": 2,
+        "evidenceTurnIdx": 4,
+        "explainVi": "Nhân viên xác nhận có 藥膳素食鍋 và chỉ giữ bàn trong 10 phút (保留十分鐘)."
+      }
+    ]
+  },
+  {
+    "id": "ls_a2_post_office",
+    "band": "A2",
+    "genre": "Bưu điện Đài Loan",
+    "titleZh": "在郵局寄送包裹",
+    "titleVi": "Gửi bưu kiện tại bưu điện Đài Loan",
+    "turns": [
+      { "speaker": "客人", "zh": "你好，我要寄這個包裹到高雄，請問普通跟限時哪一種比較快？", "py": "Nǐ hǎo, wǒ yào jì zhège bāoguǒ dào Gāoxióng, qǐngwèn pǔtōng gēn xiànshí nǎ yì zhǒng bǐjiào kuài?", "vi": "Chào bạn, tôi muốn gửi kiện hàng này đi Cao Hùng, xin hỏi gửi thường và gửi nhanh loại nào nhanh hơn?" },
+      { "speaker": "行員", "zh": "普通包裹大約兩到三天會到，運費八十元；快捷包裹明天就會送達，運費一百二十元。", "py": "Pǔtōng bāoguǒ dàyuē liǎng dào sān tiān huì dào, yùnfèi bāshí yuán; kuàijié bāoguǒ míngtiān jiù huì sòngdá, yùnfèi yìbǎi èrshí yuán.", "vi": "Bưu kiện thường khoảng 2–3 ngày tới, cước 80 tệ; chuyển phát nhanh ngày mai tới luôn, cước 120 tệ." },
+      { "speaker": "客人", "zh": "裡面只是衣服，不趕時間，那寄普通包裹就好了。", "py": "Lǐmiàn zhǐshì yīfu, bù gǎn shíjiān, nà jì pǔtōng bāoguǒ jiù hǎo le.", "vi": "Bên trong chỉ là quần áo, không gấp, vậy gửi bưu kiện thường là được." },
+      { "speaker": "行員", "zh": "好的，請幫我把收件人的電話跟郵遞區號補寫在箱子右下角，收據請收好以便查詢進度。", "py": "Hǎo de, qǐng bāng wǒ bǎ shōujiànrén de diànhuà gēn yóudì qūhào bǔxiě zài xiāngzi yòuxiàjiǎo, shōujù qǐng shōuhǎo yǐbiàn cháxún jìndù.", "vi": "Vâng, phiền ghi bổ sung số điện thoại và mã bưu chính người nhận ở góc dưới bên phải thùng, giữ biên lai để tra cứu tiến độ nhé." }
+    ],
+    "questions": [
+      {
+        "qZh": "客人最後要付多少運費？",
+        "qVi": "Cuối cùng khách phải trả bao nhiêu tiền cước?",
+        "options": ["六十元", "八十元", "一百元", "一百二十元"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Khách chọn bưu kiện thường (普通包裹) vì không gấp, cước là 80 tệ."
+      },
+      {
+        "qZh": "行員提醒客人要補寫什麼資料？",
+        "qVi": "Nhân viên nhắc khách ghi bổ sung thông tin gì?",
+        "options": ["寄件人身分證字號", "收件人電話和郵遞區號", "衣服的品牌和價格", "包裹的重量"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Nhân viên nói 「把收件人的電話跟郵遞區號補寫在箱子右下角」."
+      }
+    ]
+  },
+  {
+    "id": "ls_a2_convenience_store",
+    "band": "A2",
+    "genre": "Cửa hàng tiện lợi",
+    "titleZh": "在超商取貨與載具結帳",
+    "titleVi": "Lấy hàng online & thanh toán hóa đơn điện tử ở siêu thị tiện lợi",
+    "turns": [
+      { "speaker": "客人", "zh": "你好，我要拿網購包裹，手機末三碼是三五八，姓陳。", "py": "Nǐ hǎo, wǒ yào ná wǎnggòu bāoguǒ, shǒujī mò sānmǎ shì sānwǔbā, xìng Chén.", "vi": "Chào bạn, tôi lấy hàng mua online, 3 số cuối điện thoại là 358, họ Trần." },
+      { "speaker": "店員", "zh": "好，稍等一下…這件已經付款囉，麻煩出示證件確認一下姓名。", "py": "Hǎo, shāoděng yíxià… zhè jiàn yǐjīng fùkuǎn luo, máfan chūshì zhèngjiàn quèrèn yíxià xìngmíng.", "vi": "Vâng đợi chút… kiện này đã thanh toán rồi, phiền xuất trình giấy tờ xác nhận họ tên nhé." },
+      { "speaker": "客人", "zh": "這是我的居留證。另外我還要買這杯熱拿鐵，發票存載具。", "py": "Zhè shì wǒ de jūliúzhèng. Lìngwài wǒ hái yào mǎi zhè bēi rè nátiě, fāpiào cún zàijù.", "vi": "Đây là thẻ cư trú của tôi. Ngoài ra tôi mua thêm ly latte nóng này, hóa đơn lưu vào mã điện tử (載具)." },
+      { "speaker": "店員", "zh": "咖啡今天第二杯半價，一共五十五元，請問需要提袋嗎？", "py": "Kāfēi jīntiān dì-èr bēi bànjià, yígòng wǔshíwǔ yuán, qǐngwèn xūyào tídài ma?", "vi": "Cà phê hôm nay ly thứ hai giảm nửa giá, tổng 55 tệ, xin hỏi có cần túi xách không ạ?" },
+      { "speaker": "客人", "zh": "不用了，我有自己帶環保袋，謝謝！", "py": "Búyòng le, wǒ yǒu zìjǐ dài huánbǎodài, xièxie!", "vi": "Không cần đâu, tôi tự mang túi vải bảo vệ môi trường rồi, cảm ơn!" }
+    ],
+    "questions": [
+      {
+        "qZh": "為什麼店員要請客人出示證件？",
+        "qVi": "Vì sao nhân viên yêu cầu khách xuất trình giấy tờ?",
+        "options": ["因為要買咖啡優惠", "因為包裹已事先付款，需核對姓名", "因為要申請新載具", "因為電話號碼錯了"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Tại Đài Loan, đơn hàng 0元 (đã thanh toán trước — 已經付款) bắt buộc phải xuất trình giấy tờ xác nhận tên."
+      },
+      {
+        "qZh": "客人最後有沒有買提袋？",
+        "qVi": "Cuối cùng khách có lấy túi xách của cửa hàng không?",
+        "options": ["有，買了一個塑膠袋", "沒有，因為客人自備環保袋", "有，店員免費送一個", "對話中沒提到"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 4,
+        "explainVi": "Khách trả lời 「不用了，我有自己帶環保袋」 (tự mang túi môi trường)."
+      }
+    ]
+  },
+  {
+    "id": "ls_b1_dental_reschedule",
+    "band": "B1",
+    "genre": "Phòng khám · Điện thoại",
+    "titleZh": "打電話更改牙醫掛號時間",
+    "titleVi": "Gọi điện đổi lịch khám nha khoa ở Đài Loan",
+    "turns": [
+      { "speaker": "櫃檯", "zh": "您好，康寧牙醫診所，請問需要什麼協助？", "py": "Nín hǎo, Kāngníng yáyī zhěnsuǒ, qǐngwèn xūyào shénme xiézhù?", "vi": "Xin chào, phòng khám nha khoa Khang Ninh, xin hỏi bạn cần hỗ trợ gì?" },
+      { "speaker": "病人", "zh": "小姐你好，我原本預約明天下午三點洗牙，但公司臨時要開會，想改到這週五晚上。", "py": "Xiǎojiě nǐ hǎo, wǒ yuánběn yùyuē míngtiān xiàwǔ sān diǎn xǐyá, dàn gōngsī línshí yào kāihuì, xiǎng gǎi dào zhè zhōuwǔ wǎnshang.", "vi": "Chào chị, tôi vốn hẹn 3 giờ chiều mai lấy cao răng nhưng công ty họp đột xuất, muốn đổi sang tối thứ Sáu tuần này." },
+      { "speaker": "櫃檯", "zh": "我幫您查一下…林醫師這週五晚上休診，不過週六上午十點剛好有一個空檔，您方便嗎？", "py": "Wǒ bāng nín chá yíxià… Lín yīshī zhè zhōuwǔ wǎnshang xiūzhěn, búguò zhōuliù shàngwǔ shí diǎn gānghǎo yǒu yí ge kòngdàng, nín fāngbiàn ma?", "vi": "Để tôi tra giúp… bác sĩ Lâm tối thứ Sáu nghỉ khám, nhưng 10 giờ sáng thứ Bảy vừa hay trống 1 suất, bạn có tiện không?" },
+      { "speaker": "病人", "zh": "週六上午十點可以！請問看診當天需要帶什麼？", "py": "Zhōuliù shàngwǔ shí diǎn kěyǐ! Qǐngwèn kànzhěn dāngtiān xūyào dài shénme?", "vi": "10 giờ sáng thứ Bảy được ạ! Xin hỏi hôm khám cần mang gì?" },
+      { "speaker": "櫃檯", "zh": "請記得攜帶健保卡，另外因為是初次到本診所，建議提早十分鐘到櫃檯填寫基本資料喔。", "py": "Qǐng jìde xiédài jiànbǎokǎ, lìngwài yīnwèi shì chūcì dào běn zhěnsuǒ, jiànyì tízǎo shí fēnzhōng dào guìtái tiánxiě jīběn zīliào o.", "vi": "Nhớ mang thẻ bảo hiểm y tế (健保卡), ngoài ra vì là lần đầu đến phòng khám nên khuyên đến sớm 10 phút điền phiếu thông tin cơ bản nhé." }
+    ],
+    "questions": [
+      {
+        "qZh": "為什麼病人不能改到這週五晚上看診？",
+        "qVi": "Vì sao bệnh nhân không thể đổi sang tối thứ Sáu tuần này?",
+        "options": ["週五晚上已經額滿", "林醫師週五晚上休診", "病人週五要加班", "診所週五整天公休"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Lễ tân báo 「林醫師這週五晚上休診」 (Bác sĩ Lâm nghỉ khám tối thứ Sáu)."
+      },
+      {
+        "qZh": "櫃檯建議病人週六幾點到診所比較好？",
+        "qVi": "Lễ tân khuyên bệnh nhân nên đến phòng khám lúc mấy giờ sáng thứ Bảy?",
+        "options": ["九點半", "九點五十分", "十點整", "十點十分"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 4,
+        "explainVi": "Hẹn khám 10 giờ và khuyên đến sớm 10 phút (提早十分鐘) → 9:50."
+      }
+    ]
+  },
+  {
+    "id": "ls_b1_rent_utilities",
+    "band": "B1",
+    "genre": "Thuê nhà Đài Loan",
+    "titleZh": "看房確認租金與電費計算",
+    "titleVi": "Xem phòng trọ & hỏi rõ tiền điện, internet, quản lý phí",
+    "turns": [
+      { "speaker": "租客", "zh": "房東你好，這間套房採光很不錯，請問一個月租金一萬二是包含網路和第四台嗎？", "py": "Fángdōng nǐ hǎo, zhè jiān tàofáng cǎiguāng hěn búcuò, qǐngwèn yí ge yuè zūjīn yíwàn'èr shì bāohán wǎnglù hàn dìsìtái ma?", "vi": "Chào chủ nhà, căn phòng này ánh sáng rất tốt, xin hỏi tiền thuê 12.000/tháng đã gồm mạng và truyền hình cáp chưa?" },
+      { "speaker": "房東", "zh": "對，租金包含水費、網路跟大樓管理費，只有電費需要另外算。", "py": "Duì, zūjīn bāohán shuǐfèi, wǎnglù gēn dàlóu guǎnlǐfèi, zhǐyǒu diànfèi xūyào lìngwài suàn.", "vi": "Đúng rồi, tiền thuê gồm nước, internet và phí quản lý tòa nhà, chỉ có tiền điện tính riêng." },
+      { "speaker": "租客", "zh": "那請問電費是按照台電帳單計費，還是一度固定五塊錢？", "py": "Nà qǐngwèn diànfèi shì ànzhào Táidiàn zhàngdān jìfèi, háishi yí dù gùdìng wǔ kuài qián?", "vi": "Vậy xin hỏi tiền điện tính theo hóa đơn Điện lực Đài Loan (台電) hay cố định 5 tệ một số?" },
+      { "speaker": "房東", "zh": "這邊每間都有獨立電表，統一按台電帳單收費，夏天吹冷氣也不會太心疼。另外我們社區一樓有垃圾集中區，不用追垃圾車喔。", "py": "Zhèbiān měi jiān dōu yǒu dúlì diànbiǎo, tǒngyī àn Táidiàn zhàngdān shōufèi, xiàtiān chuī lěngqì yě búhuì tài xīnténg. Lìngwài wǒmen shèqū yìlóu yǒu lèsè jízhōngqū, búyòng zhuī lèsèchē o.", "vi": "Ở đây mỗi phòng có công tơ riêng, thu theo hóa đơn Taipower, mùa hè bật điều hòa cũng đỡ xót. Ngoài ra tầng 1 khu dân cư có chỗ gom rác, không cần chạy theo xe rác nhé." }
+    ],
+    "questions": [
+      {
+        "qZh": "這間套房的月租金裡「不包含」哪一項費用？",
+        "qVi": "Tiền thuê tháng của căn phòng này KHÔNG bao gồm khoản phí nào?",
+        "options": ["水費", "網路費", "大樓管理費", "電費"],
+        "answerIdx": 3,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Chủ nhà nói rõ 「只有電費需要另外算」 (chỉ có tiền điện tính riêng)."
+      },
+      {
+        "qZh": "這間房子對上班族來說有什麼額外優點？",
+        "qVi": "Căn nhà này có ưu điểm cộng thêm nào cho người đi làm?",
+        "options": ["樓下就是捷運站", "一樓有垃圾集中區，不必追垃圾車", "附贈免費地下室車位", "夏天免收冷氣電費"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Câu cuối nêu 「社區一樓有垃圾集中區，不用追垃圾車」."
+      }
+    ]
+  },
+  {
+    "id": "ls_b1_handover_office",
+    "band": "B1",
+    "genre": "Công sở · Bàn giao",
+    "titleZh": "連假前同事交接報表進度",
+    "titleVi": "Đồng nghiệp bàn giao tiến độ báo cáo trước kỳ nghỉ lễ",
+    "turns": [
+      { "speaker": "小美", "zh": "大明，你明天開始休年假對吧？這週五的客戶出貨報表需要我幫你盯嗎？", "py": "Xiǎoměi: Dàmíng, nǐ míngtiān kāishǐ xiū niánjià duì ba? Zhè zhōuwǔ de kèhù chūhuò bàobiǎo xūyào wǒ bāng nǐ dīng ma?", "vi": "Đại Minh, ngày mai bạn bắt đầu nghỉ phép năm đúng không? Báo cáo giao hàng khách thứ Sáu này có cần mình theo dõi giúp không?" },
+      { "speaker": "大明", "zh": "太感謝你了！其實八成的數據我都已經整理好放在雲端共用資料夾了。", "py": "Tài gǎnxiè nǐ le! Qíshí bāchéng de shùjù wǒ dōu yǐjīng zhěnglǐ hǎo fàngzài yúnduān gòngyòng zīliàojiā le.", "vi": "Cảm ơn bạn quá! Thật ra 80% dữ liệu mình đã tổng hợp xong để trong thư mục chia sẻ đám mây rồi." },
+      { "speaker": "小美", "zh": "那剩下的兩成主要是缺哪個部門的資料？", "py": "Nà shèngxià de liǎngchéng zhǔyào shì quē nǎ ge bùmén de zīliào?", "vi": "Thế 20% còn lại chủ yếu đang thiếu dữ liệu từ phòng ban nào?" },
+      { "speaker": "大明", "zh": "只剩桃園倉庫的盤點表還沒回傳，倉管說今天下午四點前會補上。你收到後貼到分頁三，再寄給王經理確認就行。", "py": "Zhǐ shèng Táoyuán cāngkù de pándiǎnbiǎo hái méi huíchuán, cāngguǎn shuō jīntiān xiàwǔ sì diǎn qián huì bǔshàng. Nǐ shōudào hòu tiē dào fēnyè sān, zài jì gěi Wáng jīnglǐ quèrèn jiù xíng.", "vi": "Chỉ còn bảng kiểm kê kho Đào Viên chưa gửi về, thủ kho nói trước 4 giờ chiều nay sẽ bổ sung. Bạn nhận được thì dán vào tab 3 rồi gửi quản lý Vương xác nhận là xong." }
+    ],
+    "questions": [
+      {
+        "qZh": "這份客戶出貨報表目前還缺什麼資料？",
+        "qVi": "Bản báo cáo giao hàng này hiện còn thiếu dữ liệu gì?",
+        "options": ["行銷部的預算表", "桃園倉庫的盤點表", "客戶的簽收單", "業務部的報價單"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Đại Minh nêu rõ 「只剩桃園倉庫的盤點表還沒回傳」."
+      },
+      {
+        "qZh": "小美拿到缺少的資料後，最後一步要做什麼？",
+        "qVi": "Sau khi có dữ liệu còn thiếu, bước cuối Tiểu Mỹ cần làm gì?",
+        "options": ["直接發給所有客戶", "貼到分頁三後寄給王經理確認", "印成紙本放桌上", "等大明休假回來處理"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "「貼到分頁三，再寄給王經理確認就行」."
+      }
+    ]
+  },
+  {
+    "id": "ls_b1_it_maintenance",
+    "band": "B1",
+    "genre": "Thông báo công ty",
+    "titleZh": "公司系統維護與會議室調整公告",
+    "titleVi": "Thông báo bảo trì hệ thống ERP và đổi phòng họp công ty",
+    "turns": [
+      { "speaker": "行政通知", "zh": "各位同仁大家好，資訊部將於本週四中午十二點至一點半進行 ERP 系統例行更新。", "py": "Gèwèi tóngrén dàjiā hǎo, zīxùnbù jiāng yú běn zhōusì zhōngwǔ shí'èr diǎn zhì yì diǎn bàn jìnxíng ERP xìtǒng lìxíng gēngxīn.", "vi": "Chào toàn thể anh chị em, phòng IT sẽ bảo trì cập nhật hệ thống ERP định kỳ từ 12:00 đến 13:30 thứ Năm tuần này." },
+      { "speaker": "行政通知", "zh": "更新期間系統將暫停連線，請大家務必在十一點五十分前先儲存手邊的單據並登出。", "py": "Gēngxīn qījiān xìtǒng jiāng zàntíng liánxiàn, qǐng dàjiā wùbì zài shíyī diǎn wǔshí fēn qián xiān chúcún shǒubiān de dānjù bìng dēngchū.", "vi": "Trong thời gian cập nhật hệ thống tạm ngắt kết nối, vui lòng lưu chứng từ và đăng xuất trước 11:50." },
+      { "speaker": "行政通知", "zh": "另外，原訂於三樓大會議室舉行的部門月會，因冷氣維修改至五樓簡報室舉行，時間維持下午兩點不變。", "py": "Lìngwài, yuándìng yú sānlóu dà huìyìshì jǔxíng de bùmén yuèhuì, yīn lěngqì wéixiū gǎi zhì wǔlóu jiǎnbàoshì jǔxíng, shíjiān wéichí xiàwǔ liǎng diǎn búbiàn.", "vi": "Ngoài ra, cuộc họp tháng vốn đặt ở phòng họp lớn tầng 3 do sửa điều hòa nên đổi lên phòng thuyết trình tầng 5, giờ họp giữ nguyên 2 giờ chiều." }
+    ],
+    "questions": [
+      {
+        "qZh": "同仁最晚應該在幾點前存檔並登出 ERP 系統？",
+        "qVi": "Nhân viên chậm nhất cần lưu và đăng xuất hệ thống ERP trước mấy giờ?",
+        "options": ["十一點半", "十一點五十分", "十二點整", "一點半"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Thông báo nhấn mạnh 「務必在十一點五十分前先儲存…並登出」."
+      },
+      {
+        "qZh": "關於部門月會的變動，哪一項正確？",
+        "qVi": "Thông tin nào đúng về sự thay đổi của cuộc họp tháng?",
+        "options": ["延期到下週四舉行", "改到五樓簡報室，時間不變", "改為線上視訊會議", "因為系統更新而取消"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Đổi sang 五樓簡報室 do sửa điều hòa, giờ vẫn giữ nguyên 2 giờ chiều (時間維持下午兩點不變)."
+      }
+    ]
+  },
+  {
+    "id": "ls_b2_supply_meeting",
+    "band": "B2",
+    "genre": "Họp chuỗi cung ứng",
+    "titleZh": "供應商缺料應變會議討論",
+    "titleVi": "Họp xử lý sự cố thiếu linh kiện & phân bổ tồn kho ưu tiên",
+    "turns": [
+      { "speaker": "採購", "zh": "剛收到晶片供應商的緊急通知，因為上游產能滿載，原訂下週一進廠的那批料件得延後五天。", "py": "Gāng shōudào jīngpiàn gōngyìngshāng de jǐnjí tōngzhī, yīnwèi shàngyóu chǎnnéng mǎnzài, yuándìng xià zhōuyī jìnchǎng de nà pī liàojiàn děi yánhòu wǔ tiān.", "vi": "Vừa nhận thông báo khẩn từ nhà cung cấp chip, do công suất thượng nguồn quá tải nên lô hàng dự kiến nhập xưởng thứ Hai tuần sau bị lùi 5 ngày." },
+      { "speaker": "生管", "zh": "延後五天影響很大！我們現在的庫存只夠支應到週三，如果全部照下單順序生產，兩筆重要客戶的急單一定會跳票。", "py": "Yánhòu wǔ tiān yǐngxiǎng hěn dà! Wǒmen xiànzài de kùcún zhǐ gòu zhīyìng dào zhōusān, rúguǒ quánbù zhào xiàdān shùnxù shēngchǎn, liǎng bǐ zhòngyào kèhù de jídān yídìng huì tiàopiào.", "vi": "Trễ 5 ngày ảnh hưởng lớn lắm! Tồn kho hiện tại chỉ đủ tới thứ Tư, nếu cứ sản xuất theo thứ tự đặt hàng thì 2 đơn gấp của khách trọng điểm chắc chắn trễ hẹn." },
+      { "speaker": "主管", "zh": "那我們分兩步處理：生管先依毛利與交期急迫度重新調配現有庫存，把關鍵料優先保留給那兩筆急單；採購同步聯繫備援廠，看能不能先空運兩成料回來救急。", "py": "Nà wǒmen fēn liǎng bù chǔlǐ: shēngguǎn xiān yī máolì yǔ jiāoqī jípòdù chóngxīn tiáopèi xiànyǒu kùcún, bǎ guānjiàn liào yōuxiān bǎoliú gěi nà liǎng bǐ jídān; cǎigòu tóngbù liánxì bèiyuánchǎng, kàn néng bu néng xiān kōngyùn liǎngchéng liào huílái jiùjí.", "vi": "Vậy chia 2 bước: Kế hoạch sản xuất (生管) phân bổ lại tồn kho theo biên lợi nhuận và độ gấp, giữ liệu chính ưu tiên cho 2 đơn gấp; Thu mua liên hệ nhà cung cấp dự phòng xem có thể chuyển hàng không trước 20% về cứu gấp không." },
+      { "speaker": "採購", "zh": "收到，不過空運費用會比原本海運高出約三成，需要提前跟業務確認是否要客戶分攤嗎？", "py": "Shōudào, búguò kōngyùn fèiyòng huì bǐ yuánběn hǎiyùn gāochū yuē sānchéng, xūyào tíqián gēn yèwù quèrèn shìfǒu yào kèhù fēntān ma?", "vi": "Rõ rồi, nhưng phí hàng không sẽ cao hơn đường biển khoảng 30%, có cần xác nhận trước với Sales xem có đề nghị khách chia sẻ phí không?" },
+      { "speaker": "主管", "zh": "這次屬於我們供應鏈端異常，費用先由公司吸收，避免影響長期合作關係，重點是確保準時出貨。", "py": "Zhècì shǔyú wǒmen gōngyìngliàn duān yìcháng, fèiyòng xiān yóu gōngsī xīshōu, bìmiǎn yǐngxiǎng chángqī hézuò guānxì, zhòngdiǎn shì quèbǎo zhǔnshí chūhuò.", "vi": "Lần này lỗi phía chuỗi cung ứng của mình nên công ty tự chịu phí trước để tránh ảnh hưởng quan hệ hợp tác dài hạn, trọng tâm là đảm bảo giao đúng hẹn." }
+    ],
+    "questions": [
+      {
+        "qZh": "這批晶片料件為什麼會延後到貨？",
+        "qVi": "Vì sao lô chip này bị giao trễ?",
+        "options": ["海運船隻遇到颱風", "上游產能滿載", "報關文件填寫錯誤", "工廠設備故障停工"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 0,
+        "explainVi": "Thu mua nêu rõ 「因為上游產能滿載」 (công suất thượng nguồn đầy tải)."
+      },
+      {
+        "qZh": "主管針對多出來的空運費用做了什麼決定？",
+        "qVi": "Quản lý quyết định thế nào về khoản phí vận chuyển hàng không phát sinh?",
+        "options": ["要求客戶全額負擔", "跟供應商各付一半", "先由公司自行吸收，以保住準時交貨與合作關係", "放棄空運，改讓訂單延後五天"],
+        "answerIdx": 2,
+        "evidenceTurnIdx": 4,
+        "explainVi": "Quản lý chốt 「費用先由公司吸收，避免影響長期合作關係」."
+      }
+    ]
+  },
+  {
+    "id": "ls_b2_interview_qa",
+    "band": "B2",
+    "genre": "Phỏng vấn Đài Loan",
+    "titleZh": "企業面試談跨部門溝通經驗",
+    "titleVi": "Phỏng vấn công việc: trả lời câu hỏi về phối hợp liên phòng ban",
+    "turns": [
+      { "speaker": "面試官", "zh": "看你履歷上寫到曾經主導跨部門數據整合，可以分享一個讓你最有成就感、同時也最具挑戰的例子嗎？", "py": "Kàn nǐ lǚlì shàng xiědào céngjīng zhǔdǎo kuà bùmén shùjù zhěnghé, kěyǐ fēnxiǎng yí ge ràng nǐ zuì yǒu chéngjiùgǎn, tóngshí yě zuì jù tiǎozhàn de lìzi ma?", "vi": "Thấy trên CV bạn ghi từng dẫn dắt tổng hợp dữ liệu liên phòng ban, bạn có thể chia sẻ một ví dụ khiến bạn tự hào nhất đồng thời thách thức nhất không?" },
+      { "speaker": "求職者", "zh": "好的。之前在規劃倉庫安全庫存時，業務端擔心缺貨主張多備料，財務端卻擔心呆滯料太高要求砍庫存，兩邊原本很難達成共識。", "py": "Hǎo de. Zhīqián zài guīhuà cāngkù ānquán kùcún shí, yèwùduān dānxīn quēhuò zhǔzhāng duō bèiliào, cáiwùduān què dānxīn dāizhìliào tài gāo yāoqiú kǎn kùcún, liǎngbiān yuánběn hěn nán dáchéng gòngshí.", "vi": "Vâng ạ. Trước đây khi hoạch định tồn kho an toàn, phía Kinh doanh lo thiếu hàng nên muốn trữ nhiều, còn Tài chính lo tồn kho chậm luân chuyển cao nên đòi cắt tồn kho, hai bên ban đầu rất khó đồng thuận." },
+      { "speaker": "求職者", "zh": "後來我用歷史訂單與供應商交期做了模擬分析，把零件分成高波動與穩定兩類，證明只要針對前兩成關鍵零件加緩衝，就能在維持九成五達交率的同時，把整體庫存降低一成多。", "py": "Hòulái wǒ yòng lìshǐ dìngdān yǔ gōngyìngshāng jiāoqī zuò le mónǐ fēnxī, bǎ língjiàn fēnchéng gāo bōdòng yǔ wěndìng liǎng lèi, zhèngmíng zhǐyào zhēnduì qián liǎngchéng guānjiàn língjiàn jiā huǎnchōng, jiù néng zài wéichí jiǔchéngwǔ dájiāolǜ de tóngshí, bǎ zhěngtǐ kùcún jiàngdī yìchéng duō.", "vi": "Sau đó tôi dùng dữ liệu đơn hàng lịch sử và lead time nhà cung cấp để mô phỏng, phân linh kiện thành nhóm biến động cao và ổn định, chứng minh chỉ cần tăng đệm cho 20% linh kiện trọng yếu là vừa giữ được 95% tỷ lệ giao đúng hẹn vừa giảm hơn 10% tổng tồn kho." },
+      { "speaker": "面試官", "zh": "用數據把兩邊的訴求轉化成共同指標，這個思路非常清楚！", "py": "Yòng shùjù bǎ liǎngbiān de sùqiú zhuǎnhuà chéng gòngtóng zhǐbiāo, zhège sīlù fēicháng qīngchu!", "vi": "Dùng dữ liệu chuyển hóa mong muốn hai bên thành chỉ số chung, tư duy này rất mạch lạc!" }
+    ],
+    "questions": [
+      {
+        "qZh": "業務端與財務端原本在什麼議題上意見分歧？",
+        "qVi": "Phía Kinh doanh và Tài chính ban đầu bất đồng ở vấn đề nào?",
+        "options": ["是否要調漲產品售價", "應該多備料還是降低庫存", "要不要更換物流公司", "如何分配年終獎金"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Kinh doanh muốn trữ thêm hàng tránh thiếu (多備料), Tài chính muốn cắt tồn kho tránh hàng chậm luân chuyển (砍庫存)."
+      },
+      {
+        "qZh": "求職者最後如何讓雙方達成共識？",
+        "qVi": "Cuối cùng ứng viên làm cách nào để hai bên đạt đồng thuận?",
+        "options": ["請總經理直接下命令", "透過模擬分析分類零件，用數據兼顧達交率與降庫存", "全部改成客製化接單生產", "暫停所有新產品開發"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Ứng viên mô phỏng lịch sử & phân nhóm linh kiện, chỉ tăng đệm cho 20% trọng yếu để giữ 95% OTIF và giảm >10% tồn kho."
+      }
+    ]
+  },
+  {
+    "id": "ls_b2_green_transit_news",
+    "band": "B2",
+    "genre": "Bản tin Đài Loan",
+    "titleZh": "短新聞：通勤月票與綠色交通成效",
+    "titleVi": "Bản tin ngắn: Hiệu quả vé tháng giao thông công cộng TPASS tại Đài Loan",
+    "turns": [
+      { "speaker": "主播", "zh": "歡迎收看晚間新聞。交通部今日公布最新統計，跨縣市通勤月票上路以來，大眾運輸整體運量較去年同期成長近兩成。", "py": "Huānyíng shōukàn wǎnjiān xīnwén. Jiāotōngbù jīnrì gōngbù zuìxīn tǒngjì, kuà xiànshì tōngqín yuèpiào shànglù yǐlái, dàzhòng yùnshū zhěngtǐ yùnliàng jiào qùnián tóngqī chéngzhǎng jìn liǎngchéng.", "vi": "Chào mừng xem bản tin tối. Bộ Giao thông hôm nay công bố thống kê mới nhất: từ khi vé tháng liên tỉnh đi vào hoạt động, sản lượng vận tải công cộng tăng gần 20% so với cùng kỳ năm ngoái." },
+      { "speaker": "主播", "zh": "其中北北基桃生活圈使用人次最多，許多原本每天開車或騎機車跨區上班的民眾，都改搭捷運與火車以節省油資與停車費。", "py": "Qízhōng Běi-Běi-Jī-Táo shēnghuóquān shǐyòng réncì zuì duō, xǔduō yuánběn měitiān kāichē huò qí jīchē kuàqū shàngbān de mínzhòng, dōu gǎidā jiéyùn yǔ huǒchē yǐ jiéshěng yóuzī yǔ tíngchēfèi.", "vi": "Trong đó vùng đô thị Đài Bắc–Tân Bắc–Cơ Long–Đào Viên có lượt dùng đông nhất; nhiều người vốn lái ô tô/xe máy đi làm liên vùng đã chuyển sang đi MRT và tàu hỏa để tiết kiệm xăng và phí gửi xe." },
+      { "speaker": "主播", "zh": "不過學者也提醒，尖峰時段部分轉乘車站已出現嚴重擁擠現象，未來除了維持票價優惠，更應同步加密班次與優化公車接駁。", "py": "Búguò xuézhě yě tíxǐng, jiānfēng shíduàn bùfèn zhuǎnchéng chēzhàn yǐ chūxiàn yánzhòng yōngjǐ xiànxiàng, wèilái chúle wéichí piàojià yōuhuì, gèng yīng tóngbù jiāmì bāncì yǔ yōuhuà gōngchē jiēbó.", "vi": "Tuy nhiên các học giả cũng lưu ý một số ga trung chuyển giờ cao điểm đã xuất hiện tình trạng đông đúc nghiêm trọng; tới đây ngoài duy trì ưu đãi giá vé cần tăng tần suất chuyến và tối ưu xe buýt trung chuyển." }
+    ],
+    "questions": [
+      {
+        "qZh": "根據統計，哪一個地區使用通勤月票的人次最多？",
+        "qVi": "Theo thống kê, khu vực nào có số lượt dùng vé tháng đông nhất?",
+        "options": ["中彰投生活圈", "北北基桃生活圈", "南高屏生活圈", "花東地區"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Bản tin nêu 「其中北北基桃生活圈使用人次最多」 (Đài Bắc–Tân Bắc–Cơ Long–Đào Viên)."
+      },
+      {
+        "qZh": "學者認為未來政策還需要加強哪一方面？",
+        "qVi": "Các học giả cho rằng chính sách sắp tới cần tăng cường mặt nào?",
+        "options": ["取消尖峰時段優惠", "加密班次並優化公車接駁以紓解擁擠", "限制跨縣市搭乘次數", "將月票價格提高兩成"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Câu cuối nêu rõ 「更應同步加密班次與優化公車接駁」 để giảm ùn ứ giờ cao điểm."
+      }
+    ]
+  },
+  {
+    "id": "ls_b2_customer_complaint",
+    "band": "B2",
+    "genre": "Chăm sóc khách hàng",
+    "titleZh": "客服處理出貨寄錯規格電話",
+    "titleVi": "Cuộc gọi CSKH xử lý phản ánh giao nhầm quy cách sản phẩm",
+    "turns": [
+      { "speaker": "客戶", "zh": "你好，我們昨天收到你們寄來的兩箱螢幕支架，結果拆開發現型號全寄錯了，我們訂的是雙螢幕款式，寄來的卻是單螢幕！", "py": "Nǐ hǎo, wǒmen zuótiān shōudào nǐmen jìlái de liǎng xiāng yíngmù zhījià, jiéguǒ chāikāi fāxiàn xínghào quán jìcuò le, wǒmen dìng de shì shuāng yíngmù kuǎnshì, jìlái de què shì dān yíngmù!", "vi": "Chào bạn, hôm qua chúng tôi nhận 2 thùng giá đỡ màn hình bên bạn gửi tới, mở ra phát hiện sai sạch model: đặt loại 2 màn hình mà gửi loại 1 màn hình!" },
+      { "speaker": "客服", "zh": "林小姐非常抱歉造成您的困擾！我馬上幫您調出訂單確認…確實是我們倉庫揀貨時貼錯標籤了，真的很對不起。", "py": "Lín xiǎojiě fēicháng bàoqiàn zàochéng nín de kùnrǎo! Wǒ mǎshàng bāng nín diàochū dìngdān quèrèn… quèshí shì wǒmen cāngkù jiǎnhuò shí tiēcuò biāoqiān le, zhēnde hěn duìbuqǐ.", "vi": "Cô Lâm vô cùng xin lỗi đã gây phiền hà! Tôi tra đơn ngay đây… đúng là lúc kho bên em soạn hàng đã dán nhầm nhãn, thật sự rất xin lỗi." },
+      { "speaker": "客戶", "zh": "我們後天新同事就要報到了，來得及換貨嗎？而且運費應該不會算我們這邊吧？", "py": "Wǒmen hòutiān xīn tóngshì jiùyào bàodào le, láidejí huànhuò ma? Érqiě yùnfèi yīnggāi búhuì suàn wǒmen zhèbiān ba?", "vi": "Ngày kia nhân viên mới bên tôi nhận việc rồi, có kịp đổi hàng không? Và cước vận chuyển chắc không tính bên tôi chứ?" },
+      { "speaker": "客服", "zh": "完全來得及，而且來回運費都由我們負擔。我現在就請物流明天上午十點前把正確的雙螢幕支架送達，並順便把原本那兩箱收回來，另外也會附上九折折價券表達歉意。", "py": "Wánquán láidejí, érqiě láihuí yùnfèi dōu yóu wǒmen fùdān. Wǒ xiànzài jiù qǐng wùliú míngtiān shàngwǔ shí diǎn qián bǎ zhèngquè de shuāng yíngmù zhījià sòngdá, bìng shùnbiàn bǎ yuánběn nà liǎng xiāng shōuhuílái, lìngwài yě huì fùshàng jiǔzhé zhéjiàquàn biǎodá qiànyì.", "vi": "Hoàn toàn kịp ạ, và cước đi về bên em chịu hết. Em đặt logistics giao đúng loại 2 màn hình trước 10 giờ sáng mai, tiện thể thu hồi luôn 2 thùng cũ, đồng thời gửi kèm phiếu giảm 10% để tạ lỗi ạ." }
+    ],
+    "questions": [
+      {
+        "qZh": "這筆訂單出錯的原因是什麼？",
+        "qVi": "Nguyên nhân đơn hàng này bị sai là gì?",
+        "options": ["客戶下單時選錯型號", "倉庫揀貨時貼錯標籤", "物流公司送錯地址", "雙螢幕款式已經停產"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 1,
+        "explainVi": "CSKH thừa nhận 「確實是我們倉庫揀貨時貼錯標籤了」."
+      },
+      {
+        "qZh": "客服最後提出了什麼處理方案？",
+        "qVi": "Cuối cùng nhân viên CSKH đưa ra phương án xử lý nào?",
+        "options": ["請客戶自行寄回，三天後退款", "明天上午十點前送達正確商品並收回舊貨，運費由賣方負擔且附九折券", "請客戶直接留用單螢幕款式並退差價", "下週一再安排重新出貨"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Lượt cuối nêu đủ: giao đúng trước 10:00 sáng mai, thu hồi luôn 2 thùng cũ, bên bán chịu cước 2 chiều và tặng voucher giảm 10% (九折折價券)."
+      }
+    ]
+  }
+]
