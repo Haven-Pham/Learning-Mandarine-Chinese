@@ -1,0 +1,751 @@
+[
+  {
+    "id": "wr_a2_line_late",
+    "band": "A2",
+    "genre": "Nhắn LINE",
+    "titleZh": "搭捷運臨時延誤通知",
+    "titleVi": "Nhắn LINE báo đến trễ vì tàu MRT chậm",
+    "minChars": 40,
+    "maxChars": 80,
+    "promptVi": "Bạn đang đi tàu điện MRT tới buổi họp nhóm nhưng tàu gặp sự cố chậm 15 phút. Hãy nhắn LINE xin lỗi trưởng nhóm, giải thích lý do và báo giờ dự kiến có mặt.",
+    "promptZh": "你搭捷運去開會時遇到列車延誤十五分鐘，請傳訊息向組長道歉，說明原因並告知預計到達時間。",
+    "outline": [
+      "Mở đầu: Chào trưởng nhóm + xin lỗi lịch sự (組長不好意思 / 抱歉)",
+      "Thân bài: Giải thích tàu MRT bị chậm đột xuất và hiện đang chờ ở ga",
+      "Kết thúc: Báo thời gian dự kiến đến muộn khoảng 15 phút + nhờ nhóm bắt đầu trước"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Mở đầu bằng lời xin lỗi tự nhiên (不好意思 / 抱歉)", "patterns": ["不好意思", "抱歉", "對不起"] },
+      { "id": "k2", "label": "Nêu lý do kẹt tàu MRT (捷運 / 延誤 / 誤點)", "patterns": ["捷運", "延誤", "誤點", "塞車"] },
+      { "id": "k3", "label": "Dùng từ chỉ thời gian dự kiến (預計 / 大概 / 分鐘)", "patterns": ["預計", "大概", "大約", "分鐘"] },
+      { "id": "k4", "label": "Nhờ nhóm bắt đầu trước (麻煩 / 先開始 / 先討論)", "patterns": ["麻煩", "先開始", "先討論", "可以先"] }
+    ],
+    "connectors": [
+      { "zh": "不好意思，", "vi": "Ngại quá / Xin lỗi," },
+      { "zh": "因為…所以…", "vi": "Vì… nên…" },
+      { "zh": "預計大概會", "vi": "Dự kiến khoảng sẽ" },
+      { "zh": "麻煩大家先", "vi": "Phiền mọi người trước" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Trưởng nhóm ngại quá, vì tàu MRT bất ngờ bị trễ nên tôi sẽ đến muộn một chút.",
+        "zh": "組長不好意思，因為捷運臨時延誤，我會晚一點到。",
+        "tokens": ["組長不好意思，", "因為捷運", "臨時延誤，", "我會", "晚一點到。"],
+        "hint": "Cấu trúc: 組長不好意思，因為 + nguyên nhân，我會晚一點到。"
+      },
+      {
+        "vi": "Dự kiến tôi sẽ đến muộn khoảng mười lăm phút.",
+        "zh": "我預計大概會晚十五分鐘才到。",
+        "tokens": ["我預計", "大概會", "晚十五分鐘", "才到。"],
+        "hint": "Dùng 預計 (dự kiến) + 大概會 + 晚十五分鐘才到"
+      },
+      {
+        "vi": "Phiền mọi người bắt đầu thảo luận trước, tôi đến nơi sẽ tham gia ngay.",
+        "zh": "麻煩大家先開始討論，我一到就會馬上加入。",
+        "tokens": ["麻煩大家", "先開始討論，", "我一到", "就會馬上加入。"],
+        "hint": "Dùng mẫu 一…就… (vừa… liền…) kết hợp 麻煩大家先…"
+      }
+    ],
+    "rubric": [
+      "Nêu đủ 3 ý chính: xin lỗi, lý do trễ, thời gian dự kiến có mặt",
+      "Đạt độ dài mục tiêu 40–80 chữ Hán và dùng dấu câu tiếng Hoa hợp lý",
+      "Dùng từ vựng tự nhiên tại Đài Loan (捷運, 不好意思, 預計)",
+      "Có câu nối nguyên nhân–kết quả hoặc lời nhờ lịch sự"
+    ],
+    "model": {
+      "zh": "組長不好意思，我剛剛搭捷運的時候遇到列車臨時延誤，目前還卡在車站。預計大概會晚十五分鐘到，麻煩大家先開始討論，我一到就會馬上加入！",
+      "py": "Zǔzhǎng bù hǎoyìsi, wǒ gānggāng dā jiéyùn de shíhou yùdào lièchē línshí yánwù, mùqián hái kǎ zài chēzhàn. Yùjì dàgài huì wǎn shíwǔ fēnzhōng dào, máfan dàjiā xiān kāishǐ tǎolùn, wǒ yí dào jiù huì mǎshàng jiārù!",
+      "vi": "Trưởng nhóm ơi ngại quá, lúc nãy tôi đi MRT gặp tàu trễ đột xuất, hiện vẫn đang kẹt ở ga. Dự kiến sẽ đến muộn khoảng 15 phút, phiền mọi người cứ bắt đầu thảo luận trước, tôi vừa tới là sẽ vào họp ngay!",
+      "notes": [
+        "Ở Đài Loan gọi tàu điện ngầm là 捷運 (không dùng 地鐵).",
+        "不好意思 được người Đài Loan dùng rất phổ biến để mở lời xin lỗi nhẹ nhàng, lịch sự trên LINE."
+      ]
+    }
+  },
+  {
+    "id": "wr_a2_order_food",
+    "band": "A2",
+    "genre": "Đặt món · Đời sống",
+    "titleZh": "餐廳外帶訂餐留言",
+    "titleVi": "Nhắn đặt đồ ăn mang về & dặn khẩu vị quán Đài Loan",
+    "minChars": 40,
+    "maxChars": 80,
+    "promptVi": "Bạn muốn đặt 2 suất cơm hộp và 2 ly trà sữa mang về lúc 12 giờ trưa ở một quán gần trường/công ty. Hãy nhắn dặn món, mức đường đá (ít đường ít đá) và không lấy hành/ớt.",
+    "promptZh": "你想在中午十二點到附近餐廳外帶兩份便當和兩杯奶茶，請留言說明餐點、甜度冰塊以及飲食需求。",
+    "outline": [
+      "Mở đầu: Chào quán + nói rõ muốn đặt mang về (外帶) và giờ đến lấy",
+      "Thân bài: Liệt kê số lượng cơm hộp (便當) và trà sữa (奶茶) kèm yêu cầu đường/đá",
+      "Kết thúc: Dặn không bỏ cay/hành hoặc không cần đũa dùng một lần + cảm ơn"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Nêu rõ đặt mang về (外帶 / 自取)", "patterns": ["外帶", "自取"] },
+      { "id": "k2", "label": "Ghi tên món & lượng từ (便當 / 份 / 杯 / 奶茶)", "patterns": ["便當", "奶茶", "杯", "份"] },
+      { "id": "k3", "label": "Ghi rõ mức đường/đá kiểu Đài Loan (微糖 / 半糖 / 少冰 / 去冰)", "patterns": ["微糖", "半糖", "無糖", "少冰", "去冰"] },
+      { "id": "k4", "label": "Dặn thêm chi tiết (不要辣 / 不要蔥 / 謝謝 / 麻煩)", "patterns": ["不要", "不用", "謝謝", "麻煩"] }
+    ],
+    "connectors": [
+      { "zh": "請問可以", "vi": "Xin hỏi có thể" },
+      { "zh": "我要外帶", "vi": "Tôi muốn đặt mang về" },
+      { "zh": "另外，", "vi": "Ngoài ra," },
+      { "zh": "麻煩幫我", "vi": "Phiền làm giúp tôi" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Xin chào, tôi muốn đặt mang về hai suất cơm hộp đùi gà và hai ly hồng trà sữa.",
+        "zh": "你好，我要外帶兩份雞腿便當和兩杯紅茶拿鐵。",
+        "tokens": ["你好，", "我要外帶", "兩份雞腿便當", "和兩杯紅茶拿鐵。"],
+        "hint": "Dùng lượng từ 份 cho suất cơm hộp (便當) và 杯 cho đồ uống"
+      },
+      {
+        "vi": "Đồ uống đều làm giúp tôi ít đường ít đá nhé.",
+        "zh": "飲料麻煩都幫我做微糖少冰。",
+        "tokens": ["飲料", "麻煩都", "幫我做", "微糖少冰。"],
+        "hint": "微糖少冰 (ít đường ít đá) là cụm cực chuẩn tại quán nước Đài Loan"
+      },
+      {
+        "vi": "Ngoài ra, cả hai phần cơm đều không bỏ ớt, cảm ơn rất nhiều.",
+        "zh": "另外，兩份便當都不要加辣，非常謝謝。",
+        "tokens": ["另外，", "兩份便當", "都不要加辣，", "非常謝謝。"],
+        "hint": "Dùng 另外 (ngoài ra) để bổ sung yêu cầu phụ"
+      }
+    ],
+    "rubric": [
+      "Có đủ thông tin giờ lấy, món ăn, số lượng và yêu cầu đồ uống",
+      "Đạt độ dài 40–80 chữ Hán, câu rõ ràng không gây nhầm đơn",
+      "Dùng đúng lượng từ (份, 杯) và thuật ngữ đường/đá Đài Loan",
+      "Giọng điệu lịch sự, có chào hỏi và cảm ơn"
+    ],
+    "model": {
+      "zh": "老闆你好，我想預訂今天中午十二點外帶兩份雞腿便當和兩杯珍珠奶茶。飲料麻煩都做微糖少冰，另外便當都不要加辣，也不需要免洗餐具，謝謝你！",
+      "py": "Lǎobǎn nǐ hǎo, wǒ xiǎng yùdìng jīntiān zhōngwǔ shí'èr diǎn wàidài liǎng fèn jītuǐ biàndāng hàn liǎng bēi zhēnzhū nǎichá. Yǐnliào máfan dōu zuò wéitáng shǎobīng, lìngwài biàndāng dōu búyào jiā là, yě bù xūyào miǎnxǐ cānjù, xièxie nǐ!",
+      "vi": "Chào chủ quán, tôi muốn đặt trước 12 giờ trưa nay mang về 2 suất cơm đùi gà và 2 ly trà sữa trân châu. Đồ uống phiền làm đều ít đường ít đá, ngoài ra cơm đều không thêm ớt và không cần bộ đồ ăn dùng một lần, cảm ơn bạn!",
+      "notes": [
+        "免洗餐具 là cách gọi chuẩn tại Đài Loan cho đũa/thìa dùng một lần.",
+        "微糖少冰 (30% đường, ít đá) là câu cửa miệng rất tự nhiên ở Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_a2_rent_repair",
+    "band": "A2",
+    "genre": "Thuê nhà · LINE",
+    "titleZh": "請房東安排修冷氣",
+    "titleVi": "Nhắn chủ trọ báo hỏng điều hòa và hẹn giờ sửa",
+    "minChars": 45,
+    "maxChars": 85,
+    "promptVi": "Điều hòa trong phòng trọ của bạn từ tối qua không mát và bị rỉ nước nhẹ. Hãy nhắn cho chủ trọ (房東) mô tả tình trạng và đề xuất khung giờ rảnh buổi tối để thợ qua kiểm tra.",
+    "promptZh": "你租屋處的冷氣從昨晚開始不冷而且有點漏水，請傳訊息給房東說明狀況並約定維修時間。",
+    "outline": [
+      "Mở đầu: Chào chủ trọ + báo rõ số phòng (nếu cần) và vấn đề điều hòa",
+      "Thân bài: Mô tả hai triệu chứng (不冷 + 漏水) bắt đầu từ tối qua",
+      "Kết thúc: Đề xuất khung giờ rảnh sau 6 giờ tối để thợ sang kiểm tra"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Gọi đúng chủ trọ & thiết bị (房東 / 冷氣)", "patterns": ["房東", "冷氣"] },
+      { "id": "k2", "label": "Mô tả lỗi (不冷 / 漏水 / 壞掉 / 問題)", "patterns": ["不冷", "漏水", "壞", "問題"] },
+      { "id": "k3", "label": "Nhờ gọi thợ sửa (師傅 / 維修 / 檢查)", "patterns": ["師傅", "維修", "修理", "檢查"] },
+      { "id": "k4", "label": "Nêu thời gian có mặt ở nhà (晚上 / 方便 / 有空)", "patterns": ["晚上", "方便", "有空", "以後"] }
+    ],
+    "connectors": [
+      { "zh": "從昨天晚上開始", "vi": "Từ tối hôm qua bắt đầu" },
+      { "zh": "而且還", "vi": "Hơn nữa còn" },
+      { "zh": "不知道…方便嗎？", "vi": "Không biết… có tiện không?" },
+      { "zh": "再麻煩您了", "vi": "Lại phiền anh/chị rồi" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Chào chủ nhà, điều hòa phòng tôi từ tối hôm qua đã không mát nữa.",
+        "zh": "房東您好，我房間的冷氣從昨天晚上開始就不冷了。",
+        "tokens": ["房東您好，", "我房間的冷氣", "從昨天晚上開始", "就不冷了。"],
+        "hint": "Dùng mẫu 從…開始就… (từ lúc… bắt đầu liền…)"
+      },
+      {
+        "vi": "Hơn nữa bên dưới còn hơi bị rỉ nước.",
+        "zh": "而且下面還有點漏水。",
+        "tokens": ["而且", "下面還", "有點漏水。"],
+        "hint": "Dùng 而且還 (hơn nữa còn) + 有點 + động từ"
+      },
+      {
+        "vi": "Tôi đều có ở nhà sau sáu giờ tối ngày mai, không biết có tiện nhờ thợ qua xem giúp không?",
+        "zh": "我明天晚上六點以後都在家，不知道方不方便請師傅過來檢查？",
+        "tokens": ["我明天晚上", "六點以後都在家，", "不知道方不方便", "請師傅過來檢查？"],
+        "hint": "不知道方不方便… là cách hỏi lịch sự rất hay dùng với chủ nhà Đài Loan"
+      }
+    ],
+    "rubric": [
+      "Mô tả rõ sự cố điều hòa và thời điểm bắt đầu",
+      "Đạt độ dài 45–85 chữ Hán, câu mạch lạc dễ hiểu",
+      "Đề xuất cụ thể khung giờ tiện đón thợ sửa",
+      "Dùng đúng từ Đài Loan (冷氣 thay vì 空調, 師傅 thay vì 工人)"
+    ],
+    "model": {
+      "zh": "房東您好，不好意思打擾您。我房間的冷氣從昨天晚上開始就不太冷，而且今天早上還發現有一點漏水。我這週晚上六點以後都在家，不知道方不方便麻煩您安排師傅過來檢查一下？謝謝您！",
+      "py": "Fángdōng nín hǎo, bù hǎoyìsi dǎrǎo nín. Wǒ fángjiān de lěngqì cóng zuótiān wǎnshang kāishǐ jiù bú tài lěng, érqiě jīntiān zǎoshang hái fāxiàn yǒu yìdiǎn lòushuǐ. Wǒ zhè zhōu wǎnshang liù diǎn yǐhòu dōu zàijiā, bù zhīdào fāng bu fāngbiàn máfan nín ānpái shīfu guòlái jiǎnchá yíxià? Xièxie nín!",
+      "vi": "Chào chủ trọ, xin lỗi đã làm phiền anh/chị. Điều hòa phòng tôi từ tối qua đã không mát lắm, hơn nữa sáng nay còn phát hiện bị rỉ nước nhẹ. Tuần này sau 6 giờ tối tôi đều ở nhà, không biết có tiện phiền anh/chị sắp xếp thợ qua kiểm tra giúp không ạ? Cảm ơn anh/chị!",
+      "notes": [
+        "Ở Đài Loan hầu như luôn dùng 冷氣 (điều hòa) và 師傅 (thợ sửa chữa tôn trọng).",
+        "不好意思打擾您 là câu mở đầu rất được lòng chủ nhà Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_a2_self_intro",
+    "band": "A2",
+    "genre": "Giới thiệu · Nhóm lớp",
+    "titleZh": "新學期群組自我介紹",
+    "titleVi": "Viết tin nhắn giới thiệu bản thân vào nhóm lớp mới",
+    "minChars": 45,
+    "maxChars": 85,
+    "promptVi": "Bạn vừa tham gia một nhóm lớp học hoặc câu lạc bộ sinh viên tại Đài Loan. Hãy viết một đoạn ngắn giới thiệu quê quán, chuyên ngành/sở thích và bày tỏ mong muốn làm quen mọi người.",
+    "promptZh": "你剛加入台灣的一個課程群組或社團，請寫一段簡短的自我介紹，包含來自哪裡、興趣以及對大家的問候。",
+    "outline": [
+      "Mở đầu: Chào cả nhóm + giới thiệu tên gọi và đến từ Việt Nam",
+      "Thân bài: Nêu đang học tại Đài Loan + 1–2 sở thích (cầu lông, ẩm thực, du lịch…)",
+      "Kết thúc: Bày tỏ mong được mọi người chỉ giáo thêm (請多多指教)"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Chào mọi người & giới thiệu nguồn gốc (大家好 / 來自越南)", "patterns": ["大家好", "來自", "越南"] },
+      { "id": "k2", "label": "Nhắc đến việc học tập/sinh sống tại Đài Loan (台灣 / 讀書 / 學習)", "patterns": ["台灣", "臺灣", "讀書", "念書", "學習"] },
+      { "id": "k3", "label": "Nêu sở thích cá nhân (平常喜歡 / 興趣)", "patterns": ["喜歡", "興趣", "平常"] },
+      { "id": "k4", "label": "Lời kết thân thiện (請多多指教 / 很高興認識大家)", "patterns": ["多多指教", "很高興認識", "開心認識"] }
+    ],
+    "connectors": [
+      { "zh": "大家好！我是", "vi": "Chào mọi người! Mình là" },
+      { "zh": "平常有空的時候，", "vi": "Bình thường lúc rảnh," },
+      { "zh": "除此之外，", "vi": "Ngoài điều đó ra," },
+      { "zh": "以後請大家多多指教！", "vi": "Sau này mong mọi người chỉ giáo thêm!" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Chào mọi người, mình đến từ Việt Nam, hiện đang học tập tại Đài Loan.",
+        "zh": "大家好，我來自越南，目前在台灣讀書。",
+        "tokens": ["大家好，", "我來自越南，", "目前在", "台灣讀書。"],
+        "hint": "Dùng 目前 (hiện tại) giúp câu tự nhiên hơn 現在"
+      },
+      {
+        "vi": "Bình thường lúc rảnh mình rất thích đi khám phá ẩm thực Đài Loan và đánh cầu lông.",
+        "zh": "平常有空的時候，我很喜歡品嚐台灣美食跟打羽球。",
+        "tokens": ["平常有空的時候，", "我很喜歡", "品嚐台灣美食", "跟打羽球。"],
+        "hint": "Ở Đài Loan cầu lông gọi là 羽球 (ít dùng 羽毛球)"
+      },
+      {
+        "vi": "Rất vui được làm quen với mọi người, sau này mong mọi người giúp đỡ thêm!",
+        "zh": "很高興認識大家，以後請大家多多指教！",
+        "tokens": ["很高興", "認識大家，", "以後請大家", "多多指教！"],
+        "hint": "請多多指教 là câu kết tiêu chuẩn khi mới gia nhập tập thể"
+      }
+    ],
+    "rubric": [
+      "Có đầy đủ chào hỏi, nguồn gốc, sở thích và lời kết thân thiện",
+      "Độ dài 45–85 chữ Hán, câu trôi chảy tự nhiên",
+      "Dùng đúng từ ngữ gần gũi sinh viên Đài Loan (羽球, 美食, 多多指教)",
+      "Không sai trật tự thời gian–địa điểm–động từ"
+    ],
+    "model": {
+      "zh": "大家好！我來自越南，目前在台灣念研究所。平常有空的時候，我很喜歡到各地吃台灣美食、拍風景照，也常跟朋友去打羽球。我的中文還在努力進步中，很高興加入這個群組，以後請大家多多指教！",
+      "py": "Dàjiā hǎo! Wǒ láizì Yuènán, mùqián zài Táiwān niàn yánjiūsuǒ. Píngcháng yǒukòng de shíhou, wǒ hěn xǐhuan dào gèdì chī Táiwān měishí, pāi fēngjǐngzhào, yě cháng gēn péngyou qù dǎ yǔqiú. Wǒ de Zhōngwén hái zài nǔlì jìnbù zhōng, hěn gāoxìng jiārù zhège qúnzǔ, yǐhòu qǐng dàjiā duōduō zhǐjiào!",
+      "vi": "Chào mọi người! Mình đến từ Việt Nam, hiện đang học cao học tại Đài Loan. Lúc rảnh mình rất thích đi ăn ẩm thực khắp Đài Loan, chụp ảnh phong cảnh và hay đi đánh cầu lông cùng bạn bè. Tiếng Hoa của mình vẫn đang cố gắng tiến bộ mỗi ngày, rất vui được vào nhóm, sau này mong mọi người chỉ giáo thêm!",
+      "notes": [
+        "念研究所 (học cao học) và 群組 (nhóm chat LINE) là từ vựng cực kỳ phổ biến ở Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_b1_leave_email",
+    "band": "B1",
+    "genre": "Email công sở",
+    "titleZh": "請假與工作交接信件",
+    "titleVi": "Viết email xin nghỉ phép 1 ngày và bàn giao công việc",
+    "minChars": 80,
+    "maxChars": 150,
+    "promptVi": "Thứ Sáu tuần này bạn cần xin nghỉ phép 1 ngày để giải quyết việc gia đình. Hãy viết email gửi quản lý (主管) nêu rõ ngày nghỉ, phương án bàn giao công việc cho đồng nghiệp và cam kết giữ liên lạc khi có việc gấp.",
+    "promptZh": "你這週五因家裡有事需要請事假一天，請寫一封信給主管，說明請假日期、工作交接安排以及緊急聯絡方式。",
+    "outline": [
+      "Mở đầu: Chào quản lý + nêu thẳng mục đích xin nghỉ 事假 vào thứ Sáu tuần này",
+      "Thân bài: Nêu rõ tiến độ các đầu việc đang làm + đồng nghiệp nào sẽ hỗ trợ (職務代理人)",
+      "Kết thúc: Cam kết nếu có việc gấp vẫn liên lạc được qua điện thoại/LINE + cảm ơn"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Xưng hô & nêu loại phép (主管 / 您好 / 請假 / 事假)", "patterns": ["主管", "請假", "事假", "特休"] },
+      { "id": "k2", "label": "Nêu rõ bàn giao công việc (交接 / 代理 / 同事)", "patterns": ["交接", "代理", "同事", "協助"] },
+      { "id": "k3", "label": "Đảm bảo tiến độ trước khi nghỉ (完成 / 進度 / 整理)", "patterns": ["完成", "進度", "整理", "處理"] },
+      { "id": "k4", "label": "Cam kết hỗ trợ việc gấp (緊急 / 聯絡 / 訊息)", "patterns": ["緊急", "聯絡", "聯繫", "訊息"] }
+    ],
+    "connectors": [
+      { "zh": "因家中臨時有事，", "vi": "Do nhà có việc đột xuất," },
+      { "zh": "在休假期間，", "vi": "Trong thời gian nghỉ phép," },
+      { "zh": "相關資料已經", "vi": "Tài liệu liên quan đã" },
+      { "zh": "如有任何緊急事項，", "vi": "Nếu có bất kỳ việc khẩn nào," }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Chào quản lý, vì nhà có việc cần xử lý nên tôi muốn xin nghỉ việc riêng một ngày vào thứ Sáu tuần này.",
+        "zh": "主管您好，因家中臨時有事需要處理，想向您申請這週五請事假一天。",
+        "tokens": ["主管您好，", "因家中臨時有事", "需要處理，", "想向您申請", "這週五請事假一天。"],
+        "hint": "Cấu trúc trang trọng: 因…需要處理，想向您申請…"
+      },
+      {
+        "vi": "Báo cáo tuần này tôi sẽ hoàn thành trước khi tan làm ngày thứ Năm và gửi cho đồng nghiệp phụ trách thay.",
+        "zh": "本週的報表我會在週四下班前先完成，並交接給代理的同事。",
+        "tokens": ["本週的報表", "我會在週四下班前", "先完成，", "並交接給", "代理的同事。"],
+        "hint": "Dùng 並 (và đồng thời) để nối hai hành động trang trọng trong email"
+      },
+      {
+        "vi": "Trong thời gian nghỉ, nếu có việc khẩn cấp vẫn có thể liên hệ tôi bất cứ lúc nào qua tin nhắn.",
+        "zh": "休假期間如有緊急事項，仍可隨時透過訊息與我聯絡。",
+        "tokens": ["休假期間", "如有緊急事項，", "仍可隨時", "透過訊息與我聯絡。"],
+        "hint": "如有…，仍可隨時… là văn phong email công sở Đài Loan rất chuyên nghiệp"
+      }
+    ],
+    "rubric": [
+      "Bố cục email đầy đủ: lời chào, ngày nghỉ, bàn giao, liên lạc khẩn, lời cảm ơn",
+      "Đạt độ dài 80–150 chữ Hán với văn phong lịch sự, chuyên nghiệp",
+      "Dùng đúng thuật ngữ công sở Đài Loan (事假, 交接, 職務代理)",
+      "Không lẫn văn nói suồng sã trong phần cam kết công việc"
+    ],
+    "model": {
+      "zh": "主管您好：\n\n因家中臨時有事需要處理，想向您申請本週五請事假一天。目前手邊的週報與客戶資料，我都會在週四下班前整理完成，並提前與同事做好工作交接，確保休假期間各項進度不受影響。請假當天若有任何緊急事項，仍可隨時透過電話或通訊軟體與我聯絡。感謝您的協助與體諒！",
+      "py": "Zhǔguǎn nín hǎo: Yīn jiāzhōng línshí yǒushì xūyào chǔlǐ, xiǎng xiàng nín shēnqǐng běn zhōuwǔ qǐng shìjià yì tiān. Mùqián shǒubiān de zhōubào yǔ kèhù zīliào, wǒ dōu huì zài zhōusì xiàbān qián zhěnglǐ wánchéng, bìng tíqián yǔ tóngshì zuòhǎo gōngzuò jiāojiē, quèbǎo xiūjià qījiān gèxiàng jìndù bú shòu yǐngxiǎng. Qǐngjià dāngtiān ruò yǒu rènhé jǐnjí shìxiàng, réng kě suíshí tòuguò diànhuà huò tōngxùn ruǎntǐ yǔ wǒ liánluò. Gǎnxiè nín de xiézhù yǔ tǐliàng!",
+      "vi": "Kính gửi quản lý,\nDo gia đình có việc đột xuất cần giải quyết, tôi xin phép đăng ký nghỉ việc riêng 1 ngày vào thứ Sáu tuần này. Báo cáo tuần và hồ sơ khách hàng hiện tại tôi sẽ hoàn thiện trước khi tan làm thứ Năm, đồng thời bàn giao trước cho đồng nghiệp để đảm bảo tiến độ không bị ảnh hưởng trong ngày nghỉ. Nếu trong ngày có việc khẩn, anh/chị vẫn có thể liên hệ tôi bất cứ lúc nào qua điện thoại hoặc tin nhắn. Cảm ơn anh/chị đã hỗ trợ và thông cảm!",
+      "notes": [
+        "Email Đài Loan thường dùng dấu hai chấm toàn giác `：` sau lời chào 主管您好：.",
+        "確保…不受影響 (đảm bảo… không bị ảnh hưởng) giúp câu bàn giao rất thuyết phục."
+      ]
+    }
+  },
+  {
+    "id": "wr_b1_shop_review",
+    "band": "B1",
+    "genre": "Đánh giá · Đời sống",
+    "titleZh": "網購商品使用心得評價",
+    "titleVi": "Viết đánh giá chi tiết sản phẩm mua online tại Đài Loan",
+    "minChars": 80,
+    "maxChars": 150,
+    "promptVi": "Bạn vừa mua một chiếc tai nghe hoặc đèn bàn học trên sàn thương mại điện tử Đài Loan. Hãy viết một đoạn đánh giá khách quan gồm: tốc độ giao hàng/đóng gói, ưu điểm khi dùng thực tế, 1 điểm nhỏ có thể cải thiện và kết luận có đáng mua không.",
+    "promptZh": "你剛在台灣的網購平台買了一個實用的電子用品，請寫一段客觀的使用評價，包含出貨速度、優點、小缺點以及推薦程度。",
+    "outline": [
+      "Mở đầu: Nhận xét tốc độ giao hàng (出貨速度) và tình trạng đóng gói (包裝)",
+      "Thân bài: Khen 2 ưu điểm thực tế + nêu khéo 1 nhược điểm nhỏ bằng 不過 / 唯一可惜的是",
+      "Kết thúc: Đánh giá tỷ lệ giá trị/giá tiền (CP值) và khuyên người mua khác"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Nhận xét giao hàng / đóng gói (出貨 / 包裝 / 寄送)", "patterns": ["出貨", "包裝", "寄送", "物流"] },
+      { "id": "k2", "label": "Nêu trải nghiệm sử dụng (使用 / 質感 / 方便 / 品質)", "patterns": ["使用", "質感", "方便", "品質"] },
+      { "id": "k3", "label": "Chuyển ý nêu điểm trừ nhẹ (不過 / 但是 / 唯一 / 可惜)", "patterns": ["不過", "但是", "唯一", "可惜"] },
+      { "id": "k4", "label": "Kết luận mức độ đáng mua (整體來說 / 推薦 / CP值)", "patterns": ["整體來說", "推薦", "CP值", "值得"] }
+    ],
+    "connectors": [
+      { "zh": "不但…而且…", "vi": "Không những… mà còn…" },
+      { "zh": "實際使用之後，", "vi": "Sau khi sử dụng thực tế," },
+      { "zh": "唯一比較可惜的是，", "vi": "Điểm hơi tiếc duy nhất là," },
+      { "zh": "整體來說非常值得", "vi": "Nhìn chung rất đáng" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Người bán giao hàng rất nhanh, hơn nữa đóng gói cực kỳ cẩn thận không hề bị móp méo.",
+        "zh": "賣家出貨速度非常快，而且包裝得很仔細，完全沒有壓壞。",
+        "tokens": ["賣家出貨速度", "非常快，", "而且包裝得很仔細，", "完全沒有壓壞。"],
+        "hint": "Dùng bổ ngữ trạng thái 包裝得很仔細"
+      },
+      {
+        "vi": "Điểm hơi tiếc duy nhất là dây sạc tặng kèm hơi ngắn một chút.",
+        "zh": "唯一比較可惜的是，附贈的充電線稍微短了一點。",
+        "tokens": ["唯一比較可惜的是，", "附贈的充電線", "稍微短了一點。"],
+        "hint": "唯一比較可惜的是… là mẫu câu nhận xét khách quan rất hay ở Band B1"
+      },
+      {
+        "vi": "Nhìn chung tỷ lệ chất lượng trên giá tiền rất cao, rất khuyên mọi người mua.",
+        "zh": "整體來說CP值很高，非常推薦給正在考慮的人。",
+        "tokens": ["整體來說", "CP值很高，", "非常推薦給", "正在考慮的人。"],
+        "hint": "CP值 (Cost-Performance ratio) là từ cực phổ biến trong mọi bài review Đài Loan"
+      }
+    ],
+    "rubric": [
+      "Có đủ 4 ý: giao hàng/đóng gói, ưu điểm, nhược điểm nhẹ, kết luận",
+      "Đạt độ dài 80–150 chữ Hán, cân bằng khen và góp ý",
+      "Sử dụng từ nối tương phản (不過 / 唯一可惜的是) và tổng kết (整體來說)",
+      "Dùng đúng thuật ngữ mua sắm Đài Loan (賣家, 出貨, 質感, CP值)"
+    ],
+    "model": {
+      "zh": "賣家的出貨速度非常快，下單後兩天就收到商品，而且外箱包裝得很仔細，完全沒有碰撞的痕跡。實際使用這盞護眼檯燈一週後，覺得光線很柔和，亮度也能自由調整，質感比想像中更好。唯一比較可惜的是電線稍微短了一點，插座太遠的話需要搭配延長線。不過整體來說CP值非常高，很推薦給常在書桌前讀書的人！",
+      "py": "Màijiā de chūhuò sùdù fēicháng kuài, xiàdān hòu liǎng tiān jiù shōudào shāngpǐn, érqiě wàixiāng bāozhuāng de hěn zǐxì, wánquán méiyǒu pèngzhuàng de hénjì. Shíjì shǐyòng zhè zhǎn hùyǎn táidēng yì zhōu hòu, juéde guāngxiàn hěn róuhé, liàngdù yě néng zìyóu tiáozhěng, zhígǎn bǐ xiǎngxiàng zhōng gèng hǎo. Wéiyī bǐjiào kěxī de shì diànxiàn shāowēi duǎn le yìdiǎn, chāzuò tài yuǎn de huà xūyào dāpèi yánchángxiàn. Búguò zhěngtǐ lái shuō CP zhí fēicháng gāo, hěn tuījiàn gěi cháng zài shūzhuō qián dúshū de rén!",
+      "vi": "Người bán giao hàng rất nhanh, đặt đơn 2 ngày đã nhận được, hơn nữa thùng đóng gói rất kỹ, hoàn toàn không có vết móp. Dùng thực tế chiếc đèn bàn chống cận này một tuần thấy ánh sáng rất dịu, độ sáng tùy chỉnh thoải mái, chất liệu đẹp hơn tưởng tượng. Điểm hơi tiếc duy nhất là dây điện hơi ngắn một chút, ổ cắm xa thì cần dùng thêm ổ nối dài. Tuy nhiên nhìn chung CP rất cao, rất gợi ý cho ai hay ngồi học bàn làm việc!",
+      "notes": [
+        "延長線 (ổ cắm nối dài) và 質感 (độ hoàn thiện / cảm giác cao cấp) là từ rất hay gặp tại Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_b1_weekend_trip",
+    "band": "B1",
+    "genre": "Nhật ký · Văn hóa",
+    "titleZh": "週末台灣小旅行遊記",
+    "titleVi": "Viết đoạn nhật ký chia sẻ chuyến đi chơi cuối tuần ở Đài Loan",
+    "minChars": 85,
+    "maxChars": 150,
+    "promptVi": "Hãy viết một đoạn ngắn kể lại chuyến đi chơi cuối tuần vừa rồi (đi đâu, di chuyển bằng gì, điều khiến bạn ấn tượng nhất về cảnh vật hoặc ẩm thực chợ đêm, và cảm nhận sau chuyến đi).",
+    "promptZh": "請寫一段短文分享你最近一次的台灣週末小旅行，描寫交通方式、印象最深刻的景點或夜市美食，以及整體感想。",
+    "outline": [
+      "Mở đầu: Thời gian, điểm đến và phương tiện di chuyển (火車 / 高鐵 / 客運)",
+      "Thân bài: Kể hoạt động ban ngày + trải nghiệm ăn uống chợ đêm (夜市) ấn tượng nhất",
+      "Kết thúc: Cảm xúc thư giãn sau tuần học/làm bận rộn và dự định quay lại"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Nêu điểm đến & phương tiện (搭 / 高鐵 / 火車 / 週末)", "patterns": ["週末", "搭", "高鐵", "火車", "公車"] },
+      { "id": "k2", "label": "Miêu tả trải nghiệm nổi bật (印象最深刻 / 風景 / 夜市 / 小吃)", "patterns": ["印象", "風景", "夜市", "小吃", "老街"] },
+      { "id": "k3", "label": "Dùng cấu trúc nhượng bộ (雖然…但是… / 不過)", "patterns": ["雖然", "但是", "不過"] },
+      { "id": "k4", "label": "Nêu cảm nhận kết bài (放鬆 / 難忘 / 值得 / 下次)", "patterns": ["放鬆", "難忘", "值得", "下次"] }
+    ],
+    "connectors": [
+      { "zh": "趁著週末放假，", "vi": "Nhân dịp cuối tuần được nghỉ," },
+      { "zh": "讓我印象最深刻的是", "vi": "Điều khiến tôi ấn tượng nhất là" },
+      { "zh": "雖然人潮有點多，但是", "vi": "Tuy đông người một chút nhưng" },
+      { "zh": "這趟旅程讓我", "vi": "Chuyến đi này khiến tôi" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Nhân dịp cuối tuần được nghỉ, tôi cùng bạn bắt tàu hỏa đi dạo phố cổ.",
+        "zh": "趁著週末放假，我跟朋友搭火車去逛老街。",
+        "tokens": ["趁著週末放假，", "我跟朋友", "搭火車去", "逛老街。"],
+        "hint": "Dùng 趁著… (nhân dịp…) để mở đầu nhật ký sinh động"
+      },
+      {
+        "vi": "Điều khiến tôi ấn tượng nhất là món ăn vặt ở chợ đêm vừa ngon lại vừa rẻ.",
+        "zh": "讓我印象最深刻的是，夜市的小吃既美味又便宜。",
+        "tokens": ["讓我印象最深刻的是，", "夜市的小吃", "既美味", "又便宜。"],
+        "hint": "Cấu trúc 既…又… (vừa… vừa…) rất ăn điểm ở Band B1"
+      },
+      {
+        "vi": "Tuy cuối tuần hơi đông người nhưng không khí náo nhiệt khiến tôi cảm thấy rất thư giãn.",
+        "zh": "雖然週末人潮有點多，但是熱鬧的氣氛讓我覺得很放鬆。",
+        "tokens": ["雖然週末", "人潮有點多，", "但是熱鬧的氣氛", "讓我覺得很放鬆。"],
+        "hint": "Cặp liên từ 雖然…但是… nối ý mượt mà"
+      }
+    ],
+    "rubric": [
+      "Kể đủ trình tự chuyến đi: xuất phát, trải nghiệm chính, cảm nghĩ",
+      "Đạt độ dài 85–150 chữ Hán, miêu tả có chi tiết cụ thể",
+      "Dùng được ít nhất 2 mẫu câu nối (趁著, 雖然…但是…, 既…又…)",
+      "Từ vựng phù hợp bối cảnh du lịch Đài Loan (老街, 夜市, 小吃, 人潮)"
+    ],
+    "model": {
+      "zh": "上個週末趁著天氣晴朗，我跟幾位朋友搭火車去台中來了一趟兩天一夜的小旅行。白天我們先去美術館附近散步、喝咖啡，晚上則逛了熱鬧的夜市。讓我印象最深刻的是，夜市裡的小吃種類豐富，既美味又平價。雖然排隊的人潮有點多，但是邊走邊聊天的氣氛非常愉快。這趟小旅行讓我暫時忘記平日的壓力，下次還想再找機會探索更多地方！",
+      "py": "Shàng ge zhōumò chènzhe tiānqì qínglǎng, wǒ gēn jǐ wèi péngyou dā huǒchē qù Táizhōng lái le yí tàng liǎng tiān yí yè de xiǎo lǚxíng. Báitiān wǒmen xiān qù měishùguǎn fùjìn sànbù, hē kāfēi, wǎnshang zé guàng le rènào de yèshì. Ràng wǒ yìnxiàng zuì shēnkè de shì, yèshì lǐ de xiǎochī zhǒnglèi fēngfù, jì měiwèi yòu píngjià. Suīrán páiduì de réncháo yǒudiǎn duō, dànshì biān zǒu biān liáotiān de qìfēn fēicháng yúkuài. Zhè tàng xiǎo lǚxíng ràng wǒ zànshí wàngjì píngrì de yālì, xiàcì hái xiǎng zài zhǎo jīhuì tànsuǒ gèng duō dìfang!",
+      "vi": "Cuối tuần trước nhân lúc trời nắng đẹp, tôi cùng mấy người bạn đi tàu hỏa tới Đài Trung làm một chuyến du lịch ngắn 2 ngày 1 đêm. Ban ngày chúng tôi dạo bộ uống cà phê quanh bảo tàng mỹ thuật, còn buổi tối đi dạo chợ đêm náo nhiệt. Điều khiến tôi ấn tượng nhất là đồ ăn vặt trong chợ đêm đa dạng, vừa ngon vừa bình dân. Dù dòng người xếp hàng hơi đông nhưng không khí vừa đi vừa trò chuyện rất vui. Chuyến đi ngắn này giúp tôi tạm quên áp lực ngày thường, lần sau vẫn muốn tìm dịp khám phá thêm nhiều nơi nữa!",
+      "notes": [
+        "兩天一夜 (2 ngày 1 đêm) và 小旅行 (chuyến đi ngắn) là cách diễn đạt rất phổ biến tại Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_b1_reschedule",
+    "band": "B1",
+    "genre": "Công việc · Phối hợp",
+    "titleZh": "與同事協調更改會議時間",
+    "titleVi": "Viết tin nhắn/email đề xuất đổi lịch họp với đồng nghiệp",
+    "minChars": 80,
+    "maxChars": 150,
+    "promptVi": "Cuộc họp đối chiếu tiến độ dự kiến chiều mai bị trùng với lịch gặp khách hàng đột xuất. Hãy viết lời nhắn lịch sự gửi đồng nghiệp/đối tác giải thích lý do, đề xuất 2 khung giờ thay thế và hỏi xem giờ nào thuận tiện nhất.",
+    "promptZh": "原訂明天下午的進度會議與臨時客戶拜訪衝突，請寫一段禮貌的訊息給同事，說明原因並提供兩個替代時段讓對方選擇。",
+    "outline": [
+      "Mở đầu: Xin lỗi về sự thay đổi đột xuất + nhắc rõ cuộc họp gốc (原訂明天下午)",
+      "Thân bài: Giải thích lý do trùng lịch (時間衝突) + đưa ra 2 khung giờ thay thế cụ thể",
+      "Kết thúc: Hỏi khung giờ nào tiện nhất để gửi lại lời mời lịch họp (會議邀請)"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Nhắc lịch họp ban đầu (原訂 / 會議 / 討論)", "patterns": ["原訂", "原本", "會議", "討論"] },
+      { "id": "k2", "label": "Nêu lý do trùng lịch (衝突 / 臨時 / 調整 / 更改)", "patterns": ["衝突", "臨時", "調整", "更改", "改期"] },
+      { "id": "k3", "label": "Đề xuất khung giờ thay thế (時段 / 方便 / 或者 / 或是)", "patterns": ["時段", "方便", "或者", "或是"] },
+      { "id": "k4", "label": "Xác nhận lại & xin lỗi (確認 / 不好意思 / 造成不便)", "patterns": ["確認", "不好意思", "造成不便", "謝謝"] }
+    ],
+    "connectors": [
+      { "zh": "非常不好意思，", "vi": "Thật sự ngại quá," },
+      { "zh": "由於臨時與…衝突，", "vi": "Do đột xuất bị trùng với…," },
+      { "zh": "不知道…或是…哪個時段", "vi": "Không biết… hay… khung giờ nào" },
+      { "zh": "確認後我會立刻更新", "vi": "Sau khi xác nhận tôi sẽ lập tức cập nhật" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Thật ngại quá, cuộc họp dự kiến chiều mai bị trùng với một lịch đột xuất.",
+        "zh": "非常不好意思，原訂明天下午的會議臨時與其他行程衝突。",
+        "tokens": ["非常不好意思，", "原訂明天下午的會議", "臨時與", "其他行程衝突。"],
+        "hint": "原訂…與…衝突 là cụm tiêu chuẩn khi báo dời lịch"
+      },
+      {
+        "vi": "Không biết sáng thứ Năm 10 giờ hay chiều thứ Sáu 2 giờ khung giờ nào tiện cho bạn hơn?",
+        "zh": "不知道週四上午十點或是週五下午兩點，哪個時段對您比較方便？",
+        "tokens": ["不知道", "週四上午十點", "或是週五下午兩點，", "哪個時段對您比較方便？"],
+        "hint": "Đưa ra 2 lựa chọn nối bằng 或是 (hoặc)"
+      },
+      {
+        "vi": "Sau khi xác nhận thời gian, tôi sẽ lập tức gửi lại lời mời họp mới.",
+        "zh": "確認時間後，我會立刻重新寄出會議邀請。",
+        "tokens": ["確認時間後，", "我會立刻", "重新寄出", "會議邀請。"],
+        "hint": "重新寄出會議邀請 (gửi lại calendar invite)"
+      }
+    ],
+    "rubric": [
+      "Nêu rõ cuộc họp gốc, lý do dời và đưa ra ít nhất 2 khung giờ thay thế",
+      "Độ dài 80–150 chữ Hán, văn phong chuyên nghiệp và tôn trọng thời gian đối phương",
+      "Dùng đúng các cụm điều phối công việc (原訂, 衝突, 時段, 會議邀請)",
+      "Có câu chủ động cập nhật lại lịch sau khi đối phương xác nhận"
+    ],
+    "model": {
+      "zh": "各位同事不好意思，原訂明天下午兩點的專案進度會議，由於臨時與客戶線上簡報時間衝突，希望能跟大家協調調整時間。目前看來週四上午十點，或是週五下午三點這兩個時段都還可以，不知道大家哪個時間比較方便？等確認好之後，我會立刻更新行事曆並重新寄出會議邀請，造成不便還請多多包涵！",
+      "py": "Gèwèi tóngshì bù hǎoyìsi, yuándìng míngtiān xiàwǔ liǎng diǎn de zhuān'àn jìndù huìyì, yóuyú línshí yǔ kèhù xiànshàng jiǎnbào shíjiān chōngtú, xīwàng néng gēn dàjiā xiétiáo tiáozhěng shíjiān. Mùqián kànlái zhōusì shàngwǔ shí diǎn, huòshì zhōuwǔ xiàwǔ sān diǎn zhè liǎng ge shíduàn dōu hái kěyǐ, bù zhīdào dàjiā nǎ ge shíjiān bǐjiào fāngbiàn? Děng quèrèn hǎo zhīhòu, wǒ huì lìkè gēngxīn xíngshìlì bìng chóngxīn jìchū huìyì yāoqǐng, zàochéng búbiàn hái qǐng duōduō bāohán!",
+      "vi": "Ngại quá các đồng nghiệp ơi, cuộc họp tiến độ dự án dự kiến 2 giờ chiều mai đột xuất bị trùng lịch trình bày online với khách hàng nên mong được phối hợp đổi giờ cùng mọi người. Hiện tại thấy 10 giờ sáng thứ Năm hoặc 3 giờ chiều thứ Sáu đều ổn, không biết mọi người tiện khung giờ nào hơn? Xác nhận xong tôi sẽ cập nhật ngay lịch làm việc và gửi lại lời mời họp, mong mọi người thông cảm vì sự bất tiện này!",
+      "notes": [
+        "行事曆 (lịch Google/Outlook), 專案 (dự án), 簡報 (bài thuyết trình) là bộ từ vựng văn phòng cốt lõi tại Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_b2_remote_work",
+    "band": "B2",
+    "genre": "Nghị luận · Công việc",
+    "titleZh": "混合辦公與進辦公室的比較",
+    "titleVi": "So sánh làm việc kết hợp (Hybrid) và làm toàn thời gian tại văn phòng",
+    "minChars": 140,
+    "maxChars": 240,
+    "promptVi": "Nhiều doanh nghiệp tại Đài Loan đang cân nhắc giữa mô hình làm việc kết hợp (混合辦公) và làm việc toàn thời gian tại văn phòng. Hãy viết một đoạn nghị luận ngắn phân tích ưu–nhược điểm của hai hình thức và nêu quan điểm cá nhân.",
+    "promptZh": "近年來不少企業在「混合辦公」與「全時進辦公室」之間權衡。請寫一段議論文，比較兩者的優缺點並提出你的看法。",
+    "outline": [
+      "Mở bài: Nêu xu hướng làm việc linh hoạt và bối cảnh tranh luận hiện nay",
+      "Thân bài: Phân tích mặt lợi (tiết kiệm thời gian đi lại 通勤, tập trung) và thách thức (giao tiếp 溝通, gắn kết đội nhóm 團隊默契) bằng 一方面…另一方面…",
+      "Kết bài: Nêu lập trường cá nhân cân bằng (tùy tính chất công việc hoặc lịch cố định 2–3 ngày lên công ty)"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Dùng thuật ngữ chủ đề (混合辦公 / 遠距 / 通勤 / 效率)", "patterns": ["混合辦公", "遠距", "通勤", "效率"] },
+      { "id": "k2", "label": "Cấu trúc phân tích hai mặt (一方面…另一方面 / 然而 / 相較之下)", "patterns": ["一方面", "另一方面", "然而", "相較之下"] },
+      { "id": "k3", "label": "Bàn về phối hợp nhóm (溝通 / 團隊 / 協作 / 文化)", "patterns": ["溝通", "團隊", "協作", "默契"] },
+      { "id": "k4", "label": "Kết luận lập trường rõ ràng (因此 / 總結來說 / 我認為)", "patterns": ["因此", "總結來說", "我認為", "綜上所述"] }
+    ],
+    "connectors": [
+      { "zh": "一方面…，另一方面…", "vi": "Một mặt…, mặt khác…" },
+      { "zh": "然而，不可否認的是", "vi": "Tuy nhiên, không thể phủ nhận rằng" },
+      { "zh": "相較之下，", "vi": "So sánh với điều đó," },
+      { "zh": "因此，我認為最理想的做法是", "vi": "Do đó, tôi cho rằng cách lý tưởng nhất là" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Một mặt làm việc từ xa giúp giảm thời gian di chuyển, mặt khác cũng dễ khiến ranh giới giữa công việc và cuộc sống trở nên mờ nhạt.",
+        "zh": "一方面遠距工作能省下通勤時間，另一方面卻容易讓工作與生活的界線變得模糊。",
+        "tokens": ["一方面", "遠距工作能省下通勤時間，", "另一方面", "卻容易讓工作與生活的界線", "變得模糊。"],
+        "hint": "Mẫu nghị luận chuẩn Band B2: 一方面…，另一方面卻…"
+      },
+      {
+        "vi": "So với thảo luận trực tuyến, trao đổi trực tiếp tại văn phòng thường giúp thiết lập sự ăn ý trong nhóm nhanh hơn.",
+        "zh": "相較於線上討論，在辦公室面對面交流往往更能快速建立團隊默契。",
+        "tokens": ["相較於線上討論，", "在辦公室面對面交流", "往往更能快速", "建立團隊默契。"],
+        "hint": "Dùng 相較於… (so với…) + 往往 (thường hay)"
+      },
+      {
+        "vi": "Do đó, tôi cho rằng sắp xếp cố định hai ngày lên công ty mỗi tuần là phương án cân bằng nhất.",
+        "zh": "因此，我認為每週固定兩天進辦公室是最能兼顧效率與溝通的做法。",
+        "tokens": ["因此，我認為", "每週固定兩天進辦公室", "是最能兼顧", "效率與溝通的做法。"],
+        "hint": "Động từ 兼顧 (đảm bảo hài hòa cả hai mặt) rất đắt giá ở Band B2"
+      }
+    ],
+    "rubric": [
+      "Lập luận đủ 3 phần: đặt vấn đề, phân tích hai chiều, kết luận quan điểm",
+      "Đạt độ dài 140–240 chữ Hán, câu văn súc tích có tính học thuật/công sở",
+      "Sử dụng chính xác các từ nối Band B2 (一方面…另一方面, 相較於, 兼顧, 因此)",
+      "Ý kiến cá nhân có căn cứ cụ thể thay vì nói chung chung"
+    ],
+    "model": {
+      "zh": "隨著數位工具普及，混合辦公逐漸成為許多企業的新常態，但也引發了效率與管理上的討論。一方面，遠距上班能大幅節省員工的通勤時間，讓需要高度專注的分析或撰寫任務更容易完成；另一方面，長期缺乏面對面互動，往往會降低跨部門溝通的順暢度，新進人員也較難融入團隊文化。相較之下，全時進辦公室雖然有助於即時協作與建立默契，卻少了工作彈性。因此，我認為最理想的做法是採取有規範的混合制度，例如每週固定兩到三天進公司開會與討論，其餘時間保留遠距彈性，才能同時兼顧團隊凝聚力與個人工作表現。",
+      "py": "Suízhe shùwèi gōngjù pǔjí, hùnhé bàngōng zhújiàn chéngwéi xǔduō qǐyè de xīn chángtài, dàn yě yǐnfā le xiàolǜ yǔ guǎnlǐ shàng de tǎolùn. Yì fāngmiàn, yuǎnjù shàngbān néng dàfú jiéshěng yuángōng de tōngqín shíjiān, ràng xūyào gāodù zhuānzhù de fēnxī huò zhuànxiě rènwu gèng róngyì wánchéng; lìng yì fāngmiàn, chángqī quēfá miànduìmiàn hùdòng, wǎngwǎng huì jiàngdī kuà bùmén gōutōng de shùnchàngdù, xīnjìn rényuán yě jiào nán róngrù tuánduì wénhuà. Xiāngjiào zhīxià, quánshí jìn bàngōngshì suīrán yǒuzhùyú jíshí xiézuò yǔ jiànlì mòqì, què shǎo le gōngzuò tánxìng. Yīncǐ, wǒ rènwéi zuì lǐxiǎng de zuòfǎ shì cǎiqǔ yǒu guīfàn de hùnhé zhìdù, lìrú měizhōu gùdìng liǎng dào sān tiān jìn gōngsī kāihuì yǔ tǎolùn, qíyú shíjiān bǎoliú yuǎnjù tánxìng, cáinéng tóngshí jiāngù tuánduì níngjùlì yǔ gèrén gōngzuò biǎoxiàn.",
+      "vi": "Cùng với sự phổ biến của công cụ số, làm việc kết hợp dần trở thành bình thường mới của nhiều doanh nghiệp, nhưng cũng làm dấy lên tranh luận về hiệu suất và quản trị. Một mặt, làm từ xa tiết kiệm đáng kể thời gian di chuyển của nhân viên, giúp các đầu việc phân tích hay viết lách cần tập trung cao dễ hoàn thành hơn; mặt khác, thiếu tương tác trực tiếp kéo dài thường làm giảm độ trôi chảy khi phối hợp liên phòng ban và nhân sự mới khó hòa nhập văn hóa đội ngũ. So với đó, lên văn phòng toàn thời gian tuy hỗ trợ phối hợp tức thời và tạo sự ăn ý nhưng lại thiếu linh hoạt. Vì vậy, tôi cho rằng cách lý tưởng nhất là áp dụng cơ chế kết hợp có quy chuẩn, như cố định 2–3 ngày lên công ty họp và trao đổi, thời gian còn lại giữ linh hoạt từ xa để vừa đảm bảo gắn kết nhóm vừa tối ưu hiệu quả cá nhân.",
+      "notes": [
+        "數位 (số/digital) là chuẩn Đài Loan (Đại lục dùng 數字).",
+        "跨部門溝通 (giao tiếp liên phòng ban) và 兼顧 (cân bằng hai mặt) là cụm rất sáng giá cho phỏng vấn & viết B2."
+      ]
+    }
+  },
+  {
+    "id": "wr_b2_supply_delay",
+    "band": "B2",
+    "genre": "Báo cáo · Chuỗi cung ứng",
+    "titleZh": "供應商交期延誤簡短報告",
+    "titleVi": "Viết báo cáo ngắn về sự cố nhà cung cấp trễ tiến độ & phương án ứng phó",
+    "minChars": 140,
+    "maxChars": 240,
+    "promptVi": "Một nhà cung cấp linh kiện chủ chốt vừa báo trễ giao hàng 1 tuần do thiếu nguyên liệu, có nguy cơ ảnh hưởng kế hoạch sản xuất tuần tới. Hãy viết một báo cáo ngắn gửi quản lý gồm: tóm tắt sự cố, mức độ ảnh hưởng tồn kho hiện tại và 2 giải pháp xử lý đề xuất.",
+    "promptZh": "主要零件供應商因缺料通知交期將延後一週，可能影響下週排程。請寫一份簡短報告給主管，說明原因、庫存影響以及兩個應對方案。",
+    "outline": [
+      "Mở đầu: Tóm tắt sự cố ngay câu đầu (BLUF — kết luận trước): mã linh kiện nào trễ 1 tuần vì lý do gì",
+      "Thân bài: Đánh giá tồn kho hiện có đủ đáp ứng bao lâu + trình bày 2 phương án (điều phối ưu tiên đơn gấp / kích hoạt nhà cung cấp dự phòng hoặc vận chuyển nhanh)",
+      "Kết bài: Đề xuất bước tiếp theo và mốc thời gian cập nhật tiếp theo cho quản lý"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Nêu rõ sự cố chuỗi cung ứng (供應商 / 交期 / 延誤 / 缺料)", "patterns": ["供應商", "交期", "延誤", "延後", "缺料"] },
+      { "id": "k2", "label": "Đánh giá ảnh hưởng tồn kho/lịch sản xuất (庫存 / 排程 / 影響)", "patterns": ["庫存", "排程", "出貨", "影響"] },
+      { "id": "k3", "label": "Đưa giải pháp cụ thể (方案 / 優先 / 備援 / 替代)", "patterns": ["方案", "優先", "備援", "替代", "空運"] },
+      { "id": "k4", "label": "Chốt hành động & lịch cập nhật (追蹤 / 建議 / 回報)", "patterns": ["追蹤", "建議", "回報", "確認"] }
+    ],
+    "connectors": [
+      { "zh": "針對…狀況，向您簡要回報：", "vi": "Về tình hình…, xin báo cáo ngắn gọn:" },
+      { "zh": "經盤點目前庫存後，", "vi": "Sau khi kiểm kê tồn kho hiện tại," },
+      { "zh": "為降低對出貨的衝擊，建議採取以下兩項方案：", "vi": "Để giảm tác động lên giao hàng, đề xuất 2 phương án sau:" },
+      { "zh": "後續將持續追蹤並回報", "vi": "Tiếp theo sẽ liên tục theo dõi và báo cáo" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Do nguồn nguyên liệu đầu vào thiếu hụt, nhà cung cấp chính vừa thông báo lịch giao hàng lô này sẽ lùi lại một tuần.",
+        "zh": "由於上游原物料短缺，主要供應商通知本批零件交期將延後一週。",
+        "tokens": ["由於上游原物料短缺，", "主要供應商通知", "本批零件交期", "將延後一週。"],
+        "hint": "Dùng 由於… (do…) và thuật ngữ 上游原物料 / 交期"
+      },
+      {
+        "vi": "Sau khi rà soát tồn kho hiện tại, lượng hàng sẵn có chỉ đủ đáp ứng lịch sản xuất đến thứ Tư tuần sau.",
+        "zh": "經檢視目前庫存，現有存量僅能支應至下週三的生產排程。",
+        "tokens": ["經檢視目前庫存，", "現有存量僅能支應", "至下週三的", "生產排程。"],
+        "hint": "僅能支應 (chỉ đủ đáp ứng) là cụm văn phong báo cáo cực chuẩn"
+      },
+      {
+        "vi": "Để giảm tác động tới khách hàng trọng điểm, kiến nghị ưu tiên phân bổ tồn kho và kích hoạt nhà cung cấp dự phòng.",
+        "zh": "為降低對重點客戶的衝擊，建議優先調配庫存並啟動備援供應商。",
+        "tokens": ["為降低對重點客戶的衝擊，", "建議優先調配庫存", "並啟動", "備援供應商。"],
+        "hint": "調配庫存 (điều phối tồn kho) + 備援供應商 (nhà cung cấp dự phòng)"
+      }
+    ],
+    "rubric": [
+      "Trình bày theo cấu trúc báo cáo rõ ràng: sự cố → tác động → giải pháp → bước tiếp theo",
+      "Đạt độ dài 140–240 chữ Hán, ngắn gọn và có số liệu/mốc thời gian cụ thể",
+      "Dùng chính xác từ vựng chuỗi cung ứng Đài Loan (交期, 庫存, 排程, 備援供應商)",
+      "Có câu đề xuất chủ động để quản lý ra quyết định nhanh"
+    ],
+    "model": {
+      "zh": "主管您好，針對本週關鍵零件交期異常，向您簡要回報目前狀況與應對方案。主要供應商今日通知，由於上游原料短缺，原訂下週一到貨的批次將延後一週。經檢視現有庫存，目前存量僅能支應至下週三的生產排程，若未及時調整，將影響兩筆重點客戶訂單的出貨。為降低衝擊，建議同時採取兩項措施：第一，先將現有庫存優先調配給交期最緊迫的高優先訂單；第二，立刻聯繫備援供應商確認急單產能，並評估部分空運補料的可行性。我會在今日下午五點前取得備援廠報價後再次向您回報，請您指示。",
+      "py": "Zhǔguǎn nín hǎo, zhēnduì běn zhōu guānjiàn língjiàn jiāoqī yìcháng, xiàng nín jiǎnyào huíbào mùqián zhuàngkuàng yǔ yìngduì fāng'àn. Zhǔyào gōngyìngshāng jīnrì tōngzhī, yóuyú shàngyóu yuánliào duǎnquē, yuándìng xià zhōuyī dàohuò de pīcì jiāng yánhòu yì zhōu. Jīng jiǎnshì xiànyǒu kùcún, mùqián cúnliàng jǐn néng zhīyìng zhì xià zhōusān de shēngchǎn páichéng, ruò wèi jíshí tiáozhěng, jiāng yǐngxiǎng liǎng bǐ zhòngdiǎn kèhù dìngdān de chūhuò. Wèi jiàngdī chōngjī, jiànyì tóngshí cǎiqǔ liǎng xiàng cuòshī: dì-yī, xiān jiāng xiànyǒu kùcún yōuxiān tiáopèi gěi jiāoqī zuì jǐnpò de gāo yōuxiān dìngdān; dì-èr, lìkè liánxì bèiyuán gōngyìngshāng quèrèn jídān chǎnnéng, bìng pínggū bùfèn kōngyùn bǔliào de kěxíngxìng. Wǒ huì zài jīnrì xiàwǔ wǔ diǎn qián qǔdé bèiyuánchǎng bàojià hòu zàicì xiàng nín huíbào, qǐng nín zhǐshì.",
+      "vi": "Chào quản lý, về sự cố lệch lịch giao linh kiện trọng yếu tuần này, xin báo cáo nhanh hiện trạng và phương án ứng phó. Nhà cung cấp chính hôm nay thông báo do thiếu nguyên liệu thượng nguồn nên lô hàng dự kiến về thứ Hai tuần sau sẽ lùi lại 1 tuần. Qua rà soát tồn kho hiện hữu, lượng tồn chỉ đủ đáp ứng lịch sản xuất đến thứ Tư tuần sau; nếu không điều chỉnh kịp thời sẽ ảnh hưởng tiến độ giao của 2 đơn hàng khách trọng điểm. Để giảm tác động, đề xuất triển khai song song 2 biện pháp: Thứ nhất, ưu tiên phân bổ tồn kho hiện có cho các đơn có hạn giao gấp nhất; thứ hai, lập tức liên hệ nhà cung cấp dự phòng xác nhận năng lực đơn gấp và đánh giá phương án vận chuyển hàng không bổ sung một phần. Tôi sẽ lấy báo giá nhà cung cấp dự phòng trước 5 giờ chiều nay rồi báo cáo lại, mong anh/chị chỉ thị.",
+      "notes": [
+        "排程 (lịch sản xuất/MRP schedule), 急單 (đơn gấp), 產能 (công suất), 備援供應商 (nhà cung cấp dự phòng) là từ vựng sát thực tế doanh nghiệp điện tử Đài Loan."
+      ]
+    }
+  },
+  {
+    "id": "wr_b2_ai_learning",
+    "band": "B2",
+    "genre": "Nghị luận · Giáo dục",
+    "titleZh": "如何善用 AI 工具學習外語",
+    "titleVi": "Trình bày quan điểm về cách dùng công cụ AI hỗ trợ học ngoại ngữ",
+    "minChars": 140,
+    "maxChars": 240,
+    "promptVi": "Công cụ AI ngày càng phổ biến trong việc học ngoại ngữ (dịch thuật, sửa bài viết, luyện hội thoại). Hãy viết một đoạn ngắn phân tích lợi ích, rủi ro nếu quá phụ thuộc và cách sử dụng AI hiệu quả nhất.",
+    "promptZh": "AI 工具已廣泛應用於外語學習。請寫一段短文分析其優勢、過度依賴的風險，以及你認為最有效的使用方式。",
+    "outline": [
+      "Mở bài: Khẳng định AI mở ra cơ hội luyện tập mọi lúc mọi nơi cho người học ngoại ngữ",
+      "Thân bài: Nêu lợi ích (phản hồi tức thì 即時回饋) đối lập với rủi ro phụ thuộc (過度依賴 làm giảm khả năng tự suy nghĩ)",
+      "Kết bài: Đưa nguyên tắc sử dụng chủ động (tự viết trước, dùng AI để rà lỗi và mở rộng cách diễn đạt)"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Nhắc chủ đề & lợi ích (AI / 工具 / 即時 / 練習)", "patterns": ["AI", "人工智慧", "即時", "練習", "回饋"] },
+      { "id": "k2", "label": "Cảnh báo rủi ro phụ thuộc (過度依賴 / 依賴 / 思考)", "patterns": ["過度依賴", "依賴", "思考", "風險"] },
+      { "id": "k3", "label": "Dùng cấu trúc điều kiện/tương phản (然而 / 如果只 / 與其…不如…)", "patterns": ["然而", "如果", "與其", "唯有"] },
+      { "id": "k4", "label": "Đề xuất nguyên tắc học chủ động (主動 / 輔助 / 自己先)", "patterns": ["主動", "輔助", "自己", "先寫"] }
+    ],
+    "connectors": [
+      { "zh": "不可否認，", "vi": "Không thể phủ nhận," },
+      { "zh": "然而，如果過度依賴", "vi": "Tuy nhiên, nếu quá phụ thuộc" },
+      { "zh": "與其…，不如…", "vi": "Thay vì…, chi bằng…" },
+      { "zh": "唯有將它當作輔助工具，", "vi": "Chỉ khi xem nó như công cụ hỗ trợ," }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Không thể phủ nhận công cụ AI có thể cung cấp phản hồi tức thời và môi trường luyện hội thoại mọi lúc.",
+        "zh": "不可否認，人工智慧工具能隨時提供即時回饋與對話練習環境。",
+        "tokens": ["不可否認，", "人工智慧工具", "能隨時提供", "即時回饋與對話練習環境。"],
+        "hint": "人工智慧 (AI) và 即時回饋 (phản hồi tức thời) là cách dùng chuẩn Đài Loan"
+      },
+      {
+        "vi": "Tuy nhiên nếu quá phụ thuộc vào bản dịch tự động, năng lực tổ chức câu chữ của bản thân sẽ khó tiến bộ.",
+        "zh": "然而如果過度依賴自動翻譯，自己組織句子的能力反而難以進步。",
+        "tokens": ["然而如果過度依賴", "自動翻譯，", "自己組織句子的能力", "反而難以進步。"],
+        "hint": "Dùng phó từ 反而 (ngược lại) để nhấn mạnh hệ quả bất ngờ"
+      },
+      {
+        "vi": "Thay vì nhờ AI viết hộ, chi bằng tự viết trước rồi nhờ nó chỉ ra chỗ diễn đạt chưa tự nhiên.",
+        "zh": "與其請它代寫，不如先自己完成草稿，再請它指出不夠自然的地方。",
+        "tokens": ["與其請它代寫，", "不如先自己完成草稿，", "再請它指出", "不夠自然的地方。"],
+        "hint": "Mẫu câu 與其 A，不如 B (thay vì A, thà rằng B) rất ăn điểm Band B2"
+      }
+    ],
+    "rubric": [
+      "Trình bày mạch lạc đủ 3 góc nhìn: lợi ích, rủi ro, giải pháp sử dụng đúng",
+      "Độ dài 140–240 chữ Hán, dùng từ ngữ trừu tượng chuẩn xác",
+      "Sử dụng ít nhất 2 cấu trúc nâng cao (不可否認, 反而, 與其…不如…, 唯有)",
+      "Dùng đúng thuật ngữ Đài Loan (人工智慧, 回饋 thay vì 人工智能, 反饋)"
+    ],
+    "model": {
+      "zh": "不可否認，人工智慧工具為外語學習者帶來了極大的便利。過去缺乏母語練習環境時，我們很難隨時檢查發音或文章錯誤，如今卻能透過 AI 獲得即時回饋，大幅提升自學效率。然而，如果過度依賴自動翻譯或直接生成答案，學習者往往會跳過思考與記憶的過程，實際開口或提筆時反而更加生疏。與其把 AI 當成代寫的捷徑，不如將它定位為輔助教練：先靠自己整理觀點並完成初稿，再透過比較修改建議來吸收更道地的表達。唯有保持主動練習的習慣，科技工具才能真正轉化為自己的語言實力。",
+      "py": "Bùkě fǒurèn, réngōng zhìhuì gōngjù wèi wàiyǔ xuéxízhě dàilái le jídà de biànlì. Guòqù quēfá mǔyǔ liànxí huánjìng shí, wǒmen hěn nán suíshí jiǎnchá fāyīn huò wénzhāng cuòwù, rújīn què néng tòuguò AI huòdé jíshí huíkuì, dàfú tíshēng zìxué xiàolǜ. Rán'ér, rúguǒ guòdù yīlài zìdòng fānyì huò zhíjiē shēngchéng dá'àn, xuéxízhě wǎngwǎng huì tiàoguò sīkǎo yǔ jìyì de guòchéng, shíjì kāikǒu huò tíbǐ shí fǎn'ér gèngjiā shēngshū. Yǔqí bǎ AI dàngchéng dàixiě de jiéjìng, bùrú jiāng tā dìngwèi wéi fǔzhù jiàoliàn: xiān kào zìjǐ zhěnglǐ guāndiǎn bìng wánchéng chūgǎo, zài tòuguò bǐjiào xiūgǎi jiànyì lái xīshōu gèng dàodì de biǎodá. Wéiyǒu bǎochí zhǔdòng liànxí de xíguàn, kējì gōngjù cáinéng zhēnzhèng zhuǎnhuà wéi zìjǐ de yǔyán shílì.",
+      "vi": "Không thể phủ nhận công cụ trí tuệ nhân tạo mang lại sự tiện lợi rất lớn cho người học ngoại ngữ. Trước đây khi thiếu môi trường bản xứ, chúng ta khó kiểm tra lỗi phát âm hay lỗi viết bất cứ lúc nào, còn nay có thể nhận phản hồi tức thì qua AI, nâng cao đáng kể hiệu quả tự học. Tuy nhiên, nếu quá phụ thuộc vào dịch tự động hoặc tạo sẵn đáp án, người học thường bỏ qua quá trình tư duy và ghi nhớ, đến lúc mở lời hay đặt bút thật lại càng lúng túng hơn. Thay vì coi AI là lối tắt viết hộ, hãy định vị nó như người huấn luyện hỗ trợ: tự mình sắp xếp ý và viết nháp trước, rồi đối chiếu gợi ý chỉnh sửa để tiếp thu cách diễn đạt tự nhiên hơn. Chỉ khi duy trì thói quen chủ động rèn luyện, công cụ công nghệ mới thực sự chuyển hóa thành năng lực ngôn ngữ của chính mình.",
+      "notes": [
+        "Tại Đài Loan dùng 人工智慧 (AI) và 回饋 (feedback), tránh viết nhầm sang dạng Đại lục 人工智能 / 反饋."
+      ]
+    }
+  },
+  {
+    "id": "wr_b2_customer_reply",
+    "band": "B2",
+    "genre": "Thư thương mại",
+    "titleZh": "回覆客戶反映回覆過慢信件",
+    "titleVi": "Viết thư phản hồi chuyên nghiệp khi khách hàng góp ý chậm trả lời",
+    "minChars": 140,
+    "maxChars": 240,
+    "promptVi": "Một khách hàng doanh nghiệp gửi email phàn nàn rằng yêu cầu báo giá của họ hai ngày rồi chưa được phản hồi. Hãy viết thư phản hồi chuyên nghiệp: thành khẩn xin lỗi, giải thích ngắn gọn (không đổ lỗi), gửi kèm tiến độ xử lý ngay trong hôm nay và cam kết cải thiện quy trình.",
+    "promptZh": "企業客戶來信反映報價需求兩天未獲回覆，請寫一封專業的回覆信：誠懇致歉、說明處理進度、提供明確回覆時間，並承諾改善聯繫流程。",
+    "outline": [
+      "Mở đầu: Cảm ơn khách hàng đã góp ý + thành khẩn xin lỗi vì sự chậm trễ (深表歉意)",
+      "Thân bài: Trình bày rõ hiện đã ưu tiên xử lý yêu cầu báo giá và cam kết gửi đầy đủ trước giờ cụ thể hôm nay",
+      "Kết bài: Nêu biện pháp cải thiện đầu mối liên hệ + cung cấp số trực tiếp để khách hàng tiện liên lạc"
+    ],
+    "checklist": [
+      { "id": "k1", "label": "Thể hiện thành ý xin lỗi (致歉 / 歉意 / 久候 / 不便)", "patterns": ["致歉", "歉意", "久候", "不便", "抱歉"] },
+      { "id": "k2", "label": "Nêu rõ tiến độ xử lý yêu cầu (報價 / 處理 / 優先 / 確認)", "patterns": ["報價", "處理", "優先", "確認"] },
+      { "id": "k3", "label": "Cam kết mốc thời gian cụ thể (今日 / 今天 / 之前 / 寄出)", "patterns": ["今日", "今天", "之前", "寄出", "提供"] },
+      { "id": "k4", "label": "Cam kết cải thiện & hỗ trợ (改善 / 流程 / 隨時 / 服務)", "patterns": ["改善", "流程", "隨時", "聯繫", "聯絡"] }
+    ],
+    "connectors": [
+      { "zh": "感謝貴公司來信指教，", "vi": "Cảm ơn quý công ty đã gửi thư góp ý," },
+      { "zh": "對於讓您久候，我們深表歉意。", "vi": "Về việc để quý khách chờ lâu, chúng tôi vô cùng xin lỗi." },
+      { "zh": "目前團隊已列為最優先案件", "vi": "Hiện đội ngũ đã xếp vào diện ưu tiên cao nhất" },
+      { "zh": "未來我們將同步檢討並優化", "vi": "Sắp tới chúng tôi sẽ đồng thời rà soát và tối ưu" }
+    ],
+    "sentenceDrills": [
+      {
+        "vi": "Về việc khiến quý công ty phải chờ lâu, chúng tôi xin gửi lời xin lỗi chân thành nhất.",
+        "zh": "對於此次回覆延誤而讓貴公司久候，我們致上最誠摯的歉意。",
+        "tokens": ["對於此次回覆延誤", "而讓貴公司久候，", "我們致上", "最誠摯的歉意。"],
+        "hint": "致上最誠摯的歉意 là câu xin lỗi chuẩn mực trong thư thương mại Đài Loan"
+      },
+      {
+        "vi": "Chúng tôi đã đưa yêu cầu báo giá của quý khách vào diện ưu tiên cao nhất và sẽ gửi trước bốn giờ chiều nay.",
+        "zh": "我們已將您的報價需求列為最優先案件，將於今日下午四點前寄出。",
+        "tokens": ["我們已將您的報價需求", "列為最優先案件，", "將於今日下午四點前", "寄出。"],
+        "hint": "Mẫu 將…列為… (đưa… vào diện…) + 將於…前 (sẽ trước lúc…)"
+      },
+      {
+        "vi": "Sắp tới chúng tôi sẽ tối ưu quy trình phối hợp nội bộ để tránh tình trạng tương tự tái diễn.",
+        "zh": "未來我們將優化內部聯繫流程，避免類似情形再次發生。",
+        "tokens": ["未來我們將", "優化內部聯繫流程，", "避免類似情形", "再次發生。"],
+        "hint": "避免類似情形再次發生 (tránh tình huống tương tự tái diễn)"
+      }
+    ],
+    "rubric": [
+      "Giọng điệu điềm tĩnh, nhận trách nhiệm rõ ràng và không né tránh đổ lỗi",
+      "Đạt độ dài 140–240 chữ Hán, bố cục thư thương mại chặt chẽ",
+      "Có mốc thời gian cam kết cụ thể và đầu mối liên hệ trực tiếp",
+      "Dùng chính xác kính ngữ thương mại Đài Loan (貴公司, 久候, 致上歉意, 優化流程)"
+    ],
+    "model": {
+      "zh": "林經理您好：\n\n感謝貴公司來信反映，對於此次報價需求未能於第一時間回覆而讓您久候，我們致上最誠摯的歉意。我們已立即將貴公司的詢價案列為最優先處理項目，目前正與相關單位進行最後核對，將於今日下午四點前把完整報價單與交期說明寄至您的信箱。為避免類似情形再次發生，我們也已檢討內部窗口交接機制，未來若您有任何急件或進一步需求，歡迎隨時透過專線或直接回覆此信與我聯繫。再次感謝您的包容與指教，期待能持續為貴公司提供更即時的服務！",
+      "py": "Lín jīnglǐ nín hǎo: Gǎnxiè guì gōngsī láixìn fǎnyìng, duìyú cǐcì bàojià xūqiú wèinéng yú dì-yī shíjiān huífù ér ràng nín jiǔhòu, wǒmen zhìshàng zuì chéngzhì de qiànyì. Wǒmen yǐ lìjí jiāng guì gōngsī de xúnjià'àn lièwéi zuì yōuxiān chǔlǐ xiàngmù, mùqián zhèng yǔ xiāngguān dānwèi jìnxíng zuìhòu héduì, jiāng yú jīnrì xiàwǔ sì diǎn qián bǎ wánzhěng bàojiàdān yǔ jiāoqī shuōmíng jì zhì nín de xìnxiāng. Wèi bìmiǎn lèisì qíngxing zàicì fāshēng, wǒmen yě yǐ jiǎntǎo nèibù chuāngkǒu jiāojiē jīzhì, wèilái ruò nín yǒu rènhé jíjiàn huò jìnyíbù xūqiú, huānyíng suíshí tòuguò zhuānxiàn huò zhíjiē huífù cǐ xìn yǔ wǒ liánxì. Zàicì gǎnxiè nín de bāoróng yǔ zhǐjiào, qídài néng chíxù wèi guì gōngsī tígōng gèng jíshí de fúwù!",
+      "vi": "Kính gửi anh/chị quản lý Lâm,\nCảm ơn quý công ty đã gửi thư phản ánh. Về việc yêu cầu báo giá lần này chưa được phản hồi kịp thời khiến anh/chị phải chờ lâu, chúng tôi xin gửi lời xin lỗi chân thành nhất. Chúng tôi đã lập tức đưa yêu cầu báo giá của quý công ty vào diện ưu tiên xử lý cao nhất, hiện đang đối chiếu lần cuối với các bộ phận liên quan và sẽ gửi bảng báo giá đầy đủ kèm thông tin tiến độ giao hàng tới hộp thư của anh/chị trước 4 giờ chiều nay. Để tránh tình huống tương tự tái diễn, chúng tôi cũng đã rà soát lại cơ chế bàn giao đầu mối nội bộ; sắp tới nếu có yêu cầu gấp hay cần trao đổi thêm, anh/chị có thể liên hệ trực tiếp qua đường dây riêng hoặc trả lời thẳng email này. Một lần nữa cảm ơn sự thông cảm và góp ý của anh/chị, rất mong tiếp tục mang tới dịch vụ kịp thời hơn cho quý công ty!",
+      "notes": [
+        "窗口 (đầu mối phụ trách liên hệ) và 第一時間 (ngay lập tức / thời điểm sớm nhất) là hai cụm thương mại cực kỳ thông dụng tại Đài Loan."
+      ]
+    }
+  }
+]

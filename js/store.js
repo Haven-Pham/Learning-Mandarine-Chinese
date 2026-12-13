@@ -285,6 +285,126 @@ const Store = (() => {
       if (swaps > 0) nextSpeak.swapsCount = Math.min(100000, Math.round(swaps));
       merged.speaking = nextSpeak;
     }
+    if (cur.writing || inc.writing) {
+      const wA = isPlainObj(cur.writing) ? cur.writing : {};
+      const wB = isPlainObj(inc.writing) ? inc.writing : {};
+      const nextWrite = {};
+      if (wA.completed || wB.completed || wA.completedRemoved || wB.completedRemoved) {
+        const res = mergeDoneWithTombstones(wA.completed, wA.completedRemoved, wB.completed, wB.completedRemoved);
+        nextWrite.completed = res.done;
+        nextWrite.completedRemoved = res.removed;
+      }
+      if (wA.drillBest || wB.drillBest) nextWrite.drillBest = mergeMaxMap(wA.drillBest, wB.drillBest, 100);
+      if (wA.charStats || wB.charStats) {
+        const csA = isPlainObj(wA.charStats) ? wA.charStats : {};
+        const csB = isPlainObj(wB.charStats) ? wB.charStats : {};
+        const rows = [];
+        for (const ch of new Set([...Object.keys(csA), ...Object.keys(csB)])) {
+          if (!safeKey(ch) || [...ch].length !== 1 || !/\p{Script=Han}/u.test(ch)) continue;
+          const a = isPlainObj(csA[ch]) ? csA[ch] : {};
+          const b = isPlainObj(csB[ch]) ? csB[ch] : {};
+          const ok = Math.min(10000, Math.max(count(a.ok), count(b.ok)));
+          const miss = Math.min(10000, Math.max(count(a.miss), count(b.miss)));
+          const blindOk = Math.min(10000, Math.max(count(a.blindOk), count(b.blindOk)));
+          const last = Math.max(posNum(a.last), posNum(b.last));
+          if (ok + miss + blindOk > 0) rows.push([ch, { ok, miss, blindOk, last }]);
+        }
+        rows.sort((x, y) => y[1].last - x[1].last);
+        const nextCs = {};
+        for (const [ch, st] of rows.slice(0, 600)) nextCs[ch] = st;
+        nextWrite.charStats = nextCs;
+      }
+      if (wA.drafts || wB.drafts || wA.draftsRemoved || wB.draftsRemoved) {
+        const dA = isPlainObj(wA.drafts) ? wA.drafts : {};
+        const dB = isPlainObj(wB.drafts) ? wB.drafts : {};
+        const rA = isPlainObj(wA.draftsRemoved) ? wA.draftsRemoved : {};
+        const rB = isPlainObj(wB.draftsRemoved) ? wB.draftsRemoved : {};
+        const remPairs = [];
+        for (const id of new Set([...Object.keys(rA), ...Object.keys(rB)])) {
+          if (!safeKey(id)) continue;
+          const ts = Math.max(posNum(rA[id]), posNum(rB[id]));
+          if (ts > 0) remPairs.push([id, ts]);
+        }
+        remPairs.sort((x, y) => y[1] - x[1]);
+        const rem = {};
+        for (const [id, ts] of remPairs.slice(0, 100)) rem[id] = ts;
+        const alive = [];
+        for (const id of new Set([...Object.keys(dA), ...Object.keys(dB)])) {
+          if (!safeKey(id)) continue;
+          const picks = [dA[id], dB[id]].filter((x) => isPlainObj(x));
+          let best = null;
+          for (const row of picks) {
+            const text = typeof row.text === "string" ? row.text.slice(0, 1500) : "";
+            const selfScore = Math.min(5, Math.max(0, Math.round(posNum(row.selfScore))));
+            const hanCount = Math.min(5000, Math.max(0, Math.round(posNum(row.hanCount))));
+            const at = posNum(row.at) || 1;
+            if (!text.trim() && selfScore === 0) continue;
+            const wins =
+              !best ||
+              at > best.at ||
+              (at === best.at && (text.length > best.text.length || (text.length === best.text.length && (text > best.text || (text === best.text && selfScore > best.selfScore)))));
+            if (wins) best = { text, selfScore, hanCount, at };
+          }
+          if (best) {
+            if (rem[id] && rem[id] >= best.at) continue;
+            if (rem[id] && best.at > rem[id]) delete rem[id];
+            alive.push([id, best]);
+          }
+        }
+        alive.sort((x, y) => y[1].at - x[1].at);
+        const nextDrafts = {};
+        for (const [id, d] of alive.slice(0, 30)) nextDrafts[id] = d;
+        nextWrite.drafts = nextDrafts;
+        nextWrite.draftsRemoved = rem;
+      }
+      merged.writing = nextWrite;
+    }
+    const mergeCappedMaxMap = (mA, mB, valCap, keyCap) => {
+      const mergedMap = mergeMaxMap(mA, mB, valCap);
+      const pairs = Object.entries(mergedMap);
+      if (!keyCap || pairs.length <= keyCap) return mergedMap;
+      pairs.sort((x, y) => (y[1] - x[1]) || (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+      const out = {};
+      for (const [k, v] of pairs.slice(0, keyCap)) out[k] = v;
+      return out;
+    };
+    if (cur.traps || inc.traps) {
+      const tA = isPlainObj(cur.traps) ? cur.traps : {};
+      const tB = isPlainObj(inc.traps) ? inc.traps : {};
+      const nextTraps = {};
+      if (tA.confusableOk || tB.confusableOk) nextTraps.confusableOk = mergeCappedMaxMap(tA.confusableOk, tB.confusableOk, 10000, 300);
+      if (tA.grammarErrOk || tB.grammarErrOk) nextTraps.grammarErrOk = mergeCappedMaxMap(tA.grammarErrOk, tB.grammarErrOk, 10000, 200);
+      if (tA.hanziOk || tB.hanziOk) nextTraps.hanziOk = mergeCappedMaxMap(tA.hanziOk, tB.hanziOk, 10000, 150);
+      const bestStreak = Math.min(10000, Math.max(count(tA.bestStreak), count(tB.bestStreak)));
+      const totalOk = Math.min(1000000, Math.max(count(tA.totalOk), count(tB.totalOk)));
+      const totalAttempts = Math.min(1000000, Math.max(count(tA.totalAttempts), count(tB.totalAttempts), totalOk));
+      if (bestStreak > 0) nextTraps.bestStreak = bestStreak;
+      if (totalOk > 0) nextTraps.totalOk = totalOk;
+      if (totalAttempts > 0) nextTraps.totalAttempts = totalAttempts;
+      merged.traps = nextTraps;
+    }
+    if (cur.listening || inc.listening) {
+      const lA = isPlainObj(cur.listening) ? cur.listening : {};
+      const lB = isPlainObj(inc.listening) ? inc.listening : {};
+      const nextListen = {};
+      if (lA.completed || lB.completed || lA.completedRemoved || lB.completedRemoved) {
+        const res = mergeDoneWithTombstones(lA.completed, lA.completedRemoved, lB.completed, lB.completedRemoved);
+        nextListen.completed = res.done;
+        nextListen.completedRemoved = res.removed;
+      }
+      if (lA.quizBest || lB.quizBest) nextListen.quizBest = mergeCappedMaxMap(lA.quizBest, lB.quizBest, 100, 100);
+      if (lA.toneStats || lB.toneStats) {
+        const tsA = isPlainObj(lA.toneStats) ? lA.toneStats : {};
+        const tsB = isPlainObj(lB.toneStats) ? lB.toneStats : {};
+        const nextTs = {};
+        for (const k of ["tone23Ok", "tone23Miss", "aspOk", "aspMiss", "retroOk", "retroMiss", "pairOk", "pairMiss"]) {
+          const v = Math.min(100000, Math.max(count(tsA[k]), count(tsB[k])));
+          if (v > 0) nextTs[k] = v;
+        }
+        nextListen.toneStats = nextTs;
+      }
+      merged.listening = nextListen;
+    }
     return merged;
   }
   async function importAll(data, mode) {

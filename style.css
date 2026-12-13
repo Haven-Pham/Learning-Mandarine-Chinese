@@ -3175,6 +3175,155 @@ a {
   box-shadow: 0 0 0 2px rgba(226, 125, 120, 0.32);
 }
 
+/* --- C3: Taiwan Writing Studio (#luyen-viet) --- */
+header a[data-view="cai-dat"][aria-current="page"] {
+  box-shadow: 0 0 0 3px rgba(168, 38, 31, 0.28);
+}
+:root[data-theme="dark"] header a[data-view="cai-dat"][aria-current="page"] {
+  box-shadow: 0 0 0 3px rgba(226, 125, 120, 0.42);
+}
+.wr-stage-box {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  max-width: 100%;
+  border-radius: 16px;
+  border: 2px solid var(--border-subtle);
+  background-color: #FAF6F0;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(141, 112, 108, 0.28) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(141, 112, 108, 0.28) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(141, 112, 108, 0.16) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(141, 112, 108, 0.16) 50%, transparent calc(50% + 0.5px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.wr-stage-box svg {
+  touch-action: none;
+  display: block;
+}
+@media (max-width: 639px) {
+  .wr-stage-box {
+    width: 228px;
+    height: 228px;
+  }
+}
+:root[data-theme="dark"] .wr-stage-box {
+  background-color: #24201e;
+  border-color: #4a403d;
+  background-image:
+    linear-gradient(to right, transparent calc(50% - 0.5px), rgba(214, 202, 196, 0.2) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to bottom, transparent calc(50% - 0.5px), rgba(214, 202, 196, 0.2) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(45deg, transparent calc(50% - 0.5px), rgba(214, 202, 196, 0.12) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(-45deg, transparent calc(50% - 0.5px), rgba(214, 202, 196, 0.12) 50%, transparent calc(50% + 0.5px));
+}
+.wr-char-chip {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.55rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper-base);
+  color: var(--on-surface);
+  font-family: "Noto Serif TC", "Noto Serif", serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+}
+.wr-char-chip:hover:not(.is-current) {
+  border-color: rgba(168, 38, 31, 0.45);
+  background: var(--paper-muted);
+}
+.wr-char-chip.is-current {
+  border-color: var(--primary-container);
+  background: var(--primary-container);
+  color: #ffffff;
+}
+.wr-char-chip.is-ok:not(.is-current) {
+  border-color: var(--secondary);
+  background: var(--jade-soft);
+  color: var(--secondary);
+}
+.wr-char-chip.is-miss:not(.is-current) {
+  border-color: rgba(184, 107, 17, 0.55);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.wr-token-chip {
+  min-height: 44px;
+  padding: 0.4rem 0.75rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--paper-card);
+  color: var(--on-surface);
+  font-family: "Noto Serif TC", "Noto Serif", serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+}
+.wr-token-chip:hover:not(:disabled) {
+  border-color: var(--primary-container);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+.wr-token-chip.is-picked {
+  border-color: var(--primary-container);
+  background: var(--cinnabar-subtle);
+  color: var(--primary);
+}
+.wr-token-chip.is-used {
+  opacity: 0.35;
+  cursor: default;
+}
+.wr-checklist-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 10px;
+  background: var(--paper-base);
+  border: 1px solid var(--border-subtle);
+  color: var(--on-surface-variant);
+}
+.wr-checklist-item.is-matched {
+  background: var(--jade-soft);
+  border-color: rgba(23, 107, 75, 0.35);
+  color: var(--secondary);
+}
+:root[data-theme="dark"] .wr-checklist-item.is-matched {
+  border-color: rgba(74, 222, 128, 0.35);
+}
+.wr-editor {
+  font-family: "Noto Serif TC", "Noto Serif", "Be Vietnam Pro", serif;
+  font-size: 19px;
+  line-height: 1.75;
+  letter-spacing: 0.03em;
+  resize: vertical;
+}
+.wr-editor:focus-visible {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(168, 38, 31, 0.14);
+}
+:root[data-theme="dark"] .wr-editor:focus-visible {
+  border-color: var(--primary) !important;
+  box-shadow: 0 0 0 3px rgba(226, 125, 120, 0.28);
+}
+:root[data-theme="dark"] .border-primary { border-color: var(--primary) !important; }
+:root[data-theme="dark"] .border-secondary\/25 { border-color: rgba(74, 222, 128, 0.35) !important; }
+:root[data-theme="dark"] .border-tertiary\/25 { border-color: rgba(251, 191, 36, 0.35) !important; }
+:root[data-theme="dark"] .hover\:border-primary\/40:hover,
+:root[data-theme="dark"] .hover\:border-primary\/50:hover { border-color: rgba(226, 125, 120, 0.55) !important; }
+:root[data-theme="dark"] .hover\:border-secondary:hover { border-color: var(--secondary) !important; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {

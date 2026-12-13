@@ -1204,6 +1204,10 @@ function route(opts) {
   if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
   window._stopSpeakMic = null;
   window._stopSpeakPlayback = null;
+  if (typeof window._flushWriteDraftSave === "function") { try { window._flushWriteDraftSave(); } catch (e) {} }
+  window._flushWriteDraftSave = null;
+  window._writeRenderSeq = (window._writeRenderSeq || 0) + 1;
+  window._writeCharSeq = (window._writeCharSeq || 0) + 1;
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -2662,6 +2666,7 @@ VIEWS["trang-chu"] = () => {
           <div class="flex items-center gap-2.5 flex-wrap">
             <a href="#doc-hieu" id="homeQuickReading" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-jade-subtle border border-secondary/30 text-xs font-semibold text-secondary hover:bg-secondary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">auto_stories</span><span>Đọc hiểu bài dài →</span></a>
             <a href="#giao-tiep" id="homeQuickSpeaking" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-cinnabar-subtle border border-primary/30 text-xs font-semibold text-primary hover:bg-primary-container hover:text-on-primary transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">record_voice_over</span><span>Phản xạ giao tiếp →</span></a>
+            <a href="#luyen-viet" id="homeQuickWriting" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-surface-container border border-border-subtle text-xs font-semibold text-on-surface hover:bg-primary-container hover:text-on-primary hover:border-primary-container transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">draw</span><span>Luyện viết chữ &amp; đoạn →</span></a>
             ${weakMatchCount > 0 ? `<a href="#hoc/tu-yeu" id="homeQuickWeakMatch" class="min-h-[40px] px-2.5 py-1.5 rounded-lg bg-amber-subtle border border-tertiary/30 text-xs font-semibold text-tertiary hover:bg-tertiary hover:text-white transition-colors no-underline inline-flex items-center gap-1"><span class="material-symbols-outlined text-[15px]" aria-hidden="true">target</span><span>Ghép từ hay quên (${fmt(Math.min(MATCH_ROUND_SIZE, weakMatchCount))}) →</span></a>` : ""}
             ${inboxCount > 0 ? `<a href="#nhap" class="text-xs font-semibold text-primary hover:underline no-underline">Hộp từ tự nhập (${fmt(inboxCount)} từ) →</a>` : ""}
           </div>
@@ -3324,6 +3329,10 @@ function prepareStudySession(mode, totalCount) {
   if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
   window._stopSpeakMic = null;
   window._stopSpeakPlayback = null;
+  if (typeof window._flushWriteDraftSave === "function") { try { window._flushWriteDraftSave(); } catch (e) {} }
+  window._flushWriteDraftSave = null;
+  window._writeRenderSeq = (window._writeRenderSeq || 0) + 1;
+  window._writeCharSeq = (window._writeCharSeq || 0) + 1;
   S.session = { answered: 0, shown: false, start: totalCount, lastNote: null, mode, newKeys: new Set(), queue: [] };
   S.session.current = nextCard(Date.now());
 }
@@ -8842,6 +8851,10 @@ VIEWS["doc-hieu"] = async (arg) => {
   if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
   window._stopSpeakMic = null;
   window._stopSpeakPlayback = null;
+  if (typeof window._flushWriteDraftSave === "function") { try { window._flushWriteDraftSave(); } catch (e) {} }
+  window._flushWriteDraftSave = null;
+  window._writeRenderSeq = (window._writeRenderSeq || 0) + 1;
+  window._writeCharSeq = (window._writeCharSeq || 0) + 1;
 
   if (!S.readUI) {
     S.readUI = {
@@ -9823,6 +9836,10 @@ VIEWS["giao-tiep"] = async (arg) => {
   if (typeof window._stopSpeakMic === "function") { try { window._stopSpeakMic({ silent: true, clearUrl: true }); } catch (e) {} }
   window._stopSpeakMic = null;
   window._stopSpeakPlayback = null;
+  if (typeof window._flushWriteDraftSave === "function") { try { window._flushWriteDraftSave(); } catch (e) {} }
+  window._flushWriteDraftSave = null;
+  window._writeRenderSeq = (window._writeRenderSeq || 0) + 1;
+  window._writeCharSeq = (window._writeCharSeq || 0) + 1;
 
   if (!S.speakUI) {
     S.speakUI = {
@@ -10826,6 +10843,34 @@ VIEWS["giao-tiep"] = async (arg) => {
 };
 
 // =========================================================================
+// 4d. LUYỆN VIẾT TIẾNG HOA (C3: Hanzi Stroke Lab & Taiwan Composition Studio)
+// =========================================================================
+VIEWS["luyen-viet"] = async (arg) => {
+  if (!window.WritingStudio || typeof window.WritingStudio.render !== "function") {
+    setView(`<div class="max-w-4xl mx-auto px-margin py-space-xl"><div class="note">Không tải được module Luyện viết (js/writing.js). Vui lòng tải lại trang.</div></div>`);
+    return;
+  }
+  await window.WritingStudio.render(arg, {
+    S,
+    esc,
+    fmt,
+    getJSON,
+    strokeData,
+    getHanziWriterColors,
+    speak: typeof say === "function" ? say : () => {},
+    saveSettings,
+    itemOf,
+    pyOf,
+    noteLevel,
+    inLearning,
+    cardId,
+    toTraditionalTw: typeof toTraditionalTw === "function" ? toTraditionalTw : (s) => s,
+    showToast: typeof showToast === "function" ? showToast : () => {},
+    setView,
+  });
+};
+
+// =========================================================================
 // 5. TRA CỨU & NHẬP TỪ VỰNG (Exact Stitch Design + Hanzii VIP & Auto-Translate)
 // =========================================================================
 
@@ -11138,6 +11183,10 @@ function buildStitchWordShowcaseHTML(w, opts = {}) {
               <span class="text-[11px] text-outline normal-case font-normal">Hanzii VIP · Bộ GD Đài Loan · Hán Việt</span>
             </div>
             <div class="flex items-center gap-2 flex-wrap">
+              <a href="#luyen-viet/tu/${encodeURIComponent(w)}" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-jade-subtle hover:bg-secondary hover:text-white text-secondary border border-secondary/25 text-xs font-bold transition-all inline-flex items-center gap-1.5 no-underline">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">draw</span>
+                <span>Luyện viết từ này →</span>
+              </a>
               <a href="https://hanzii.net/search/word/${encodeURIComponent(w)}?hl=vi" target="_blank" rel="noopener noreferrer" class="min-h-[36px] px-3.5 py-1.5 rounded-xl bg-cinnabar-subtle hover:bg-primary-container hover:text-on-primary text-primary border border-primary/20 text-xs font-bold transition-all inline-flex items-center gap-1.5 no-underline">
                 <span>Tra trên Hanzii VIP ↗</span>
               </a>
@@ -16727,7 +16776,8 @@ function isUserEditingForm() {
 function refreshViewAfterSync() {
   if (!S.ready || isUserEditingForm()) return;
   const h = location.hash;
-  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep";
+  const isWriteLib = h === "#luyen-viet/viet-doan" || (h === "#luyen-viet" && S.writeUI && S.writeUI.tab === "compose");
+  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep" || isWriteLib;
   if (isRefreshable) route({ preserveScroll: true });
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)
@@ -16845,7 +16895,8 @@ function initSyncUI() {
     }).catch(() => {});
     getJSON("data/hanzi_dict.json").then((d) => {
       S.hanziDict = d;
-      if (location.hash.startsWith("#tu")) route();
+      const h = location.hash || "";
+      if (h.startsWith("#tu") || (h === "#luyen-viet" || h.startsWith("#luyen-viet/hanzi") || h.startsWith("#luyen-viet/tu/")) && !isUserEditingForm()) route({ preserveScroll: true });
     }).catch(() => {});
     getJSON("data/vi-ex.json").then((d) => { S.viEx = d; }).catch(() => {});
     getJSON("data/tbcl_examples.json").then((d) => {

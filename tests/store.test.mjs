@@ -593,3 +593,141 @@ test("importAll merge unions speaking completed/tombstones and takes max drillBe
   assert.deepEqual(s.speaking.drillBest, { sp_a2_order_food: 4, sp_b1_clinic: 4, sp_b2_negotiate: 3 });
   assert.equal(s.speaking.swapsCount, 25);
 });
+
+test("importAll merge unions writing charStats (single Hanzi only), completed/tombstones, drillBest, and LWW drafts", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    writing: {
+      charStats: {
+        "學": { ok: 3, miss: 1, blindOk: 1, last: 2000 },
+        "習": { ok: 1, miss: 2, blindOk: 0, last: 1500 },
+      },
+      completed: { wr_a2_line_late: 3000 },
+      completedRemoved: { wr_a2_order_food: 2500 },
+      drillBest: { wr_a2_line_late: 67 },
+      drafts: {
+        wr_a2_line_late: { text: "組長不好意思，我晚點到。", selfScore: 3, hanCount: 10, at: 3000 },
+        wr_a2_order_food: { text: "舊草稿", selfScore: 1, hanCount: 3, at: 1000 },
+      },
+      draftsRemoved: { wr_a2_order_food: 2000 },
+    },
+  });
+
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          writing: {
+            charStats: {
+              "學": { ok: 2, miss: 3, blindOk: 2, last: 4000 },
+              "寫": { ok: 5, miss: 0, blindOk: 4, last: 5000 },
+              "abc": { ok: 9, miss: 0, blindOk: 9, last: 9000 },
+              "兩字": { ok: 9, miss: 0, blindOk: 9, last: 9000 },
+              constructor: { ok: 9, miss: 0, blindOk: 9, last: 9000 },
+            },
+            completed: { wr_a2_order_food: 2000, wr_b1_leave_email: 4000, prototype: 9999 },
+            drillBest: { wr_a2_line_late: 100, wr_b1_leave_email: 100 },
+            drafts: {
+              wr_a2_line_late: { text: "新版本草稿，捷運延誤十五分鐘。", selfScore: 4, hanCount: 13, at: 4500 },
+              wr_a2_order_food: { text: "Stale remote draft", selfScore: 2, hanCount: 5, at: 1500 },
+              wr_b1_leave_email: { text: "請".repeat(2000), selfScore: 9, hanCount: 2000, at: 5000 },
+            },
+          },
+        },
+      },
+    }),
+    "merge"
+  );
+
+  const s = plain(await Store.get("kv", "settings"));
+  assert.deepEqual(s.writing.charStats["學"], { ok: 3, miss: 3, blindOk: 2, last: 4000 });
+  assert.deepEqual(s.writing.charStats["習"], { ok: 1, miss: 2, blindOk: 0, last: 1500 });
+  assert.deepEqual(s.writing.charStats["寫"], { ok: 5, miss: 0, blindOk: 4, last: 5000 });
+  assert.equal(s.writing.charStats.abc, undefined);
+  assert.equal(s.writing.charStats["兩字"], undefined);
+  assert.equal(Object.prototype.hasOwnProperty.call(s.writing.charStats, "constructor"), false);
+
+  assert.deepEqual(s.writing.completed, { wr_a2_line_late: 3000, wr_b1_leave_email: 4000 });
+  assert.equal(s.writing.completedRemoved.wr_a2_order_food, 2500);
+  assert.equal(Object.prototype.hasOwnProperty.call(s.writing.completed, "prototype"), false);
+  assert.deepEqual(s.writing.drillBest, { wr_a2_line_late: 100, wr_b1_leave_email: 100 });
+
+  assert.equal(s.writing.drafts.wr_a2_line_late.text, "新版本草稿，捷運延誤十五分鐘。");
+  assert.equal(s.writing.drafts.wr_a2_line_late.selfScore, 4);
+  assert.equal(s.writing.drafts.wr_a2_order_food, undefined);
+  assert.equal(s.writing.drafts.wr_b1_leave_email.text.length, 1500);
+  assert.equal(s.writing.drafts.wr_b1_leave_email.selfScore, 5);
+
+  // Newer draft supersedes obsolete tombstone and malformed non-string text is ignored; equal timestamps are commutative
+  const m1 = Store.mergeSettings(
+    { writing: { drafts: { wr_a2_order_food: { text: "重寫版本", selfScore: 2, hanCount: 4, at: 3000 }, badObj: { text: { x: 1 }, selfScore: 0, at: 1000 } }, draftsRemoved: { wr_a2_order_food: 2000 } } },
+    { writing: { drafts: { wr_a2_order_food: { text: "更長重寫版本", selfScore: 3, hanCount: 6, at: 3000 } } } }
+  );
+  const m2 = Store.mergeSettings(
+    { writing: { drafts: { wr_a2_order_food: { text: "更長重寫版本", selfScore: 3, hanCount: 6, at: 3000 } } } },
+    { writing: { drafts: { wr_a2_order_food: { text: "重寫版本", selfScore: 2, hanCount: 4, at: 3000 }, badObj: { text: { x: 1 }, selfScore: 0, at: 1000 } }, draftsRemoved: { wr_a2_order_food: 2000 } } }
+  );
+  assert.deepEqual(m1.writing.drafts, m2.writing.drafts);
+  assert.equal(m1.writing.drafts.wr_a2_order_food.text, "更長重寫版本");
+  assert.equal(m1.writing.drafts.badObj, undefined);
+  assert.equal(m1.writing.draftsRemoved.wr_a2_order_food, undefined);
+});
+
+test("importAll merge unions traps and listening progress commutatively with tombstones and key safety", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    traps: {
+      confusableOk: { cf_a2_gang_zuijin: 2, cf_b1_suoyou_quanbu: 1 },
+      grammarErrOk: { le_wancheng: 3 },
+      hanziOk: { hz_ji_yi_si: 2 },
+      bestStreak: 6,
+      totalOk: 12,
+      totalAttempts: 15,
+    },
+    listening: {
+      completed: { ls_a2_mrt: 3000 },
+      completedRemoved: { ls_a2_hotpot: 2500 },
+      quizBest: { ls_a2_mrt: 67 },
+      toneStats: { tone23Ok: 8, tone23Miss: 2, pairOk: 5 },
+    },
+  });
+
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          traps: {
+            confusableOk: { cf_a2_gang_zuijin: 1, cf_b2_jiran_suiran: 4, constructor: 99 },
+            grammarErrOk: { le_wancheng: 5, prototype: 99 },
+            hanziOk: { hz_mai_mai: 3 },
+            bestStreak: 9,
+            totalOk: 20,
+            totalAttempts: 18,
+          },
+          listening: {
+            completed: { ls_a2_hotpot: 2000, ls_b1_dental: 4000, constructor: 9999 },
+            quizBest: { ls_a2_mrt: 100, ls_b1_dental: 100 },
+            toneStats: { tone23Ok: 12, aspOk: 7, evilKey: 99 },
+          },
+        },
+      },
+    }),
+    "merge"
+  );
+
+  const s = plain(await Store.get("kv", "settings"));
+  assert.deepEqual(s.traps.confusableOk, { cf_a2_gang_zuijin: 2, cf_b1_suoyou_quanbu: 1, cf_b2_jiran_suiran: 4 });
+  assert.equal(Object.prototype.hasOwnProperty.call(s.traps.confusableOk, "constructor"), false);
+  assert.deepEqual(s.traps.grammarErrOk, { le_wancheng: 5 });
+  assert.equal(Object.prototype.hasOwnProperty.call(s.traps.grammarErrOk, "prototype"), false);
+  assert.deepEqual(s.traps.hanziOk, { hz_ji_yi_si: 2, hz_mai_mai: 3 });
+  assert.equal(s.traps.bestStreak, 9);
+  assert.equal(s.traps.totalOk, 20);
+  assert.equal(s.traps.totalAttempts, 20); // >= totalOk invariant
+
+  assert.deepEqual(s.listening.completed, { ls_a2_mrt: 3000, ls_b1_dental: 4000 });
+  assert.equal(s.listening.completedRemoved.ls_a2_hotpot, 2500);
+  assert.equal(Object.prototype.hasOwnProperty.call(s.listening.completed, "constructor"), false);
+  assert.deepEqual(s.listening.quizBest, { ls_a2_mrt: 100, ls_b1_dental: 100 });
+  assert.deepEqual(s.listening.toneStats, { tone23Ok: 12, tone23Miss: 2, aspOk: 7, pairOk: 5 });
+});
