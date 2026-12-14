@@ -165,6 +165,19 @@
     return loadP;
   }
 
+  function localDayKey(ts = Date.now()) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function pruneDailyMap(m, maxDays = 60) {
+    const rows = Object.entries(isPlainObj(m) ? m : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number(v) > 0);
+    rows.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));
+    const out = {};
+    for (const [k, v] of rows.slice(0, maxDays)) out[k] = Math.round(Number(v));
+    return out;
+  }
+
   function getTrapsSaved(S) {
     if (!isPlainObj(S.settings)) S.settings = {};
     if (!isPlainObj(S.settings.traps)) S.settings.traps = {};
@@ -172,6 +185,7 @@
     if (!isPlainObj(t.confusableOk)) t.confusableOk = {};
     if (!isPlainObj(t.grammarErrOk)) t.grammarErrOk = {};
     if (!isPlainObj(t.hanziOk)) t.hanziOk = {};
+    if (!isPlainObj(t.dailyDone)) t.dailyDone = {};
     if (typeof t.bestStreak !== "number" || !Number.isFinite(t.bestStreak)) t.bestStreak = 0;
     if (typeof t.totalOk !== "number" || !Number.isFinite(t.totalOk)) t.totalOk = 0;
     if (typeof t.totalAttempts !== "number" || !Number.isFinite(t.totalAttempts)) t.totalAttempts = 0;
@@ -221,6 +235,10 @@
     };
 
     const summary = computeTrapsSummary(saved);
+    const todayKey = localDayKey();
+    const trapsTodayNow = Number(saved.dailyDone && saved.dailyDone[todayKey]) || 0;
+    const trapsTargetNow = typeof ctx.dailyTrapsTarget === "function" ? ctx.dailyTrapsTarget() : 10;
+    const trapsTodayDone = trapsTodayNow >= trapsTargetNow;
     const tabBtn = (id, key, icon, label) => {
       const act = ui.tab === key;
       return `<button type="button" role="tab" id="${id}" aria-selected="${act ? "true" : "false"}" aria-controls="trapsBody" class="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-colors ${act ? "bg-primary-container text-on-primary shadow-sm" : "bg-paper-card text-on-surface-variant border border-border-subtle hover:bg-surface-container-high hover:text-on-surface"}">
@@ -241,6 +259,9 @@
                 <div class="flex items-baseline gap-2 flex-wrap min-w-0">
                   <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện bẫy TOCFL</h1>
                   <span class="font-serif text-lg font-semibold text-primary whitespace-nowrap" lang="zh-Hant">辨析 · 改錯 · 形近字</span>
+                  <span id="trapsTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${trapsTodayDone ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}" title="Nhiệm vụ luyện bẫy TOCFL hôm nay">
+                    ${trapsTodayDone ? `✓ Xong mục tiêu ngày (${fmt(trapsTodayNow)}/${fmt(trapsTargetNow)} câu)` : `Hôm nay: ${fmt(trapsTodayNow)}/${fmt(trapsTargetNow)} câu`}
+                  </span>
                 </div>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
@@ -297,6 +318,9 @@
 
     const recordAnswer = (bucketName, itemId, isOk) => {
       saved.totalAttempts = (saved.totalAttempts || 0) + 1;
+      const dk = localDayKey();
+      saved.dailyDone[dk] = (Number(saved.dailyDone[dk]) || 0) + 1;
+      saved.dailyDone = pruneDailyMap(saved.dailyDone, 60);
       if (isOk) {
         saved.totalOk = (saved.totalOk || 0) + 1;
         saved[bucketName][itemId] = (saved[bucketName][itemId] || 0) + 1;
@@ -310,9 +334,16 @@
       const kd = document.getElementById("trKpiDone");
       const ka = document.getElementById("trKpiAcc");
       const ks = document.getElementById("trKpiStreak");
+      const kp = document.getElementById("trapsTodayGoalPill");
       if (kd) kd.textContent = fmt(s2.confusableDone + s2.grammarDone + s2.hanziDone);
       if (ka) ka.textContent = `${s2.accuracy}%`;
       if (ks) ks.textContent = `${fmt(ui.streak)} / ${fmt(s2.bestStreak)}`;
+      if (kp) {
+        const curT = Number(saved.dailyDone[dk]) || 0;
+        const done = curT >= trapsTargetNow;
+        kp.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${done ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}`;
+        kp.textContent = done ? `✓ Xong mục tiêu ngày (${fmt(curT)}/${fmt(trapsTargetNow)} câu)` : `Hôm nay: ${fmt(curT)}/${fmt(trapsTargetNow)} câu`;
+      }
     };
 
     if (ui.tab === "grammar") {

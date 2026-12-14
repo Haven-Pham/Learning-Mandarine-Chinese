@@ -1,0 +1,305 @@
+"use strict";
+// Wave D3: TOCFL Mock Exam Mistake Diagnostics & 1-Click Weak Drill Builder
+(function (root) {
+  const HAN_ONLY_RE = /^[\p{Script=Han}]{2,4}$/u;
+
+  const PART_ORDER = ["listen_dialogue", "listen_passage", "read_cloze", "read_comp"];
+  const PART_META = {
+    listen_dialogue: {
+      key: "listen_dialogue",
+      section: "listening",
+      label: "Nghe · Phần 1 (Hội thoại)",
+      shortLabel: "Nghe Hội thoại",
+      actionLabel: "Luyện nghe hội thoại TOCFL →",
+      actionHref: "#luyen-nghe/nghe-hieu",
+      altLabel: "Luyện thanh điệu & cặp âm",
+      altHref: "#luyen-nghe/thanh-dieu",
+    },
+    listen_passage: {
+      key: "listen_passage",
+      section: "listening",
+      label: "Nghe · Phần 2 (Đoạn văn nói)",
+      shortLabel: "Nghe Đoạn văn",
+      actionLabel: "Luyện chép chính tả →",
+      actionHref: "#chinh-ta",
+      altLabel: "Nghe hiểu TOCFL",
+      altHref: "#luyen-nghe/nghe-hieu",
+    },
+    read_cloze: {
+      key: "read_cloze",
+      section: "reading",
+      label: "Đọc · Phần 1 (Điền từ đoạn văn)",
+      shortLabel: "Đọc Điền từ",
+      actionLabel: "Luyện bẫy từ dễ nhầm →",
+      actionHref: "#luyen-bay/tu-nham",
+      altLabel: "Bắt lỗi ngữ pháp",
+      altHref: "#luyen-bay/ngu-phap",
+    },
+    read_comp: {
+      key: "read_comp",
+      section: "reading",
+      label: "Đọc · Phần 2 (Đọc hiểu bài dài)",
+      shortLabel: "Đọc hiểu",
+      actionLabel: "Vào phòng Đọc hiểu →",
+      actionHref: "#doc-hieu",
+      altLabel: "Phân biệt 形近字",
+      altHref: "#luyen-bay/hinh-gan-giong",
+    },
+  };
+
+  const BAND_WEIGHT = { B2: 5, B1: 4, A2: 3, C: 2, A1: 1 };
+
+  function isPlainObj(o) {
+    return Boolean(o && typeof o === "object" && !Array.isArray(o));
+  }
+
+  function localDayKey(now = Date.now()) {
+    const d = new Date(now);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function classifyQuestionPart(q) {
+    if (!q || typeof q !== "object") return "read_comp";
+    const sec = String(q.section || "").toLowerCase();
+    const part = String(q.part || "");
+    if (sec === "listening") {
+      if (/段落|Đoạn/i.test(part)) return "listen_passage";
+      return "listen_dialogue";
+    }
+    if (/選詞|填空|Điền/i.test(part)) return "read_cloze";
+    return "read_comp";
+  }
+
+  function analyzeExamAttempt(test, answers) {
+    const qs = test && Array.isArray(test.questions) ? test.questions : [];
+    const ansMap = isPlainObj(answers) ? answers : {};
+    const parts = {};
+    for (const k of PART_ORDER) {
+      parts[k] = Object.assign({}, PART_META[k], {
+        ok: 0,
+        wrong: 0,
+        unanswered: 0,
+        total: 0,
+        pct: 0,
+        wrongIds: [],
+      });
+    }
+
+    const wrongQuestions = [];
+    const wrongIds = [];
+    let correct = 0;
+    let wrongPickedCount = 0;
+    let unansweredCount = 0;
+
+    for (const q of qs) {
+      if (!q) continue;
+      const pk = classifyQuestionPart(q);
+      const bucket = parts[pk];
+      bucket.total++;
+      const picked = ansMap[q.id];
+      if (picked === q.ans) {
+        bucket.ok++;
+        correct++;
+      } else {
+        if (picked === undefined || picked === null) {
+          bucket.unanswered++;
+          unansweredCount++;
+        } else {
+          bucket.wrong++;
+          wrongPickedCount++;
+        }
+        bucket.wrongIds.push(q.id);
+        wrongIds.push(q.id);
+        wrongQuestions.push(q);
+      }
+    }
+
+    const partList = PART_ORDER.map((k) => {
+      const p = parts[k];
+      p.pct = p.total > 0 ? Math.round((p.ok / p.total) * 100) : 0;
+      return p;
+    }).filter((p) => p.total > 0);
+
+    let weakestPart = null;
+    for (const p of partList) {
+      if (p.ok < p.total) {
+        if (!weakestPart || p.pct < weakestPart.pct || (p.pct === weakestPart.pct && (p.total - p.ok) > (weakestPart.total - weakestPart.ok))) {
+          weakestPart = p;
+        }
+      }
+    }
+
+    const total = qs.length;
+    return {
+      total,
+      correct,
+      wrongCount: wrongQuestions.length,
+      wrongPickedCount,
+      unansweredCount,
+      pct: total > 0 ? Math.round((correct / total) * 100) : 0,
+      parts,
+      partList,
+      weakestPart,
+      wrongQuestions,
+      wrongIds,
+    };
+  }
+
+  function extractWeakVocabFromMistakes(wrongQuestions, tocflWords, viMap, limit = 18) {
+    const qs = Array.isArray(wrongQuestions) ? wrongQuestions : [];
+    const words = Array.isArray(tocflWords) ? tocflWords : [];
+    if (!qs.length || !words.length) return [];
+
+    // Build fast index of TOCFL A1-C 2..4-char Traditional words (skip Novice stopwords)
+    const vocabIndex = new Map();
+    for (const row of words) {
+      const rawW = Array.isArray(row) ? row[0] : (row && row.w);
+      const py = Array.isArray(row) ? (row[1] || "") : ((row && row.py) || "");
+      const band = Array.isArray(row) ? (row[2] || "") : ((row && row.b) || "");
+      if (!rawW || !(band in BAND_WEIGHT)) continue;
+      const w = String(rawW).split("/")[0].replace(/\([^)]*\)/g, "").trim();
+      if (!HAN_ONLY_RE.test(w)) continue;
+      const weight = BAND_WEIGHT[band] || 1;
+      const prev = vocabIndex.get(w);
+      if (!prev || weight > prev.weight) {
+        vocabIndex.set(w, { w, py: String(py).trim(), band, weight });
+      }
+    }
+    if (!vocabIndex.size) return [];
+
+    const stats = new Map();
+    for (const q of qs) {
+      if (!q) continue;
+      const text = [
+        q.q || "",
+        ...(Array.isArray(q.options) ? q.options : []),
+        q.dialogue || "",
+        q.context || "",
+      ].join("\n");
+      const chars = [...text];
+      const seenInQ = new Set();
+      const qLabel = `${q.section === "listening" ? "Nghe" : "Đọc"} ${q.qNum || q.id}`;
+      for (let i = 0; i < chars.length; i++) {
+        // Only scan when starting on a Han char
+        if (!/\p{Script=Han}/u.test(chars[i])) continue;
+        for (let len = 4; len >= 2; len--) {
+          if (i + len > chars.length) continue;
+          const cand = chars.slice(i, i + len).join("");
+          const hit = vocabIndex.get(cand);
+          if (!hit || seenInQ.has(cand)) continue;
+          seenInQ.add(cand);
+          let rec = stats.get(cand);
+          if (!rec) {
+            const viRec = viMap && typeof viMap.get === "function" ? viMap.get(cand) : null;
+            const vn = typeof viRec === "string"
+              ? viRec
+              : (isPlainObj(viRec) && typeof viRec.vn === "string" ? viRec.vn : "");
+            rec = { w: hit.w, py: hit.py, band: hit.band, weight: hit.weight, vn, qCount: 0, sampleQNums: [] };
+            stats.set(cand, rec);
+          }
+          rec.qCount++;
+          if (rec.sampleQNums.length < 3) rec.sampleQNums.push(qLabel);
+        }
+      }
+    }
+
+    const ranked = [...stats.values()];
+    ranked.sort((a, b) => {
+      const sa = a.qCount * 10 + a.weight * 3 + (a.vn ? 1 : 0);
+      const sb = b.qCount * 10 + b.weight * 3 + (b.vn ? 1 : 0);
+      if (sb !== sa) return sb - sa;
+      if (b.qCount !== a.qCount) return b.qCount - a.qCount;
+      return a.w < b.w ? -1 : a.w > b.w ? 1 : 0;
+    });
+    return ranked.slice(0, Math.max(1, limit));
+  }
+
+  function summarizeAggregateParts(savedAnalytics) {
+    const a = isPlainObj(savedAnalytics) ? savedAnalytics : {};
+    const pMap = isPlainObj(a.parts) ? a.parts : {};
+    const partList = [];
+    for (const k of PART_ORDER) {
+      const row = isPlainObj(pMap[k]) ? pMap[k] : null;
+      if (!row || !(Number(row.total) > 0)) continue;
+      const total = Math.round(Number(row.total));
+      const ok = Math.min(total, Math.max(0, Math.round(Number(row.ok) || 0)));
+      const pct = Math.round((ok / total) * 100);
+      partList.push(Object.assign({}, PART_META[k], { ok, total, pct }));
+    }
+    let weakestPart = null;
+    for (const p of partList) {
+      if (p.ok < p.total) {
+        if (!weakestPart || p.pct < weakestPart.pct) weakestPart = p;
+      }
+    }
+    return {
+      attemptsCount: Math.max(0, Math.round(Number(a.attemptsCount) || 0)),
+      lastAt: Number(a.lastAt) || 0,
+      lastWeakWords: Array.isArray(a.lastWeakWords) ? a.lastWeakWords.filter((w) => typeof w === "string" && w.trim()) : [],
+      partList,
+      weakestPart,
+    };
+  }
+
+  function pruneDailyMap(map, maxDays = 60) {
+    const src = isPlainObj(map) ? map : {};
+    const rows = Object.entries(src).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number(v) > 0);
+    rows.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));
+    const out = {};
+    for (const [k, v] of rows.slice(0, maxDays)) out[k] = Math.round(Number(v));
+    return out;
+  }
+
+  function recordExamSubmission(savedAnalytics, analysis, weakWords, now = Date.now()) {
+    const target = isPlainObj(savedAnalytics) ? savedAnalytics : {};
+    if (!isPlainObj(target.parts)) target.parts = {};
+    if (!isPlainObj(target.dailyDone)) target.dailyDone = {};
+    for (const p of (analysis && Array.isArray(analysis.partList) ? analysis.partList : [])) {
+      if (!PART_META[p.key]) continue;
+      const prev = isPlainObj(target.parts[p.key]) ? target.parts[p.key] : { ok: 0, total: 0 };
+      target.parts[p.key] = {
+        ok: Math.min(100000, (Number(prev.ok) || 0) + (Number(p.ok) || 0)),
+        total: Math.min(100000, (Number(prev.total) || 0) + (Number(p.total) || 0)),
+      };
+    }
+    target.attemptsCount = Math.min(10000, (Number(target.attemptsCount) || 0) + 1);
+    target.lastAt = now;
+    const words = Array.isArray(weakWords)
+      ? weakWords.map((x) => (typeof x === "string" ? x : (x && x.w) || "")).filter(Boolean).slice(0, 24)
+      : [];
+    if (words.length) target.lastWeakWords = words;
+    const dk = localDayKey(now);
+    target.dailyDone[dk] = Math.min(1000, (Number(target.dailyDone[dk]) || 0) + 1);
+    target.dailyDone = pruneDailyMap(target.dailyDone, 60);
+    return target;
+  }
+
+  function recordExamReviewAction(savedAnalytics, now = Date.now()) {
+    const target = isPlainObj(savedAnalytics) ? savedAnalytics : {};
+    if (!isPlainObj(target.dailyDone)) target.dailyDone = {};
+    const dk = localDayKey(now);
+    target.dailyDone[dk] = Math.min(1000, (Number(target.dailyDone[dk]) || 0) + 1);
+    target.dailyDone = pruneDailyMap(target.dailyDone, 60);
+    target.lastAt = Math.max(Number(target.lastAt) || 0, now);
+    return target;
+  }
+
+  const api = {
+    PART_ORDER,
+    PART_META,
+    localDayKey,
+    classifyQuestionPart,
+    analyzeExamAttempt,
+    extractWeakVocabFromMistakes,
+    summarizeAggregateParts,
+    recordExamSubmission,
+    recordExamReviewAction,
+    pruneDailyMap,
+  };
+
+  if (typeof root !== "undefined") root.ExamAnalytics = api;
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);

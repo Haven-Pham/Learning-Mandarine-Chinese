@@ -376,6 +376,24 @@
 
     const saved = getWritingSaved(S);
     const summary = computeWritingSummary(saved, prompts.length);
+    const localDayKey = (ts = Date.now()) => {
+      const d = new Date(ts);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    const computeWriteToday = () => {
+      const tk = localDayKey();
+      let chars = 0;
+      for (const st of Object.values(saved.charStats || {})) {
+        if (st && Number(st.last) >= 1e9 && localDayKey(st.last) === tk) chars++;
+      }
+      let comp = 0;
+      for (const ts of Object.values(saved.completed || {})) {
+        if (Number(ts) >= 1e9 && localDayKey(ts) === tk) comp++;
+      }
+      const target = typeof ctx.dailyWriteTarget === "function" ? ctx.dailyWriteTarget() : 5;
+      return { chars, comp, target, done: chars >= target || comp >= 1 };
+    };
+    const wToday = computeWriteToday();
 
     if (activePrompt) {
       renderPromptStudio(activePrompt, prompts, ui, saved, ctx, persistWriting);
@@ -399,6 +417,9 @@
                 <span class="w-1.5 h-6 rounded-full bg-primary-container shrink-0"></span>
                 <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện viết tiếng Hoa</h1>
                 <span class="font-serif text-lg font-semibold text-primary" lang="zh-Hant">寫字 · 寫作</span>
+                <span id="writeTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${wToday.done ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}" title="Nhiệm vụ luyện viết hôm nay">
+                  ${wToday.done ? `✓ Xong mục tiêu ngày (${fmt(wToday.chars)}/${fmt(wToday.target)} chữ)` : `Hôm nay: ${fmt(wToday.chars)}/${fmt(wToday.target)} chữ`}
+                </span>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
                 Rèn nhớ nét chữ Phồn thể chuẩn Đài Loan gắn trực tiếp với từ vựng SRS của bạn, và luyện viết câu – đoạn văn theo tình huống đời sống &amp; công sở TOCFL.
@@ -686,6 +707,23 @@
       const k2 = document.getElementById("wrKpiBlind");
       if (k1) k1.textContent = fmt(s2.practicedChars);
       if (k2) k2.textContent = fmt(s2.blindMasteredChars);
+      const pill = document.getElementById("writeTodayGoalPill");
+      if (pill) {
+        const nowD = new Date();
+        const tk = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}-${String(nowD.getDate()).padStart(2, "0")}`;
+        let cToday = 0;
+        for (const st of Object.values(saved.charStats || {})) {
+          if (st && Number(st.last) >= 1e9) {
+            const d = new Date(st.last);
+            const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+            if (k === tk) cToday++;
+          }
+        }
+        const tgt = typeof ctx.dailyWriteTarget === "function" ? ctx.dailyWriteTarget() : 5;
+        const done = cToday >= tgt;
+        pill.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${done ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}`;
+        pill.textContent = done ? `✓ Xong mục tiêu ngày (${fmt(cToday)}/${fmt(tgt)} chữ)` : `Hôm nay: ${fmt(cToday)}/${fmt(tgt)} chữ`;
+      }
       const chip = host.querySelector(`[data-wr-idx="${ui.idx}"]`);
       if (chip) {
         chip.classList.toggle("is-ok", isOk);

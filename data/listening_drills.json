@@ -372,5 +372,98 @@
         "explainVi": "Lượt cuối nêu đủ: giao đúng trước 10:00 sáng mai, thu hồi luôn 2 thùng cũ, bên bán chịu cước 2 chiều và tặng voucher giảm 10% (九折折價券)."
       }
     ]
+  },
+  {
+    "id": "ls_a2_bank_account",
+    "band": "A2",
+    "genre": "Ngân hàng Đài Loan",
+    "titleZh": "在銀行辦理薪轉開戶",
+    "titleVi": "Mở tài khoản nhận lương tại ngân hàng Đài Loan",
+    "turns": [
+      { "speaker": "客人", "zh": "你好，我剛到台灣工作，公司請我來開一個薪轉戶頭。", "py": "Nǐ hǎo, wǒ gāng dào Táiwān gōngzuò, gōngsī qǐng wǒ lái kāi yí ge xīnzhuǎn hùtóu.", "vi": "Chào bạn, tôi mới sang Đài Loan làm việc, công ty bảo tôi tới mở một tài khoản nhận lương." },
+      { "speaker": "行員", "zh": "好的，請問您有帶居留證、護照、印章，還有公司的在職證明嗎？", "py": "Hǎo de, qǐngwèn nín yǒu dài jūliúzhèng, hùzhào, yìnzhāng, háiyǒu gōngsī de zàizhí zhèngmíng ma?", "vi": "Vâng, xin hỏi anh/chị có mang thẻ cư trú (ARC), hộ chiếu, con dấu và giấy xác nhận đang làm việc của công ty không ạ?" },
+      { "speaker": "客人", "zh": "證件和在職證明都帶了，不過我還沒刻印章，請問可以改用簽名嗎？", "py": "Zhèngjiàn hé zàizhí zhèngmíng dōu dài le, búguò wǒ hái méi kè yìnzhāng, qǐngwèn kěyǐ gǎiyòng qiānmíng ma?", "vi": "Giấy tờ tùy thân và giấy xác nhận công ty tôi mang đủ rồi, nhưng tôi chưa khắc con dấu, xin hỏi có thể dùng chữ ký thay thế được không?" },
+      { "speaker": "行員", "zh": "可以的，外籍朋友開戶可以用親筆簽名代替印章。另外需要存入新台幣一千元作為開戶金，等一下就能拿到存摺跟提款卡囉。", "py": "Kěyǐ de, wàijí péngyou kāihù kěyǐ yòng qīnbǐ qiānmíng dàitì yìnzhāng. Lìngwài xūyào cúnrù Xīntáibì yìqiān yuán zuòwéi kāihùjīn, děng yíxià jiù néng nádào cúnzhé gēn tíkuǎnkǎ lo.", "vi": "Được ạ, bạn nước ngoài mở tài khoản có thể dùng chữ ký tay thay cho con dấu. Ngoài ra cần nộp 1.000 Đài tệ làm tiền mở tài khoản, lát nữa sẽ nhận ngay sổ tiết kiệm và thẻ ATM ạ." }
+    ],
+    "questions": [
+      {
+        "qZh": "這位客人沒有帶哪一樣東西？",
+        "qVi": "Vị khách này chưa mang theo thứ nào?",
+        "options": ["居留證", "在職證明", "印章", "護照"],
+        "answerIdx": 2,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Khách nói rõ 「不過我還沒刻印章」 (nhưng tôi chưa khắc con dấu)."
+      },
+      {
+        "qZh": "關於開戶規定，行員說明了什麼？",
+        "qVi": "Về quy định mở tài khoản, nhân viên ngân hàng giải thích điều gì?",
+        "options": ["一定要先刻印章才能開戶", "可用親筆簽名代替印章，並需存入一千元開戶金", "提款卡要等兩週後才能寄到公司", "開戶不需要任何存款"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Lượt cuối nêu rõ có thể ký tay thay con dấu và nộp 1.000 Đài tệ tiền mở tài khoản (存入新台幣一千元作為開戶金)."
+      }
+    ]
+  },
+  {
+    "id": "ls_b1_arc_extension",
+    "band": "B1",
+    "genre": "Hành chính · Cư trú",
+    "titleZh": "詢問居留證延期與補辦流程",
+    "titleVi": "Hỏi thủ tục gia hạn thẻ cư trú ARC tại Đài Loan",
+    "turns": [
+      { "speaker": "民眾", "zh": "請問我的外僑居留證下個月底就到期了，最快什麼時候可以申請延期？", "py": "Qǐngwèn wǒ de wàiqiáo jūliúzhèng xià ge yuèdǐ jiù dàoqī le, zuìkuài shénme shíhou kěyǐ shēnqǐng yánqī?", "vi": "Xin hỏi thẻ cư trú người nước ngoài của tôi cuối tháng sau hết hạn rồi, sớm nhất khi nào có thể nộp đơn gia hạn?" },
+      { "speaker": "承辦人員", "zh": "只要在效期屆滿前三個月內都可以線上或臨櫃申請。您已經拿到勞動部核發的新工作許可函了嗎？", "py": "Zhǐyào zài xiàoqī jièmǎn qián sān ge yuè nèi dōu kěyǐ xiànshàng huò línguì shēnqǐng. Nín yǐjīng nádào Láodòngbù héfā de xīn gōngzuò xǔkěhán le ma?", "vi": "Chỉ cần trong vòng 3 tháng trước ngày hết hạn đều có thể nộp online hoặc tại quầy. Anh/chị đã nhận được giấy phép lao động mới do Bộ Lao động cấp chưa ạ?" },
+      { "speaker": "民眾", "zh": "剛收到電子檔！那我如果直接用移民署線上系統送件，還需要跑一趟現場嗎？", "py": "Gāng shōudào diànzǐdǎng! Nà wǒ rúguǒ zhíjiē yòng Yímínshǔ xiànshàng xìtǒng sòngjiàn, hái xūyào pǎo yí tàng xiànchǎng ma?", "vi": "Mới nhận file điện tử ạ! Vậy nếu tôi nộp trực tiếp trên hệ thống online của Sở Di dân thì có cần chạy ra trực tiếp nữa không?" },
+      { "speaker": "承辦人員", "zh": "線上送件並完成繳費後，大概五個工作天就會審核通過，系統會寄電子郵件通知您帶著舊卡去領新證，或者也可以選擇郵寄到家，非常省時。", "py": "Xiànshàng sòngjiàn bìng wánchéng jiǎofèi hòu, dàgài wǔ ge gōngzuòtiān jiù huì shěnhé tōngguò, xìtǒng huì jì diànzǐ yóujiàn tōngzhī nín dàizhe jiùkǎ qù lǐng xīnzhèng, huòzhě yě kěyǐ xuǎnzé yóujì dào jiā, fēicháng shěngshí.", "vi": "Sau khi nộp online và đóng lệ phí xong, khoảng 5 ngày làm việc sẽ được duyệt, hệ thống sẽ gửi email báo anh/chị mang thẻ cũ đi lấy thẻ mới, hoặc có thể chọn gửi bưu điện về nhà, rất tiết kiệm thời gian." }
+    ],
+    "questions": [
+      {
+        "qZh": "居留證到期前多久就可以開始申請延期？",
+        "qVi": "Có thể bắt đầu nộp đơn gia hạn thẻ cư trú trước khi hết hạn bao lâu?",
+        "options": ["到期前兩週內", "到期前一個月內", "到期前三個月內", "到期後一個月內"],
+        "answerIdx": 2,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Cán bộ nói rõ 「只要在效期屆滿前三個月內都可以線上或臨櫃申請」 (trong vòng 3 tháng trước ngày hết hạn)."
+      },
+      {
+        "qZh": "線上送件審核通過後，領取新居留證有哪兩種方式？",
+        "qVi": "Sau khi hồ sơ online được duyệt, có hai cách nào để nhận thẻ cư trú mới?",
+        "options": ["請公司人資代領或到超商領取", "帶舊卡現場領證或選擇郵寄到家", "只能本人到機場服務台領取", "直接下載列印紙本使用"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 3,
+        "explainVi": "Lượt 4 nêu rõ 「帶著舊卡去領新證，或者也可以選擇郵寄到家」."
+      }
+    ]
+  },
+  {
+    "id": "ls_b2_supply_chain_kpi",
+    "band": "B2",
+    "genre": "Họp công việc · Chuỗi cung ứng",
+    "titleZh": "生管與採購檢討安全庫存水位",
+    "titleVi": "Họp hoạch định sản xuất & thu mua rà soát tồn kho an toàn",
+    "turns": [
+      { "speaker": "生管主管", "zh": "這季電子零組件的準時交貨率雖然維持在九成四，但有兩款關鍵電容的庫存週轉天數明顯拉長，各位怎麼看？", "py": "Zhè jì diànzǐ língzǔjiàn de zhǔnshí jiāohuòlǜ suīrán wéichí zài jiǔchéngsì, dàn yǒu liǎng kuǎn guānjiàn diànróng de kùcún zhōuzhuǎn tiānshù míngxiǎn lācháng, gèwèi zěnme kàn?", "vi": "Quý này tỷ lệ giao hàng đúng hạn linh kiện điện tử dù duy trì ở 94%, nhưng số ngày luân chuyển tồn kho (DIO) của 2 mã tụ điện trọng yếu bị kéo dài rõ rệt, mọi người thấy sao?" },
+      { "speaker": "採購專員", "zh": "因為上一季客戶臨時加單，我們當時調高了安全庫存係數，加上供應商的最低訂購量門檻較高，才會導致這兩款物料出現超額囤積。", "py": "Yīnwèi shàng yí jì kèhù línshí jiādān, wǒmen dāngshí tiáogāo le ānquán kùcún xìshù, jiāshàng gōngyìngshāng de zuìdī dìnggòuliàng ménkǎn jiào gāo, cái huì dǎozhì zhè liǎng kuǎn wùliào chūxiàn chāo'é túnjī.", "vi": "Do quý trước khách đột ngột tăng đơn nên lúc đó tụi em nâng hệ số tồn kho an toàn, cộng thêm ngưỡng đặt tối thiểu (MOQ) của nhà cung cấp khá cao nên mới gây tồn dư 2 mã vật tư này." },
+      { "speaker": "生管主管", "zh": "了解。那接下來一個月先暫停這兩款電容的新增採購，改用現有庫存消化訂單；同時請數據團隊重新跑一次需求預測模型，把前置時間波動納入評估。", "py": "Liǎojiě. Nà jiēxiàlái yí ge yuè xiān zàntíng zhè liǎng kuǎn diànróng de xīnzēng cǎigòu, gǎiyòng xiànyǒu kùcún xiāohuà dìngdān; tóngshí qǐng shùjù tuánduì chóngxīn pǎo yí cì xūqiú yùcè móxíng, bǎ qiánzhì shíjiān bōdòng nàrù pínggū.", "vi": "Hiểu rồi. Vậy một tháng tới tạm ngưng mua mới 2 mã tụ này, dùng tồn kho hiện có để tiêu hóa đơn hàng; đồng thời nhờ đội dữ liệu chạy lại mô hình dự báo nhu cầu, đưa biến động lead time vào đánh giá." },
+      { "speaker": "採購專員", "zh": "沒問題，我也會同步跟供應商協商分批交貨方案，降低單次進料對倉儲空間與資金的壓力。", "py": "Méi wèntí, wǒ yě huì tóngbù gēn gōngyìngshāng xiéshāng fēnpī jiāohuò fāng'àn, jiàngdī dāncì jìnliào duì cāngchǔ kōngjiān yǔ zījīn de yālì.", "vi": "Không vấn đề ạ, em cũng sẽ song song đàm phán phương án giao hàng chia đợt với nhà cung cấp để giảm áp lực không gian kho và dòng vốn mỗi lần nhập hàng." }
+    ],
+    "questions": [
+      {
+        "qZh": "這兩款關鍵電容出現庫存堆積的主要原因不包含哪一項？",
+        "qVi": "Nguyên nhân chính gây tồn đọng 2 mã tụ điện trọng yếu KHÔNG bao gồm yếu tố nào?",
+        "options": ["上季因應客戶加單而調高安全庫存", "供應商的最低訂購量門檻較高", "產品良率過低導致大量退貨", "上述因素疊加造成超額囤積"],
+        "answerIdx": 2,
+        "evidenceTurnIdx": 1,
+        "explainVi": "Chuyên viên thu mua chỉ nêu tăng hệ số tồn kho an toàn do khách tăng đơn và MOQ nhà cung cấp cao — hoàn toàn không nhắc đến lỗi tỷ lệ đạt chuẩn (良率) hay trả hàng."
+      },
+      {
+        "qZh": "生管主管決定接下來一個月採取什麼措施？",
+        "qVi": "Trưởng phòng hoạch định sản xuất quyết định áp dụng biện pháp gì trong một tháng tới?",
+        "options": ["立即更換新的電容供應商", "暫停新增採購並以現有庫存消化，同時請數據團隊重跑需求預測", "大幅降價出清所有倉庫物料", "提高下個月的安全庫存係數"],
+        "answerIdx": 1,
+        "evidenceTurnIdx": 2,
+        "explainVi": "Lượt 3 nói rõ 「先暫停這兩款電容的新增採購，改用現有庫存消化訂單；同時請數據團隊重新跑一次需求預測模型」."
+      }
+    ]
   }
 ]

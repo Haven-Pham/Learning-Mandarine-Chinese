@@ -152,7 +152,7 @@ const Store = (() => {
     const localGoalsTs = posNum(cur.goalsUpdatedAt), remoteGoalsTs = posNum(inc.goalsUpdatedAt);
     // Strictly newer remote wins; ties (including both 0 / legacy snapshots) preserve local values.
     const remoteGoalsWin = remoteGoalsTs > localGoalsTs;
-    for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay"]) {
+    for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "writePerDay", "trapsPerDay", "listenPerDay", "examPerDay"]) {
       const first = remoteGoalsWin ? inc[gk] : cur[gk];
       const second = remoteGoalsWin ? cur[gk] : inc[gk];
       if (validGoal(first)) merged[gk] = first;
@@ -368,6 +368,19 @@ const Store = (() => {
       for (const [k, v] of pairs.slice(0, keyCap)) out[k] = v;
       return out;
     };
+    const mergeDailyCountMap = (mA, mB, valCap = 10000, maxDays = 60) => {
+      const aObj = isPlainObj(mA) ? mA : {}, bObj = isPlainObj(mB) ? mB : {};
+      const rows = [];
+      for (const dk of new Set([...Object.keys(aObj), ...Object.keys(bObj)])) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(dk)) continue;
+        const v = Math.min(valCap, Math.max(count(aObj[dk]), count(bObj[dk])));
+        if (v > 0) rows.push([dk, v]);
+      }
+      rows.sort((x, y) => (x[0] < y[0] ? 1 : x[0] > y[0] ? -1 : 0));
+      const out = {};
+      for (const [dk, v] of rows.slice(0, maxDays)) out[dk] = v;
+      return out;
+    };
     if (cur.traps || inc.traps) {
       const tA = isPlainObj(cur.traps) ? cur.traps : {};
       const tB = isPlainObj(inc.traps) ? inc.traps : {};
@@ -375,6 +388,7 @@ const Store = (() => {
       if (tA.confusableOk || tB.confusableOk) nextTraps.confusableOk = mergeCappedMaxMap(tA.confusableOk, tB.confusableOk, 10000, 300);
       if (tA.grammarErrOk || tB.grammarErrOk) nextTraps.grammarErrOk = mergeCappedMaxMap(tA.grammarErrOk, tB.grammarErrOk, 10000, 200);
       if (tA.hanziOk || tB.hanziOk) nextTraps.hanziOk = mergeCappedMaxMap(tA.hanziOk, tB.hanziOk, 10000, 150);
+      if (tA.dailyDone || tB.dailyDone) nextTraps.dailyDone = mergeDailyCountMap(tA.dailyDone, tB.dailyDone, 10000, 60);
       const bestStreak = Math.min(10000, Math.max(count(tA.bestStreak), count(tB.bestStreak)));
       const totalOk = Math.min(1000000, Math.max(count(tA.totalOk), count(tB.totalOk)));
       const totalAttempts = Math.min(1000000, Math.max(count(tA.totalAttempts), count(tB.totalAttempts), totalOk));
@@ -393,6 +407,7 @@ const Store = (() => {
         nextListen.completedRemoved = res.removed;
       }
       if (lA.quizBest || lB.quizBest) nextListen.quizBest = mergeCappedMaxMap(lA.quizBest, lB.quizBest, 100, 100);
+      if (lA.dailyTone || lB.dailyTone) nextListen.dailyTone = mergeDailyCountMap(lA.dailyTone, lB.dailyTone, 10000, 60);
       if (lA.toneStats || lB.toneStats) {
         const tsA = isPlainObj(lA.toneStats) ? lA.toneStats : {};
         const tsB = isPlainObj(lB.toneStats) ? lB.toneStats : {};
@@ -404,6 +419,42 @@ const Store = (() => {
         nextListen.toneStats = nextTs;
       }
       merged.listening = nextListen;
+    }
+    if (cur.examAnalytics || inc.examAnalytics) {
+      const eA = isPlainObj(cur.examAnalytics) ? cur.examAnalytics : {};
+      const eB = isPlainObj(inc.examAnalytics) ? inc.examAnalytics : {};
+      const nextEx = {};
+      if (eA.dailyDone || eB.dailyDone) nextEx.dailyDone = mergeDailyCountMap(eA.dailyDone, eB.dailyDone, 1000, 60);
+      const pA = isPlainObj(eA.parts) ? eA.parts : {};
+      const pB = isPlainObj(eB.parts) ? eB.parts : {};
+      const nextParts = {};
+      for (const pk of ["listen_dialogue", "listen_passage", "read_cloze", "read_comp"]) {
+        const aP = isPlainObj(pA[pk]) ? pA[pk] : {};
+        const bP = isPlainObj(pB[pk]) ? pB[pk] : {};
+        const ok = Math.min(100000, Math.max(count(aP.ok), count(bP.ok)));
+        const total = Math.min(100000, Math.max(count(aP.total), count(bP.total), ok));
+        if (total > 0) nextParts[pk] = { ok, total };
+      }
+      if (Object.keys(nextParts).length) nextEx.parts = nextParts;
+      const attemptsCount = Math.min(10000, Math.max(count(eA.attemptsCount), count(eB.attemptsCount)));
+      if (attemptsCount > 0) nextEx.attemptsCount = attemptsCount;
+      const aAt = posNum(eA.lastAt), bAt = posNum(eB.lastAt);
+      const lastAt = Math.max(aAt, bAt);
+      if (lastAt > 0) nextEx.lastAt = lastAt;
+      const cleanWords = (arr) => Array.isArray(arr)
+        ? [...new Set(arr.filter((w) => typeof w === "string" && w.trim().length > 0 && w.length <= 12).map((w) => w.trim()))].slice(0, 30)
+        : [];
+      const wA = cleanWords(eA.lastWeakWords);
+      const wB = cleanWords(eB.lastWeakWords);
+      let pickedWords = [];
+      if (aAt > bAt) pickedWords = wA.length ? wA : wB;
+      else if (bAt > aAt) pickedWords = wB.length ? wB : wA;
+      else {
+        const sA = wA.join(","), sB = wB.join(",");
+        pickedWords = wA.length !== wB.length ? (wA.length > wB.length ? wA : wB) : (sA >= sB ? wA : wB);
+      }
+      if (pickedWords.length) nextEx.lastWeakWords = pickedWords;
+      merged.examAnalytics = nextEx;
     }
     return merged;
   }

@@ -448,5 +448,55 @@
       { "sentence": "這張圖表清楚______了過去三年台灣電子業庫存週期的變化。", "vn": "Biểu đồ này phản ánh rõ nét biến động chu kỳ tồn kho ngành điện tử Đài Loan ba năm qua.", "answer": "反映" },
       { "sentence": "突發狀況發生時，現場人員的臨場______非常迅速冷靜。", "vn": "Khi tình huống đột xuất xảy ra, phản ứng ứng biến tại chỗ của nhân viên hiện trường rất nhanh nhạy và bình tĩnh.", "answer": "反應" }
     ]
+  },
+  {
+    "id": "cf_a2_queding_jueding",
+    "band": "A2",
+    "words": ["確定", "決定"],
+    "diff": "確定 là 'xác nhận / chắc chắn' một thông tin hay lịch trình đã chốt chưa (你確定嗎？); 決定 là 'quyết định' chọn lựa hành động giữa nhiều phương án (決定去台灣).",
+    "questions": [
+      { "sentence": "出發去機場前，請再______一次護照跟機票都放進包包了。", "vn": "Trước khi ra sân bay, hãy kiểm tra chắc chắn lại một lần nữa hộ chiếu và vé máy bay đã bỏ vào túi.", "answer": "確定" },
+      { "sentence": "考慮了兩週之後，我最後______接受這家新竹科技公司的錄取通知。", "vn": "Sau khi cân nhắc hai tuần, cuối cùng tôi đã quyết định nhận thư mời làm việc của công ty công nghệ Tân Trúc này.", "answer": "決定" }
+    ]
+  },
+  {
+    "id": "cf_b1_anpai_jihua",
+    "band": "B1",
+    "words": ["安排", "計畫"],
+    "diff": "安排 nhấn mạnh khâu 'sắp xếp, bố trí' nhân sự, lịch trình, chỗ ngồi cụ thể (安排面試時間); 計畫 là 'lập kế hoạch / dự định' mang tính tổng thể dài hơi (年度計畫 / 計畫出國).",
+    "questions": [
+      { "sentence": "人資部已經幫您______好下週三下午兩點與技術主管面談。", "vn": "Phòng nhân sự đã sắp xếp sẵn cho bạn buổi phỏng vấn với quản lý kỹ thuật lúc 2 giờ chiều thứ Tư tuần sau.", "answer": "安排" },
+      { "sentence": "我們團隊正在草擬明年的市場拓展______，預計月底前提交給總經理。", "vn": "Đội chúng tôi đang phác thảo kế hoạch mở rộng thị trường năm sau, dự kiến nộp cho tổng giám đốc trước cuối tháng.", "answer": "計畫" }
+    ]
+  },
+  {
+    "id": "cf_b1_biaoxian_biaoshi",
+    "band": "B1",
+    "words": ["表現", "表示"],
+    "diff": "表現 là 'thể hiện, thành tích, biểu hiện' qua hành động/kết quả (表現很優秀); 表示 là 'bày tỏ, cho biết, biểu thị' thái độ hay ý kiến bằng lời nói/ký hiệu (表示感謝 / 紅燈表示停止).",
+    "questions": [
+      { "sentence": "他在這次跨部門專案中的溝通協調______非常亮眼，獲得主管一致肯定。", "vn": "Màn thể hiện giao tiếp điều phối của anh ấy trong dự án liên phòng ban lần này rất xuất sắc, được các quản lý đồng loạt ghi nhận.", "answer": "表現" },
+      { "sentence": "收到客戶寄來的感謝信後，團隊成員紛紛______會繼續維持高品質服務。", "vn": "Sau khi nhận thư cảm ơn từ khách hàng, các thành viên đều bày tỏ sẽ tiếp tục duy trì dịch vụ chất lượng cao.", "answer": "表示" }
+    ]
+  },
+  {
+    "id": "cf_b2_bimian_fangzhi",
+    "band": "B2",
+    "words": ["避免", "防止"],
+    "diff": "避免 thiên về 'né tránh' không để mình rơi vào tình huống xấu (避免遲到 / 避免誤會); 防止 mang sắc thái 'ngăn chặn chủ động' dịch bệnh, sự cố hay tổn thất lan rộng (防止外洩 / 防止災害).",
+    "questions": [
+      { "sentence": "下班尖峰時段搭捷運比較穩妥，可以______塞在路上耽誤約會。", "vn": "Giờ cao điểm tan tầm đi MRT chắc ăn hơn, có thể tránh bị kẹt xe trên đường làm lỡ hẹn.", "answer": "避免" },
+      { "sentence": "公司全面升級了資安系統，以______機密客戶資料遭到外洩。", "vn": "Công ty nâng cấp toàn diện hệ thống bảo mật thông tin nhằm ngăn chặn dữ liệu mật của khách hàng bị rò rỉ.", "answer": "防止" }
+    ]
+  },
+  {
+    "id": "cf_b2_tiaozheng_xiugai",
+    "band": "B2",
+    "words": ["調整", "修改"],
+    "diff": "調整 là 'điều chỉnh' thông số, lịch trình, chiến lược hay tâm trạng cho phù hợp hơn (調整心態 / 調整排班); 修改 là 'chỉnh sửa' nội dung văn bản, hợp đồng, bản thiết kế hay code (修改簡報 / 修改合約).",
+    "questions": [
+      { "sentence": "因應夏季用電尖峰，工廠決定暫時______各產線的輪班時段。", "vn": "Ứng phó cao điểm điện mùa hè, nhà máy quyết định tạm thời điều chỉnh khung giờ xoay ca của các dây chuyền.", "answer": "調整" },
+      { "sentence": "法務人員看過這份採購合約後，建議我們______第三條的違約金條款。", "vn": "Nhân viên pháp chế xem xong hợp đồng thu mua này đã đề nghị chúng ta chỉnh sửa điều khoản phạt vi phạm ở Điều 3.", "answer": "修改" }
+    ]
   }
 ]

@@ -780,6 +780,21 @@ function countCompletedToday(map, now = Date.now(), validIds = null) {
   }
   return n;
 }
+function countDailyMapToday(map, now = Date.now()) {
+  if (!map || typeof map !== "object" || Array.isArray(map)) return 0;
+  const v = Number(map[dayKey(now)]);
+  return Number.isFinite(v) && v > 0 ? Math.round(v) : 0;
+}
+function countWriteCharsToday(charStats, now = Date.now()) {
+  if (!charStats || typeof charStats !== "object" || Array.isArray(charStats)) return 0;
+  const todayK = dayKey(now);
+  let n = 0;
+  for (const st of Object.values(charStats)) {
+    const t = Number(st && st.last);
+    if (Number.isFinite(t) && t >= 1000000000 && dayKey(t) === todayK) n++;
+  }
+  return n;
+}
 function dailyGrammarTarget() {
   const v = Number(S.settings && S.settings.grammarPerDay);
   return Number.isFinite(v) && v >= 1 ? Math.min(20, Math.round(v)) : 2;
@@ -787,6 +802,22 @@ function dailyGrammarTarget() {
 function dailyDictTarget() {
   const v = Number(S.settings && S.settings.dictPerDay);
   return Number.isFinite(v) && v >= 1 ? Math.min(10, Math.round(v)) : 1;
+}
+function dailyWriteTarget() {
+  const v = Number(S.settings && S.settings.writePerDay);
+  return Number.isFinite(v) && v >= 1 ? Math.min(50, Math.round(v)) : 5;
+}
+function dailyTrapsTarget() {
+  const v = Number(S.settings && S.settings.trapsPerDay);
+  return Number.isFinite(v) && v >= 3 ? Math.min(50, Math.round(v)) : 10;
+}
+function dailyListenTarget() {
+  const v = Number(S.settings && S.settings.listenPerDay);
+  return Number.isFinite(v) && v >= 3 ? Math.min(50, Math.round(v)) : 8;
+}
+function dailyExamTarget() {
+  const v = Number(S.settings && S.settings.examPerDay);
+  return Number.isFinite(v) && v >= 1 ? Math.min(5, Math.round(v)) : 1;
 }
 function parseGoalValue(el, min, max, fallback) {
   const s = String(el && el.value != null ? el.value : "").trim();
@@ -804,10 +835,18 @@ async function applyDailyGoals(opts = {}) {
   const r = clamp(opts.reviewPerDay, 5, 500, Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30)));
   const g = clamp(opts.grammarPerDay, 1, 20, dailyGrammarTarget());
   const d = clamp(opts.dictPerDay, 1, 10, dailyDictTarget());
+  const w = clamp(opts.writePerDay, 1, 50, dailyWriteTarget());
+  const tr = clamp(opts.trapsPerDay, 3, 50, dailyTrapsTarget());
+  const ls = clamp(opts.listenPerDay, 3, 50, dailyListenTarget());
+  const ex = clamp(opts.examPerDay, 1, 5, dailyExamTarget());
   S.settings.newPerDay = n;
   S.settings.reviewPerDay = r;
   S.settings.grammarPerDay = g;
   S.settings.dictPerDay = d;
+  S.settings.writePerDay = w;
+  S.settings.trapsPerDay = tr;
+  S.settings.listenPerDay = ls;
+  S.settings.examPerDay = ex;
   if (typeof opts.ruby === "boolean") S.settings.ruby = opts.ruby;
   S.settings.goalsUpdatedAt = Math.max(Date.now(), (Number(S.settings.goalsUpdatedAt) || 0) + 1);
   try {
@@ -815,10 +854,10 @@ async function applyDailyGoals(opts = {}) {
   } catch (e) {
     console.error("Failed to save daily goals:", e);
     if (typeof showToast === "function") showToast("Không lưu được mục tiêu vào bộ nhớ trình duyệt.");
-    return { ok: false, n, r, g, d };
+    return { ok: false, n, r, g, d, w, tr, ls, ex };
   }
   if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
-  return { ok: true, n, r, g, d };
+  return { ok: true, n, r, g, d, w, tr, ls, ex };
 }
 // The word's own progress, over every copy of it (all decks) and every skill.
 function wordStates(n) {
@@ -1940,14 +1979,24 @@ VIEWS["trang-chu"] = () => {
   const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
   const targetGrammar = dailyGrammarTarget();
   const targetDict = dailyDictTarget();
+  const targetWrite = dailyWriteTarget();
+  const targetTraps = dailyTrapsTarget();
+  const targetListen = dailyListenTarget();
+  const targetExam = dailyExamTarget();
   const reviewedToday = Math.max(0, st.reviews - st.newCards);
   const doneToday = st.reviews;
   const grammarToday = countCompletedToday(S.settings && S.settings.grammarDone, Date.now(), grammarValidIds);
   const dictToday = countCompletedToday(dictCompletedMap, Date.now(), dictValidIds);
+  const writeCharsToday = countWriteCharsToday(S.settings && S.settings.writing && S.settings.writing.charStats);
+  const writePromptsToday = countCompletedToday(S.settings && S.settings.writing && S.settings.writing.completed);
+  const trapsToday = countDailyMapToday(S.settings && S.settings.traps && S.settings.traps.dailyDone);
+  const listenTonesToday = countDailyMapToday(S.settings && S.settings.listening && S.settings.listening.dailyTone);
+  const listenDrillsToday = countCompletedToday(S.settings && S.settings.listening && S.settings.listening.completed);
+  const examToday = countDailyMapToday(S.settings && S.settings.examAnalytics && S.settings.examAnalytics.dailyDone);
   const studyMinutes = st.reviews > 0 ? Math.max(1, Math.round(st.reviews * 0.2)) : 0; // ~12s/lượt
   const estMinutes = Math.max(1, Math.round(c.total * 0.25));
 
-  // 5 Daily Missions (SRS Flashcards + Grammar + Dictation)
+  // 9 Daily Missions (5 Core SRS/Grammar/Dictation + 4 Specialized Practice: Writing, Traps, Listening, Exam)
   const task1Done = st.reviews > 0;
   const task1Pct = task1Done ? 100 : 0;
 
@@ -1965,10 +2014,23 @@ VIEWS["trang-chu"] = () => {
   const task5Done = dictToday >= targetDict || allDictMastered;
   const task5Pct = task5Done ? 100 : Math.min(99, Math.floor((dictToday / targetDict) * 100));
 
-  const totalMissions = 5;
-  const missionsDone = (task1Done ? 1 : 0) + (task2Done ? 1 : 0) + (task3Done ? 1 : 0) + (task4Done ? 1 : 0) + (task5Done ? 1 : 0);
+  const task6Done = writeCharsToday >= targetWrite || writePromptsToday >= 1;
+  const task6Pct = task6Done ? 100 : Math.min(99, Math.floor((writeCharsToday / targetWrite) * 100));
+
+  const task7Done = trapsToday >= targetTraps;
+  const task7Pct = task7Done ? 100 : Math.min(99, Math.floor((trapsToday / targetTraps) * 100));
+
+  const task8Done = listenTonesToday >= targetListen || listenDrillsToday >= 1;
+  const task8Pct = task8Done ? 100 : Math.min(99, Math.floor((listenTonesToday / targetListen) * 100));
+
+  const task9Done = examToday >= targetExam;
+  const task9Pct = task9Done ? 100 : Math.min(99, Math.floor((examToday / targetExam) * 100));
+
+  const totalMissions = 9;
+  const missionsDone = (task1Done ? 1 : 0) + (task2Done ? 1 : 0) + (task3Done ? 1 : 0) + (task4Done ? 1 : 0) + (task5Done ? 1 : 0)
+    + (task6Done ? 1 : 0) + (task7Done ? 1 : 0) + (task8Done ? 1 : 0) + (task9Done ? 1 : 0);
   const allMissionsDone = missionsDone === totalMissions;
-  const pctOverall = allMissionsDone ? 100 : Math.min(99, Math.round((task1Pct + task2Pct + task3Pct + task4Pct + task5Pct) / totalMissions));
+  const pctOverall = allMissionsDone ? 100 : Math.min(99, Math.round((task1Pct + task2Pct + task3Pct + task4Pct + task5Pct + task6Pct + task7Pct + task8Pct + task9Pct) / totalMissions));
   const completedToday = c.total === 0 && doneToday > 0;
 
   // Active TOCFL Bands (dynamic from S.settings.bands)
@@ -2205,7 +2267,7 @@ VIEWS["trang-chu"] = () => {
               : c.total
                 ? `Hôm nay còn <strong class="text-on-surface">${fmt(c.total)} thẻ</strong> (${fmt(c.due)} ôn · ${fmt(c.fresh)} mới, ~${fmt(estMinutes)} phút)${!task4Done || !task5Done ? ` cùng ${[!task4Done ? 'Ngữ pháp' : '', !task5Done ? 'Chép chính tả' : ''].filter(Boolean).join(' & ')}` : ''}.`
                 : completedToday
-                  ? `Đã xong hết thẻ hôm nay (${fmt(doneToday)} lượt ôn)${!task4Done || !task5Done ? ` — còn nhiệm vụ ${[!task4Done ? 'Ngữ pháp' : '', !task5Done ? 'Chép chính tả' : ''].filter(Boolean).join(' & ')} để đạt 5/5!` : '!'}`
+                  ? `Đã xong hết thẻ hôm nay (${fmt(doneToday)} lượt ôn)${missionsDone < totalMissions ? ` — còn ${totalMissions - missionsDone} nhiệm vụ thực hành để đạt ${totalMissions}/${totalMissions}!` : '!'}`
                   : missionsDone > 0
                     ? `Đã hoàn thành ${missionsDone}/${totalMissions} nhiệm vụ hôm nay — hãy bật thêm cấp độ TOCFL bên dưới hoặc học tiếp Ngữ pháp & Chép chính tả.`
                     : `Chưa có thẻ nào trong lịch hôm nay — hãy bật ít nhất một cấp độ TOCFL bên dưới hoặc bắt đầu với Ngữ pháp & Chép chính tả.`}
@@ -2327,12 +2389,44 @@ VIEWS["trang-chu"] = () => {
                   <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-jade-subtle text-secondary font-bold text-base flex items-center justify-center btn-stepper" data-step="dict" data-delta="1" aria-label="Tăng 1 bài chính tả">+</button>
                 </div>
               </div>
+              <div class="bg-paper-card p-3 rounded-xl border border-border-subtle flex flex-col gap-2">
+                <label for="goalWriteDay" class="text-xs font-semibold text-on-surface-variant">Luyện viết mỗi ngày (1–50 chữ):</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-cinnabar-subtle text-primary font-bold text-base flex items-center justify-center btn-stepper" data-step="write" data-delta="-1" aria-label="Giảm 1 chữ luyện viết">−</button>
+                  <input type="number" id="goalWriteDay" min="1" max="50" value="${targetWrite}" class="flex-1 min-w-0 w-full py-1.5 px-2 text-center rounded-lg bg-paper-base border border-border-subtle font-code font-bold text-primary text-base">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-cinnabar-subtle text-primary font-bold text-base flex items-center justify-center btn-stepper" data-step="write" data-delta="1" aria-label="Tăng 1 chữ luyện viết">+</button>
+                </div>
+              </div>
+              <div class="bg-paper-card p-3 rounded-xl border border-border-subtle flex flex-col gap-2">
+                <label for="goalTrapsDay" class="text-xs font-semibold text-on-surface-variant">Luyện bẫy TOCFL (3–50 câu):</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-jade-subtle text-secondary font-bold text-base flex items-center justify-center btn-stepper" data-step="traps" data-delta="-2" aria-label="Giảm 2 câu bẫy TOCFL">−</button>
+                  <input type="number" id="goalTrapsDay" min="3" max="50" value="${targetTraps}" class="flex-1 min-w-0 w-full py-1.5 px-2 text-center rounded-lg bg-paper-base border border-border-subtle font-code font-bold text-secondary text-base">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-jade-subtle text-secondary font-bold text-base flex items-center justify-center btn-stepper" data-step="traps" data-delta="2" aria-label="Tăng 2 câu bẫy TOCFL">+</button>
+                </div>
+              </div>
+              <div class="bg-paper-card p-3 rounded-xl border border-border-subtle flex flex-col gap-2">
+                <label for="goalListenDay" class="text-xs font-semibold text-on-surface-variant">Luyện tai Đài Loan (3–50 lượt):</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-cinnabar-subtle text-primary font-bold text-base flex items-center justify-center btn-stepper" data-step="listen" data-delta="-2" aria-label="Giảm 2 lượt luyện tai">−</button>
+                  <input type="number" id="goalListenDay" min="3" max="50" value="${targetListen}" class="flex-1 min-w-0 w-full py-1.5 px-2 text-center rounded-lg bg-paper-base border border-border-subtle font-code font-bold text-primary text-base">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-cinnabar-subtle text-primary font-bold text-base flex items-center justify-center btn-stepper" data-step="listen" data-delta="2" aria-label="Tăng 2 lượt luyện tai">+</button>
+                </div>
+              </div>
+              <div class="bg-paper-card p-3 rounded-xl border border-border-subtle flex flex-col gap-2">
+                <label for="goalExamDay" class="text-xs font-semibold text-on-surface-variant">Thi thử / Ôn lỗi (1–5 lượt):</label>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-jade-subtle text-secondary font-bold text-base flex items-center justify-center btn-stepper" data-step="exam" data-delta="-1" aria-label="Giảm 1 lượt thi thử">−</button>
+                  <input type="number" id="goalExamDay" min="1" max="5" value="${targetExam}" class="flex-1 min-w-0 w-full py-1.5 px-2 text-center rounded-lg bg-paper-base border border-border-subtle font-code font-bold text-secondary text-base">
+                  <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-jade-subtle text-secondary font-bold text-base flex items-center justify-center btn-stepper" data-step="exam" data-delta="1" aria-label="Tăng 1 lượt thi thử">+</button>
+                </div>
+              </div>
             </div>
             <div class="flex items-center gap-2 flex-wrap text-xs">
               <span class="text-on-surface-variant font-medium">Gợi ý nhanh:</span>
-              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle btn-preset font-semibold" data-new="8" data-rev="30" data-gram="2" data-dict="1">Tiêu chuẩn (8/30 · 2 NP · 1 CT)</button>
-              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle btn-preset" data-new="5" data-rev="20" data-gram="1" data-dict="1">Nhẹ nhàng (5/20 · 1 NP · 1 CT)</button>
-              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-cinnabar-subtle text-primary border border-border-subtle btn-preset font-semibold" data-new="20" data-rev="50" data-gram="3" data-dict="2">Tăng tốc (20/50 · 3 NP · 2 CT)</button>
+              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle btn-preset font-semibold" data-new="8" data-rev="30" data-gram="2" data-dict="1" data-write="5" data-traps="10" data-listen="8" data-exam="1">Tiêu chuẩn Band B</button>
+              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle btn-preset" data-new="5" data-rev="20" data-gram="1" data-dict="1" data-write="3" data-traps="5" data-listen="5" data-exam="1">Nhẹ nhàng</button>
+              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-cinnabar-subtle text-primary border border-border-subtle btn-preset font-semibold" data-new="20" data-rev="50" data-gram="3" data-dict="2" data-write="10" data-traps="15" data-listen="12" data-exam="1">Tăng tốc</button>
             </div>
             <div class="flex items-center justify-between pt-2 border-t border-border-subtle">
               <span class="text-xs text-secondary font-semibold" id="goalSaveMsg" role="status"></span>
@@ -2392,6 +2486,63 @@ VIEWS["trang-chu"] = () => {
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
                 <span class="truncate">${task5Done ? (dictToday >= targetDict ? 'Đã đạt mục tiêu hôm nay' : 'Đã xong toàn bộ bài nghe') : (dictToday === 0 && dictCompletedTopics > 0 ? `Còn ${fmt(targetDict)} bài hôm nay · tổng xong ${fmt(dictCompletedTopics)}` : `Còn ${fmt(Math.max(0, targetDict - dictToday))} bài cần xong`)}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task5Done ? 'text-secondary' : 'text-primary'}">${task5Done ? '✓ Xong' : 'Luyện nghe →'}</span>
+              </div>
+            </a>
+            <!-- 4 New Practice Missions: Writing, TOCFL Traps, Taiwan Listening & Tone Lab, Mock Exam & Mistake Review -->
+            <a href="#luyen-viet" class="home-mission-card sm:col-span-3 ${task6Done ? 'is-done' : ''}" data-mission="writing" title="Luyện viết chữ Phồn thể hoặc hoàn thành 1 bài viết đoạn">
+              <div class="flex items-center justify-between text-xs gap-1.5">
+                <span class="font-semibold text-on-surface inline-flex items-center gap-1 min-w-0 truncate">
+                  <span class="material-symbols-outlined text-[15px] shrink-0 ${task6Done ? 'text-secondary' : 'text-primary'}" aria-hidden="true">${task6Done ? 'check_circle' : 'draw'}</span>
+                  <span class="truncate">Luyện viết (${fmt(writeCharsToday)}/${fmt(targetWrite)} chữ)</span>
+                </span>
+                <span class="font-code font-bold shrink-0 ${task6Done ? 'text-secondary' : 'text-primary'}">${task6Pct}%</span>
+              </div>
+              <div class="home-mission-bar"><span style="width:${task6Pct}%"></span></div>
+              <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
+                <span class="truncate">${task6Done ? (writePromptsToday >= 1 ? `Đã xong ${fmt(writePromptsToday)} bài viết đoạn hôm nay` : 'Đã đạt mục tiêu viết chữ hôm nay') : `Viết thêm ${fmt(Math.max(0, targetWrite - writeCharsToday))} chữ hoặc xong 1 bài`}</span>
+                <span class="font-semibold shrink-0 whitespace-nowrap ${task6Done ? 'text-secondary' : 'text-primary'}">${task6Done ? '✓ Xong' : 'Viết ngay →'}</span>
+              </div>
+            </a>
+            <a href="#luyen-bay" class="home-mission-card sm:col-span-3 ${task7Done ? 'is-done' : ''}" data-mission="traps" title="Luyện phản xạ phân biệt từ dễ nhầm, bắt lỗi ngữ pháp & 形近字">
+              <div class="flex items-center justify-between text-xs gap-1.5">
+                <span class="font-semibold text-on-surface inline-flex items-center gap-1 min-w-0 truncate">
+                  <span class="material-symbols-outlined text-[15px] shrink-0 ${task7Done ? 'text-secondary' : 'text-primary'}" aria-hidden="true">${task7Done ? 'check_circle' : 'rule'}</span>
+                  <span class="truncate">Luyện bẫy TOCFL (${fmt(trapsToday)}/${fmt(targetTraps)} câu)</span>
+                </span>
+                <span class="font-code font-bold shrink-0 ${task7Done ? 'text-secondary' : 'text-primary'}">${task7Pct}%</span>
+              </div>
+              <div class="home-mission-bar"><span style="width:${task7Pct}%"></span></div>
+              <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
+                <span class="truncate">${task7Done ? 'Đã đạt mục tiêu né bẫy hôm nay' : `Còn ${fmt(Math.max(0, targetTraps - trapsToday))} câu phân biệt & bắt lỗi`}</span>
+                <span class="font-semibold shrink-0 whitespace-nowrap ${task7Done ? 'text-secondary' : 'text-primary'}">${task7Done ? '✓ Xong' : 'Luyện bẫy →'}</span>
+              </div>
+            </a>
+            <a href="#luyen-nghe" class="home-mission-card sm:col-span-3 ${task8Done ? 'is-done' : ''}" data-mission="listening" title="Luyện tai giọng Đài Loan (thanh điệu/cặp âm) hoặc xong 1 bài nghe hiểu TOCFL">
+              <div class="flex items-center justify-between text-xs gap-1.5">
+                <span class="font-semibold text-on-surface inline-flex items-center gap-1 min-w-0 truncate">
+                  <span class="material-symbols-outlined text-[15px] shrink-0 ${task8Done ? 'text-secondary' : 'text-primary'}" aria-hidden="true">${task8Done ? 'check_circle' : 'hearing'}</span>
+                  <span class="truncate">Luyện tai &amp; Nghe (${fmt(listenTonesToday)}/${fmt(targetListen)} lượt)</span>
+                </span>
+                <span class="font-code font-bold shrink-0 ${task8Done ? 'text-secondary' : 'text-primary'}">${task8Pct}%</span>
+              </div>
+              <div class="home-mission-bar"><span style="width:${task8Pct}%"></span></div>
+              <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
+                <span class="truncate">${task8Done ? (listenDrillsToday >= 1 ? `Đã xong ${fmt(listenDrillsToday)} bài nghe hiểu hôm nay` : 'Đã đạt mục tiêu luyện tai hôm nay') : `Còn ${fmt(Math.max(0, targetListen - listenTonesToday))} lượt cặp âm hoặc 1 bài nghe`}</span>
+                <span class="font-semibold shrink-0 whitespace-nowrap ${task8Done ? 'text-secondary' : 'text-primary'}">${task8Done ? '✓ Xong' : 'Luyện tai →'}</span>
+              </div>
+            </a>
+            <a href="#thi-thu" class="home-mission-card sm:col-span-3 ${task9Done ? 'is-done' : ''}" data-mission="exam" title="Nộp đề thi thử TOCFL hoặc tạo bộ ôn yếu từ câu sai">
+              <div class="flex items-center justify-between text-xs gap-1.5">
+                <span class="font-semibold text-on-surface inline-flex items-center gap-1 min-w-0 truncate">
+                  <span class="material-symbols-outlined text-[15px] shrink-0 ${task9Done ? 'text-secondary' : 'text-primary'}" aria-hidden="true">${task9Done ? 'check_circle' : 'assignment_turned_in'}</span>
+                  <span class="truncate">Thi thử &amp; Ôn lỗi (${fmt(examToday)}/${fmt(targetExam)} lượt)</span>
+                </span>
+                <span class="font-code font-bold shrink-0 ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Pct}%</span>
+              </div>
+              <div class="home-mission-bar"><span style="width:${task9Pct}%"></span></div>
+              <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
+                <span class="truncate">${task9Done ? 'Đã hoàn thành phiên luyện đề hôm nay' : 'Làm đề Band B hoặc gom câu sai ôn yếu'}</span>
+                <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : 'Vào phòng thi →'}</span>
               </div>
             </a>
           </div>
@@ -3004,6 +3155,10 @@ VIEWS["trang-chu"] = () => {
   const goalRevEl = $("#goalReviewCards");
   const goalGramEl = $("#goalGrammarDay");
   const goalDictEl = $("#goalDictDay");
+  const goalWriteEl = $("#goalWriteDay");
+  const goalTrapsEl = $("#goalTrapsDay");
+  const goalListenEl = $("#goalListenDay");
+  const goalExamEl = $("#goalExamDay");
   let inFlightHomeSave = Promise.resolve();
   const clearGoalTimers = () => {
     if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
@@ -3019,7 +3174,11 @@ VIEWS["trang-chu"] = () => {
     newPerDay: parseGoalValue(goalNewEl, 1, 200, Math.max(1, Math.round(Number(S.settings.newPerDay) || 8))),
     reviewPerDay: parseGoalValue(goalRevEl, 5, 500, Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30))),
     grammarPerDay: parseGoalValue(goalGramEl, 1, 20, dailyGrammarTarget()),
-    dictPerDay: parseGoalValue(goalDictEl, 1, 10, dailyDictTarget())
+    dictPerDay: parseGoalValue(goalDictEl, 1, 10, dailyDictTarget()),
+    writePerDay: parseGoalValue(goalWriteEl, 1, 50, dailyWriteTarget()),
+    trapsPerDay: parseGoalValue(goalTrapsEl, 3, 50, dailyTrapsTarget()),
+    listenPerDay: parseGoalValue(goalListenEl, 3, 50, dailyListenTarget()),
+    examPerDay: parseGoalValue(goalExamEl, 1, 5, dailyExamTarget())
   });
   const saveHomeGoalsNow = async ({ rerender = false, toast = false, label = "✓ Đã tự động lưu", syncInputs = true } = {}) => {
     if (!areHomeInputsMounted()) return false;
@@ -3029,6 +3188,10 @@ VIEWS["trang-chu"] = () => {
       if (document.activeElement !== goalRevEl) goalRevEl.value = vals.reviewPerDay;
       if (document.activeElement !== goalGramEl) goalGramEl.value = vals.grammarPerDay;
       if (document.activeElement !== goalDictEl) goalDictEl.value = vals.dictPerDay;
+      if (goalWriteEl && document.activeElement !== goalWriteEl) goalWriteEl.value = vals.writePerDay;
+      if (goalTrapsEl && document.activeElement !== goalTrapsEl) goalTrapsEl.value = vals.trapsPerDay;
+      if (goalListenEl && document.activeElement !== goalListenEl) goalListenEl.value = vals.listenPerDay;
+      if (goalExamEl && document.activeElement !== goalExamEl) goalExamEl.value = vals.examPerDay;
     }
     const p = applyDailyGoals(vals);
     inFlightHomeSave = p;
@@ -3057,7 +3220,12 @@ VIEWS["trang-chu"] = () => {
       const curRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
       const curGram = dailyGrammarTarget();
       const curDict = dailyDictTarget();
-      if (vals.newPerDay !== curNew || vals.reviewPerDay !== curRev || vals.grammarPerDay !== curGram || vals.dictPerDay !== curDict) {
+      const curWrite = dailyWriteTarget();
+      const curTraps = dailyTrapsTarget();
+      const curListen = dailyListenTarget();
+      const curExam = dailyExamTarget();
+      if (vals.newPerDay !== curNew || vals.reviewPerDay !== curRev || vals.grammarPerDay !== curGram || vals.dictPerDay !== curDict
+        || vals.writePerDay !== curWrite || vals.trapsPerDay !== curTraps || vals.listenPerDay !== curListen || vals.examPerDay !== curExam) {
         await saveHomeGoalsNow({ rerender: false, toast: false, syncInputs: true });
       } else {
         await inFlightHomeSave;
@@ -3070,7 +3238,11 @@ VIEWS["trang-chu"] = () => {
       Math.max(1, Math.round(Number(S.settings.newPerDay) || 8)) !== targetNew ||
       Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30)) !== targetRev ||
       dailyGrammarTarget() !== targetGrammar ||
-      dailyDictTarget() !== targetDict;
+      dailyDictTarget() !== targetDict ||
+      dailyWriteTarget() !== targetWrite ||
+      dailyTrapsTarget() !== targetTraps ||
+      dailyListenTarget() !== targetListen ||
+      dailyExamTarget() !== targetExam;
     if (changedVsRender && (!location.hash || location.hash === "#" || location.hash === "#trang-chu")) {
       VIEWS["trang-chu"]();
     }
@@ -3099,7 +3271,7 @@ VIEWS["trang-chu"] = () => {
       clearGoalTimers();
       const stepType = btn.dataset.step;
       const delta = Number(btn.dataset.delta);
-      const stepMap = { new: goalNewEl, rev: goalRevEl, gram: goalGramEl, dict: goalDictEl };
+      const stepMap = { new: goalNewEl, rev: goalRevEl, gram: goalGramEl, dict: goalDictEl, write: goalWriteEl, traps: goalTrapsEl, listen: goalListenEl, exam: goalExamEl };
       const input = stepMap[stepType] || null;
       if (input) {
         const min = Number(input.min) || 1;
@@ -3110,7 +3282,7 @@ VIEWS["trang-chu"] = () => {
       }
     };
   });
-  [goalNewEl, goalRevEl, goalGramEl, goalDictEl].forEach((inp) => {
+  [goalNewEl, goalRevEl, goalGramEl, goalDictEl, goalWriteEl, goalTrapsEl, goalListenEl, goalExamEl].forEach((inp) => {
     if (!inp) return;
     inp.oninput = () => {
       if (window._goalInputTimer) clearTimeout(window._goalInputTimer);
@@ -3143,6 +3315,10 @@ VIEWS["trang-chu"] = () => {
       if (goalRevEl) goalRevEl.value = btn.dataset.rev;
       if (goalGramEl && btn.dataset.gram) goalGramEl.value = btn.dataset.gram;
       if (goalDictEl && btn.dataset.dict) goalDictEl.value = btn.dataset.dict;
+      if (goalWriteEl && btn.dataset.write) goalWriteEl.value = btn.dataset.write;
+      if (goalTrapsEl && btn.dataset.traps) goalTrapsEl.value = btn.dataset.traps;
+      if (goalListenEl && btn.dataset.listen) goalListenEl.value = btn.dataset.listen;
+      if (goalExamEl && btn.dataset.exam) goalExamEl.value = btn.dataset.exam;
       saveHomeGoalsNow({ rerender: false, toast: true, label: "✓ Đã áp dụng & lưu mục tiêu!", syncInputs: true });
     };
   });
@@ -10881,6 +11057,7 @@ VIEWS["luyen-viet"] = async (arg) => {
     inLearning,
     cardId,
     toTraditionalTw: typeof toTraditionalTw === "function" ? toTraditionalTw : (s) => s,
+    dailyWriteTarget,
     showToast: typeof showToast === "function" ? showToast : () => {},
     setView,
   });
@@ -10900,6 +11077,7 @@ VIEWS["luyen-bay"] = async (arg) => {
     fmt,
     getJSON,
     speak: typeof say === "function" ? say : () => {},
+    dailyTrapsTarget,
     saveSettings,
     setView,
   });
@@ -10919,6 +11097,7 @@ VIEWS["luyen-nghe"] = async (arg) => {
     fmt,
     getJSON,
     speak: typeof say === "function" ? say : () => {},
+    dailyListenTarget,
     saveSettings,
     showToast: typeof showToast === "function" ? showToast : () => {},
     setView,
@@ -13038,7 +13217,7 @@ VIEWS["chinh-ta"] = async () => {
           </a>
           <a href="#luyen-nghe/nghe-hieu" id="dictToListeningComp" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-on-surface no-underline inline-flex items-center gap-1.5 transition-colors">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">headphones</span>
-            <span>Nghe hiểu TOCFL (12 bài)</span>
+            <span>Nghe hiểu TOCFL (15 bài)</span>
           </a>
         </div>
 

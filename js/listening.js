@@ -111,6 +111,19 @@
     return loadP;
   }
 
+  function localDayKey(ts = Date.now()) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  function pruneDailyMap(m, maxDays = 60) {
+    const rows = Object.entries(isPlainObj(m) ? m : {}).filter(([k, v]) => /^\d{4}-\d{2}-\d{2}$/.test(k) && Number(v) > 0);
+    rows.sort((a, b) => (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0));
+    const out = {};
+    for (const [k, v] of rows.slice(0, maxDays)) out[k] = Math.round(Number(v));
+    return out;
+  }
+
   function getListeningSaved(S) {
     if (!isPlainObj(S.settings)) S.settings = {};
     if (!isPlainObj(S.settings.listening)) S.settings.listening = {};
@@ -119,6 +132,7 @@
     if (!isPlainObj(l.completedRemoved)) l.completedRemoved = {};
     if (!isPlainObj(l.quizBest)) l.quizBest = {};
     if (!isPlainObj(l.toneStats)) l.toneStats = {};
+    if (!isPlainObj(l.dailyTone)) l.dailyTone = {};
     return l;
   }
 
@@ -290,6 +304,11 @@
     }
 
     const summary = computeListeningSummary(saved, data.drills.length);
+    const todayKey = localDayKey();
+    const tonesTodayNow = Number(saved.dailyTone && saved.dailyTone[todayKey]) || 0;
+    const drillsTodayNow = Object.values(saved.completed || {}).filter((ts) => Number(ts) >= 1e9 && localDayKey(ts) === todayKey).length;
+    const listenTargetNow = typeof ctx.dailyListenTarget === "function" ? ctx.dailyListenTarget() : 8;
+    const listenTodayDone = tonesTodayNow >= listenTargetNow || drillsTodayNow >= 1;
     const activeTabId = ui.tab === "comp" ? "lsTabComp" : "lsTabTones";
     const tabCls = (act) =>
       act
@@ -319,6 +338,9 @@
                 <div class="flex items-baseline gap-2 flex-wrap min-w-0">
                   <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện tai giọng Đài Loan &amp; Nghe hiểu</h1>
                   <span class="font-serif text-lg font-semibold text-primary whitespace-nowrap" lang="zh-Hant">辨音 · 聽力</span>
+                  <span id="listenTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${listenTodayDone ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}" title="Nhiệm vụ luyện tai & nghe hiểu hôm nay">
+                    ${listenTodayDone ? `✓ Xong mục tiêu ngày (${fmt(tonesTodayNow)}/${fmt(listenTargetNow)} lượt${drillsTodayNow ? ` · ${fmt(drillsTodayNow)} bài` : ""})` : `Hôm nay: ${fmt(tonesTodayNow)}/${fmt(listenTargetNow)} lượt`}
+                  </span>
                 </div>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
@@ -404,12 +426,24 @@
       };
       const k = map[cat] || (ok ? "tone23Ok" : "tone23Miss");
       saved.toneStats[k] = (saved.toneStats[k] || 0) + 1;
+      const dk = localDayKey();
+      saved.dailyTone[dk] = (Number(saved.dailyTone[dk]) || 0) + 1;
+      saved.dailyTone = pruneDailyMap(saved.dailyTone, 60);
       persist();
       const s2 = computeListeningSummary(saved, (cache.drills || []).length);
       const ko = document.getElementById("lsKpiToneOk");
       const ka = document.getElementById("lsKpiToneAcc");
+      const kp = document.getElementById("listenTodayGoalPill");
       if (ko) ko.textContent = fmt(s2.toneOk);
       if (ka) ka.textContent = `${s2.toneAcc}%`;
+      if (kp) {
+        const curT = Number(saved.dailyTone[dk]) || 0;
+        const drillsT = Object.values(saved.completed || {}).filter((ts) => Number(ts) >= 1e9 && localDayKey(ts) === dk).length;
+        const tgt = typeof ctx.dailyListenTarget === "function" ? ctx.dailyListenTarget() : 8;
+        const done = curT >= tgt || drillsT >= 1;
+        kp.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${done ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}`;
+        kp.textContent = done ? `✓ Xong mục tiêu ngày (${fmt(curT)}/${fmt(tgt)} lượt${drillsT ? ` · ${fmt(drillsT)} bài` : ""})` : `Hôm nay: ${fmt(curT)}/${fmt(tgt)} lượt`;
+      }
     };
 
     const cntTone23 = pairs.filter((p) => p && p.cat === "tone23").length;

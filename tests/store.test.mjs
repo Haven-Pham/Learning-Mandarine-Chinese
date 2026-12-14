@@ -731,3 +731,71 @@ test("importAll merge unions traps and listening progress commutatively with tom
   assert.deepEqual(s.listening.quizBest, { ls_a2_mrt: 100, ls_b1_dental: 100 });
   assert.deepEqual(s.listening.toneStats, { tone23Ok: 12, tone23Miss: 2, aspOk: 7, pairOk: 5 });
 });
+
+test("importAll merge unions examAnalytics, dailyDone/dailyTone maps, and expanded daily goals commutatively", async () => {
+  const Store = createStore();
+  await Store.put("kv", "settings", {
+    writePerDay: 5,
+    trapsPerDay: 10,
+    listenPerDay: 8,
+    examPerDay: 1,
+    goalsUpdatedAt: 5000,
+    traps: { dailyDone: { "2026-12-13": 6, "2026-12-14": 4 } },
+    listening: { dailyTone: { "2026-12-14": 5 } },
+    examAnalytics: {
+      attemptsCount: 2,
+      lastAt: 10000,
+      lastWeakWords: ["評估", "供應鏈"],
+      dailyDone: { "2026-12-14": 1 },
+      parts: {
+        listen_dialogue: { ok: 20, total: 30 },
+        read_cloze: { ok: 8, total: 15 },
+      },
+    },
+  });
+
+  await Store.importAll(
+    makeBackup({
+      kv: {
+        settings: {
+          writePerDay: 8,
+          trapsPerDay: 15,
+          listenPerDay: 12,
+          examPerDay: 2,
+          goalsUpdatedAt: 9000,
+          traps: { dailyDone: { "2026-12-14": 9, "bad-key": 99 } },
+          listening: { dailyTone: { "2026-12-14": 3, "2026-12-12": 7 } },
+          examAnalytics: {
+            attemptsCount: 3,
+            lastAt: 12000,
+            lastWeakWords: ["改善", "實施", "改善"],
+            dailyDone: { "2026-12-14": 2, "constructor": 99 },
+            parts: {
+              listen_dialogue: { ok: 25, total: 22 }, // total must stay >= ok
+              read_comp: { ok: 28, total: 35 },
+              evilPart: { ok: 1, total: 1 },
+            },
+          },
+        },
+      },
+    }),
+    "merge"
+  );
+
+  const s = plain(await Store.get("kv", "settings"));
+  assert.equal(s.writePerDay, 8);
+  assert.equal(s.trapsPerDay, 15);
+  assert.equal(s.listenPerDay, 12);
+  assert.equal(s.examPerDay, 2);
+  assert.deepEqual(s.traps.dailyDone, { "2026-12-14": 9, "2026-12-13": 6 });
+  assert.deepEqual(s.listening.dailyTone, { "2026-12-14": 5, "2026-12-12": 7 });
+  assert.equal(s.examAnalytics.attemptsCount, 3);
+  assert.equal(s.examAnalytics.lastAt, 12000);
+  assert.deepEqual(s.examAnalytics.lastWeakWords, ["改善", "實施"]);
+  assert.deepEqual(s.examAnalytics.dailyDone, { "2026-12-14": 2 });
+  assert.deepEqual(s.examAnalytics.parts, {
+    listen_dialogue: { ok: 25, total: 30 },
+    read_cloze: { ok: 8, total: 15 },
+    read_comp: { ok: 28, total: 35 },
+  });
+});
