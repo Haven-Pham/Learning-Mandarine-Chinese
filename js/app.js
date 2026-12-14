@@ -15490,10 +15490,9 @@ VIEWS["thi-thu"] = async () => {
               nextCard.lapses = Math.max(1, Number(nextCard.lapses) || 0);
               nextCard.firstSeen = nowTs;
             } else {
+              // Only pull the card forward; keep last/lapses so FSRS still sees the real review history.
               nextCard = Object.assign({}, prevCard, {
-                due: Math.min(Number(prevCard.due) || nowTs, nowTs),
-                lapses: Math.max(1, Number(prevCard.lapses) || 0),
-                last: Math.max(Number(prevCard.last) || 0, nowTs)
+                due: Math.min(Number(prevCard.due) || nowTs, nowTs)
               });
             }
             S.srs.set(cid, nextCard);
@@ -15502,23 +15501,9 @@ VIEWS["thi-thu"] = async () => {
           }
           added++;
         }
-        const deckLogKey = `${curTest.id}:${examAnalysis ? examAnalysis.wrongIds.length : 0}:${dayKey(nowTs)}`;
-        if (exam._weakDeckLoggedKey !== deckLogKey && window.ExamAnalytics && typeof window.ExamAnalytics.recordExamReviewAction === "function") {
-          if (!isPlainObj(S.settings)) S.settings = {};
-          S.settings.examAnalytics = window.ExamAnalytics.recordExamReviewAction(S.settings.examAnalytics, nowTs);
-          exam._weakDeckLoggedKey = deckLogKey;
-        }
-        await saveSettings().catch(() => {});
+        // Building a weak deck is not an exam attempt: only real submissions count toward the daily exam target.
         updateBadge();
         if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
-        const pill = document.getElementById("examTodayGoalPill");
-        if (pill) {
-          const exNow = countDailyMapToday(S.settings && S.settings.examAnalytics && S.settings.examAnalytics.dailyDone);
-          const exTgt = dailyExamTarget();
-          const exDone = exNow >= exTgt;
-          pill.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-code font-semibold ${exDone ? 'bg-jade-subtle border-secondary/30 text-secondary' : 'bg-paper-base border-border-subtle text-on-surface-variant'}`;
-          pill.textContent = exDone ? `✓ Xong mục tiêu ngày (${fmt(exNow)}/${fmt(exTgt)})` : `Hôm nay: ${fmt(exNow)}/${fmt(exTgt)} lượt`;
-        }
         if (msg) {
           msg.innerHTML = `✓ Đã nạp ${fmt(added)} từ yếu vào Hộp từ &amp; SRS! <a href="#hoc/tu-yeu" class="text-primary underline font-bold ml-1">Mở phiên ghép từ yếu →</a>`;
         }
@@ -15675,7 +15660,6 @@ VIEWS["thi-thu"] = async () => {
     exam.isExamMode = true;
     tState.isExamMode = true;
     exam.wrongOnly = false;
-    exam._weakDeckLoggedKey = "";
     exam.curQuestionIdx = 0;
     exam.sheetSection = "auto";
     tState.answers = exam.answers = {};
