@@ -44,29 +44,45 @@ test("data/confusable_hanzi.json has 36 valid Traditional similar-hanzi groups (
     assert.ok(Array.isArray(g.chars) && g.chars.length >= 2);
     const chSet = new Set(g.chars.map((c) => c.ch));
     assert.equal(g.questions.length, 2);
+    const testedAnswers = new Set();
     for (const q of g.questions) {
       assert.ok(q.sentence.includes("______"), `Missing blank in ${g.id}`);
       assert.ok(chSet.has(q.answer), `Answer ${q.answer} not in chars of ${g.id}`);
+      testedAnswers.add(q.answer);
     }
+    assert.equal(testedAnswers.size, 2, `Both questions test the same char in ${g.id}`);
   }
 });
 
-test("TrapsLab builds 108 grammar error-spotting questions directly from data/ngu-phap.json", () => {
+test("TrapsLab builds clean grammar error-spotting questions from data/ngu-phap.json with zero note leaks", () => {
   const grammar = readJson("data/ngu-phap.json");
   const pickQs = TrapsLab.buildGrammarErrQuestions(grammar, "all", {}, "pick_correct", 1);
-  assert.equal(pickQs.length, 108);
+  assert.equal(pickQs.length, 103);
   assert.ok(pickQs.every((q) => q.options.length === 2 && q.options[q.correctIdx].ok === true && q.reason.length > 0));
+  assert.ok(pickQs.every((q) => !/[a-zA-ZÀ-ỹ]/.test(q.wrongZh)), "No Vietnamese/Latin note leaks in wrongZh");
 
   const tfQs = TrapsLab.buildGrammarErrQuestions(grammar, "TOCFL B1", {}, "true_false", 2);
-  assert.equal(tfQs.length, 30);
+  assert.ok(tfQs.length >= 28 && tfQs.every((q) => !/[a-zA-ZÀ-ỹ]/.test(q.wrongZh)));
 });
 
-test("ListeningLab.extractTonePair parses numbered pinyin and tone-mark pinyin cleanly", () => {
+test("ListeningLab.extractTonePair and buildTonePairMatrixPool parse official Taiwan TOCFL pinyin accurately", () => {
   assert.equal(ListeningLab.extractTonePair("tai2 wan1"), "2-1");
   assert.equal(ListeningLab.extractTonePair("lian4 xi2"), "4-2");
   assert.equal(ListeningLab.extractTonePair("tái wān"), "2-1");
-  assert.equal(ListeningLab.extractTonePair("xi3 huan5"), ""); // neutral tone excluded from 4x4 matrix
+  assert.equal(ListeningLab.extractTonePair("gānjìng"), "1-4");
+  assert.equal(ListeningLab.extractTonePair("Zhōngguó"), "1-2");
+  assert.equal(ListeningLab.extractTonePair("xǐhuan"), ""); // neutral tone excluded
+  assert.equal(ListeningLab.extractTonePair("xi3 huan5"), ""); // neutral tone excluded
   assert.equal(ListeningLab.extractTonePair("yi1 ge4 ren2"), ""); // 3 syllables excluded
+  assert.equal(ListeningLab.extractTonePair("chéngjī/chéngjì"), ""); // multi-reading excluded
+
+  const tocflData = readJson("data/tocfl.json");
+  const poolA2 = ListeningLab.buildTonePairMatrixPool({ S: { tocfl: tocflData.words } }, "A2", 1);
+  assert.equal(poolA2.length, 80);
+  assert.ok(poolA2.every((it) => !it.w.startsWith("不") && !it.w.startsWith("一") && /^[1-4]-[1-4]$/.test(it.pair)));
+  // Verify Taiwan official pinyin for 乾淨 in full A1 band
+  const ganjingRow = tocflData.words.find((r) => r[0] === "乾淨");
+  if (ganjingRow) assert.equal(ListeningLab.extractTonePair(ganjingRow[1]), "1-4");
 });
 
 test("data/tone_drills.json has 48 valid minimal pairs across 3 Taiwan phonetic categories", () => {

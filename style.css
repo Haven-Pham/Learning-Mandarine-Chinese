@@ -3318,6 +3318,8 @@ header a[data-view="cai-dat"][aria-current="page"] {
   box-shadow: 0 0 0 3px rgba(226, 125, 120, 0.28);
 }
 :root[data-theme="dark"] .border-primary { border-color: var(--primary) !important; }
+:root[data-theme="dark"] .border-primary\/25 { border-color: rgba(226, 125, 120, 0.35) !important; }
+:root[data-theme="dark"] .border-secondary { border-color: var(--secondary) !important; }
 :root[data-theme="dark"] .border-secondary\/25 { border-color: rgba(74, 222, 128, 0.35) !important; }
 :root[data-theme="dark"] .border-tertiary\/25 { border-color: rgba(251, 191, 36, 0.35) !important; }
 :root[data-theme="dark"] .hover\:border-primary\/40:hover,
@@ -3362,6 +3364,14 @@ header a[data-view="cai-dat"][aria-current="page"] {
   border-color: var(--primary);
   background: var(--cinnabar-subtle);
   color: var(--primary);
+}
+.trap-key-badge {
+  background: var(--paper-muted);
+  color: var(--on-surface-variant);
+}
+:root[data-theme="dark"] .trap-key-badge {
+  background: var(--paper-base);
+  color: var(--on-surface-variant);
 }
 :root[data-theme="dark"] .trap-opt-btn {
   background: var(--paper-muted);

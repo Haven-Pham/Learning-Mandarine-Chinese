@@ -60,7 +60,7 @@
     ],
     "questions": [
       { "sentence": "台灣的氣______比較潮濕，冬天北部常下雨。", "vn": "Khí hậu Đài Loan tương đối ẩm ướt, mùa đông miền Bắc hay mưa.", "answer": "候" },
-      { "sentence": "不好意思讓您久______了，您的餐點已經準備好囉！", "vn": "Ngại quá đã để quý khách chờ lâu, món ăn của bạn đã chuẩn bị xong rồi ạ!", "answer": "候" }
+      { "sentence": "剛才打電話找主管的那位客戶姓______，請幫忙回電。", "vn": "Vị khách vừa gọi điện tìm quản lý mang họ Hầu, nhờ bạn gọi lại giúp nhé.", "answer": "侯" }
     ]
   },
   {
@@ -214,7 +214,7 @@
     "id": "hz_lan_lan",
     "band": "A2",
     "chars": [
-      { "ch": "藍", "py": "lán", "hv": "LAM", "vn": "màu xanh lam (藍色/藍芽)", "tip": "Đầu bộ 艹 (cỏ chàm nhuộm màu xanh)" },
+      { "ch": "藍", "py": "lán", "hv": "LAM", "vn": "màu xanh lam (藍色/藍牙)", "tip": "Đầu bộ 艹 (cỏ chàm nhuộm màu xanh)" },
       { "ch": "籃", "py": "lán", "hv": "LAM", "vn": "cái giỏ, bóng rổ (籃球/菜籃)", "tip": "Đầu bộ 竹 (tre đan thành giỏ)" }
     ],
     "questions": [
@@ -386,8 +386,8 @@
       { "ch": "題", "py": "tí", "hv": "ĐỀ", "vn": "câu hỏi, đề tài (問題/主題/題目)", "tip": "Bộ 頁 bên phải (trang sách/tiêu đề)" }
     ],
     "questions": [
-      { "sentence": "今天的專題討論主______是如何降低倉儲呆滯料。", "vn": "Chủ đề thảo luận chuyên đề hôm nay là cách giảm tồn kho chậm luân chuyển.", "answer": "題" },
-      { "sentence": "謝謝你提前______醒我明天會議改到十點開始。", "vn": "Cảm ơn bạn đã nhắc trước cho tôi biết cuộc họp ngày mai đổi sang 10 giờ bắt đầu.", "answer": "提" }
+      { "sentence": "今天會議討論的主______是如何降低倉儲呆滯料。", "vn": "Chủ đề thảo luận trong cuộc họp hôm nay là cách giảm tồn kho chậm luân chuyển.", "answer": "題" },
+      { "sentence": "謝謝你事先______醒我明天會議改到十點開始。", "vn": "Cảm ơn bạn đã nhắc trước cho tôi biết cuộc họp ngày mai đổi sang 10 giờ bắt đầu.", "answer": "提" }
     ]
   },
   {
@@ -431,11 +431,11 @@
     "band": "B1",
     "chars": [
       { "ch": "練", "py": "liàn", "hv": "LUYỆN", "vn": "luyện tập (練習/熟練/教練)", "tip": "Bộ 糸 (luyện sợi tơ — rèn kỹ năng)" },
-      { "ch": "煉", "py": "liàn", "hv": "LUYỆN", "vn": "nấu luyện, tôi luyện (鍛煉/提煉)", "tip": "Bộ 火 (lửa nung — tôi luyện sức khỏe/kim loại)" }
+      { "ch": "鍊", "py": "liàn", "hv": "LUYỆN / LIỆN", "vn": "rèn luyện, dây xích (鍛鍊/項鍊/供應鏈)", "tip": "Bộ 金 (rèn kim loại — chuẩn chữ Phồn thể Đài Loan 鍛鍊)" }
     ],
     "questions": [
       { "sentence": "每天花十五分鐘______習聽力，幾個月後耳朵會明顯變靈敏。", "vn": "Mỗi ngày dành 15 phút luyện nghe, vài tháng sau tai sẽ nhạy hơn rõ rệt.", "answer": "練" },
-      { "sentence": "他下班後常去健身房鍛______體力，保持充沛精神。", "vn": "Sau giờ tan làm anh ấy hay ra phòng gym rèn luyện thể lực, giữ tinh thần tràn đầy.", "answer": "煉" }
+      { "sentence": "他下班後常去健身房鍛______體力，保持充沛精神。", "vn": "Sau giờ tan làm anh ấy hay ra phòng gym rèn luyện thể lực, giữ tinh thần tràn đầy.", "answer": "鍊" }
     ]
   }
 ]

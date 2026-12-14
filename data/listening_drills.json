@@ -69,7 +69,7 @@
     "titleZh": "在郵局寄送包裹",
     "titleVi": "Gửi bưu kiện tại bưu điện Đài Loan",
     "turns": [
-      { "speaker": "客人", "zh": "你好，我要寄這個包裹到高雄，請問普通跟限時哪一種比較快？", "py": "Nǐ hǎo, wǒ yào jì zhège bāoguǒ dào Gāoxióng, qǐngwèn pǔtōng gēn xiànshí nǎ yì zhǒng bǐjiào kuài?", "vi": "Chào bạn, tôi muốn gửi kiện hàng này đi Cao Hùng, xin hỏi gửi thường và gửi nhanh loại nào nhanh hơn?" },
+      { "speaker": "客人", "zh": "你好，我要寄這個包裹到高雄，請問普通跟快捷哪一種比較快？", "py": "Nǐ hǎo, wǒ yào jì zhège bāoguǒ dào Gāoxióng, qǐngwèn pǔtōng gēn kuàijié nǎ yì zhǒng bǐjiào kuài?", "vi": "Chào bạn, tôi muốn gửi kiện hàng này đi Cao Hùng, xin hỏi gửi thường và chuyển phát nhanh loại nào nhanh hơn?" },
       { "speaker": "行員", "zh": "普通包裹大約兩到三天會到，運費八十元；快捷包裹明天就會送達，運費一百二十元。", "py": "Pǔtōng bāoguǒ dàyuē liǎng dào sān tiān huì dào, yùnfèi bāshí yuán; kuàijié bāoguǒ míngtiān jiù huì sòngdá, yùnfèi yìbǎi èrshí yuán.", "vi": "Bưu kiện thường khoảng 2–3 ngày tới, cước 80 tệ; chuyển phát nhanh ngày mai tới luôn, cước 120 tệ." },
       { "speaker": "客人", "zh": "裡面只是衣服，不趕時間，那寄普通包裹就好了。", "py": "Lǐmiàn zhǐshì yīfu, bù gǎn shíjiān, nà jì pǔtōng bāoguǒ jiù hǎo le.", "vi": "Bên trong chỉ là quần áo, không gấp, vậy gửi bưu kiện thường là được." },
       { "speaker": "行員", "zh": "好的，請幫我把收件人的電話跟郵遞區號補寫在箱子右下角，收據請收好以便查詢進度。", "py": "Hǎo de, qǐng bāng wǒ bǎ shōujiànrén de diànhuà gēn yóudì qūhào bǔxiě zài xiāngzi yòuxiàjiǎo, shōujù qǐng shōuhǎo yǐbiàn cháxún jìndù.", "vi": "Vâng, phiền ghi bổ sung số điện thoại và mã bưu chính người nhận ở góc dưới bên phải thùng, giữ biên lai để tra cứu tiến độ nhé." }
@@ -80,8 +80,8 @@
         "qVi": "Cuối cùng khách phải trả bao nhiêu tiền cước?",
         "options": ["六十元", "八十元", "一百元", "一百二十元"],
         "answerIdx": 1,
-        "evidenceTurnIdx": 2,
-        "explainVi": "Khách chọn bưu kiện thường (普通包裹) vì không gấp, cước là 80 tệ."
+        "evidenceTurnIdx": 1,
+        "explainVi": "Nhân viên báo giá bưu kiện thường (普通包裹) cước 80 tệ ở lượt 2, và khách chọn loại này ở lượt 3."
       },
       {
         "qZh": "行員提醒客人要補寫什麼資料？",
@@ -195,7 +195,7 @@
     "titleZh": "連假前同事交接報表進度",
     "titleVi": "Đồng nghiệp bàn giao tiến độ báo cáo trước kỳ nghỉ lễ",
     "turns": [
-      { "speaker": "小美", "zh": "大明，你明天開始休年假對吧？這週五的客戶出貨報表需要我幫你盯嗎？", "py": "Xiǎoměi: Dàmíng, nǐ míngtiān kāishǐ xiū niánjià duì ba? Zhè zhōuwǔ de kèhù chūhuò bàobiǎo xūyào wǒ bāng nǐ dīng ma?", "vi": "Đại Minh, ngày mai bạn bắt đầu nghỉ phép năm đúng không? Báo cáo giao hàng khách thứ Sáu này có cần mình theo dõi giúp không?" },
+      { "speaker": "小美", "zh": "大明，你明天開始休年假對吧？這週五的客戶出貨報表需要我幫你盯嗎？", "py": "Dàmíng, nǐ míngtiān kāishǐ xiū niánjià duì ba? Zhè zhōuwǔ de kèhù chūhuò bàobiǎo xūyào wǒ bāng nǐ dīng ma?", "vi": "Đại Minh, ngày mai bạn bắt đầu nghỉ phép năm đúng không? Báo cáo giao hàng khách thứ Sáu này có cần mình theo dõi giúp không?" },
       { "speaker": "大明", "zh": "太感謝你了！其實八成的數據我都已經整理好放在雲端共用資料夾了。", "py": "Tài gǎnxiè nǐ le! Qíshí bāchéng de shùjù wǒ dōu yǐjīng zhěnglǐ hǎo fàngzài yúnduān gòngyòng zīliàojiā le.", "vi": "Cảm ơn bạn quá! Thật ra 80% dữ liệu mình đã tổng hợp xong để trong thư mục chia sẻ đám mây rồi." },
       { "speaker": "小美", "zh": "那剩下的兩成主要是缺哪個部門的資料？", "py": "Nà shèngxià de liǎngchéng zhǔyào shì quē nǎ ge bùmén de zīliào?", "vi": "Thế 20% còn lại chủ yếu đang thiếu dữ liệu từ phòng ban nào?" },
       { "speaker": "大明", "zh": "只剩桃園倉庫的盤點表還沒回傳，倉管說今天下午四點前會補上。你收到後貼到分頁三，再寄給王經理確認就行。", "py": "Zhǐ shèng Táoyuán cāngkù de pándiǎnbiǎo hái méi huíchuán, cāngguǎn shuō jīntiān xiàwǔ sì diǎn qián huì bǔshàng. Nǐ shōudào hòu tiē dào fēnyè sān, zài jì gěi Wáng jīnglǐ quèrèn jiù xíng.", "vi": "Chỉ còn bảng kiểm kê kho Đào Viên chưa gửi về, thủ kho nói trước 4 giờ chiều nay sẽ bổ sung. Bạn nhận được thì dán vào tab 3 rồi gửi quản lý Vương xác nhận là xong." }

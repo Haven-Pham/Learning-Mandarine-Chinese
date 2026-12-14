@@ -52,6 +52,8 @@
     const out = [];
     for (const g of Array.isArray(grammarItems) ? grammarItems : []) {
       if (!g || !g.id || !g.wrong || !g.wrong.zh || !Array.isArray(g.examples) || !g.examples.length) continue;
+      // Skip entries whose wrong.zh contains inline Vietnamese/Latin pragmatic notes (would leak answer)
+      if (/[a-zA-ZÀ-ỹ]/.test(String(g.wrong.zh))) continue;
       if (bandFilter !== "all" && g.band !== bandFilter) continue;
       const ex = g.examples.find((e) => e && e.zh) || g.examples[0];
       if (!ex || !ex.zh) continue;
@@ -200,10 +202,12 @@
     }
     const ui = S.trapsUI;
 
+    const prevTab = ui.tab;
     const rawArg = String(arg || "").trim();
     if (rawArg === "tu-nham") ui.tab = "words";
     else if (rawArg === "ngu-phap") ui.tab = "grammar";
     else if (rawArg === "hinh-gan-giong") ui.tab = "hanzi";
+    if (ui.tab !== prevTab) ui.answered = null;
 
     const data = await loadAllData(getJSON);
     if (window._trapsRenderSeq !== renderSeq) return;
@@ -232,10 +236,12 @@
         <section class="bg-paper-card rounded-2xl p-5 md:p-6 border border-border-subtle shadow-sm flex flex-col gap-4">
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex flex-col gap-1.5 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="w-1.5 h-6 rounded-full bg-primary-container shrink-0"></span>
-                <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện bẫy TOCFL</h1>
-                <span class="font-serif text-lg font-semibold text-primary" lang="zh-Hant">辨析 · 改錯 · 形近字</span>
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-1.5 h-6 mt-1 rounded-full bg-primary-container shrink-0"></span>
+                <div class="flex items-baseline gap-2 flex-wrap min-w-0">
+                  <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện bẫy TOCFL</h1>
+                  <span class="font-serif text-lg font-semibold text-primary whitespace-nowrap" lang="zh-Hant">辨析 · 改錯 · 形近字</span>
+                </div>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
                 Chuyên trị 3 điểm mất điểm nhiều nhất ở Band A2–B2: phân biệt từ cận nghĩa, bắt lỗi ngữ pháp điển hình của người Việt và nhận diện chữ Phồn thể hình gần giống.
@@ -259,7 +265,7 @@
 
           <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle" role="tablist" aria-label="Nhóm bài luyện bẫy TOCFL">
             ${tabBtn("trTabWords", "words", "compare_arrows", `Từ dễ nhầm (${data.words.length} bộ)`)}
-            ${tabBtn("trTabGrammar", "grammar", "rule", `Bắt lỗi ngữ pháp (${data.grammar.length} mẫu)`)}
+            ${tabBtn("trTabGrammar", "grammar", "rule", `Bắt lỗi ngữ pháp (${buildGrammarErrQuestions(data.grammar, "all", {}, "pick_correct", 1).length} mẫu)`)}
             ${tabBtn("trTabHanzi", "hanzi", "font_download", `Chữ gần giống 形近字 (${data.hanzi.length} nhóm)`)}
           </div>
         </section>
@@ -273,6 +279,10 @@
       ui.tab = key;
       ui.answered = null;
       try { history.replaceState(null, "", `#luyen-bay/${slug}`); } catch (e) {}
+      document.querySelectorAll('#mainNav [data-view="ngu-phap"], #mobileBottomNav [data-view="ngu-phap"]').forEach((a) => {
+        if (key === "grammar") a.setAttribute("aria-current", "page");
+        else a.removeAttribute("aria-current");
+      });
       render(slug, ctx);
     };
     const b1 = document.getElementById("trTabWords");
@@ -383,7 +393,7 @@
                   else if (ans.choice === w) cls += " is-wrong";
                 }
                 return `<button type="button" data-tr-wopt="${esc(w)}" ${ans ? "disabled" : ""} class="${cls}">
-                  <span class="font-code text-xs px-2 py-0.5 rounded bg-paper-muted text-on-surface-variant">${i + 1}</span>
+                  <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded">${i + 1}</span>
                   <span class="font-serif text-xl font-bold" lang="zh-Hant">${esc(w)}</span>
                 </button>`;
               }).join("")}
@@ -394,11 +404,11 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <strong class="text-sm ${ans.ok ? "text-secondary" : "text-primary"}">${ans.ok ? "✓ Chính xác!" : `✕ Đáp án đúng là「${esc(q.answer)}」`}</strong>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" id="trSpeakAns" class="min-h-[40px] px-3 py-1.5 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
+                    <button type="button" id="trSpeakAns" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
                       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
                       <span>Nghe câu đúng</span>
                     </button>
-                    <a href="#tu/${encodeURIComponent(q.answer)}" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center gap-1">Tra「${esc(q.answer)}」→</a>
+                    <a href="#tu/${encodeURIComponent(q.answer)}" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center gap-1">Tra「${esc(q.answer)}」→</a>
                   </div>
                 </div>
                 <p class="text-sm text-on-surface m-0 leading-relaxed">${esc(q.diff)}</p>
@@ -424,7 +434,7 @@
     const shuf = host.querySelector("#trShuffleW");
     if (shuf) shuf.addEventListener("click", () => { ui.seed++; ui.answered = null; renderWordsTrapTab(host, sets, ui, saved, ctx, recordAnswer); });
 
-    if (!q) return;
+    if (!q) { window.onkeydown = null; return; }
 
     const pickOption = (choice) => {
       if (ui.answered) return;
@@ -455,7 +465,7 @@
       if (!ui.answered && ["1", "2", "3"].includes(ev.key)) {
         const w = q.words[Number(ev.key) - 1];
         if (w) { ev.preventDefault(); pickOption(w); }
-      } else if (ui.answered && (ev.key === "Enter" || ev.key === "ArrowRight")) {
+      } else if (ui.answered && ((ev.key === "Enter" && tag !== "BUTTON" && tag !== "A") || ev.key === "ArrowRight")) {
         ev.preventDefault();
         goNext();
       }
@@ -476,6 +486,7 @@
     const q = qList[ui.idx.grammar] || null;
     const ans = ui.answered;
 
+    const totalGramCount = buildGrammarErrQuestions(grammarItems, "all", {}, "pick_correct", 1).length;
     const bands = ["all", "TOCFL A1", "TOCFL A2", "TOCFL B1", "TOCFL B2", "TOCFL C", "Khẩu ngữ Đài Bắc"];
     const chip = (val, label) => {
       const act = ui.grammarBand === val;
@@ -487,7 +498,7 @@
         <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
             <div class="flex items-center gap-1.5 flex-wrap">
-              ${bands.map((b) => chip(b, b === "all" ? "Tất cả (108 mẫu)" : b.replace("TOCFL ", ""))).join("")}
+              ${bands.map((b) => chip(b, b === "all" ? `Tất cả (${totalGramCount} mẫu)` : b.replace("TOCFL ", ""))).join("")}
             </div>
             <div class="flex items-center gap-2 flex-wrap">
               <button type="button" data-tr-gmode="pick_correct" aria-pressed="${ui.grammarMode === "pick_correct" ? "true" : "false"}" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border ${ui.grammarMode === "pick_correct" ? "bg-primary-container text-on-primary border-primary-container" : "bg-paper-base text-on-surface-variant border-border-subtle"}">Chọn câu ĐÚNG</button>
@@ -520,7 +531,7 @@
                     else if (ans.choice === i) cls += " is-wrong";
                   }
                   return `<button type="button" data-tr-gpick="${i}" ${ans ? "disabled" : ""} class="${cls}">
-                    <span class="font-code text-xs px-2 py-0.5 rounded bg-paper-muted text-on-surface-variant shrink-0">${i + 1}</span>
+                    <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded shrink-0">${i + 1}</span>
                     <span class="font-serif text-xl font-medium" lang="zh-Hant">${esc(opt.zh)}</span>
                   </button>`;
                 }).join("")}
@@ -533,11 +544,11 @@
               </div>
               <div class="grid grid-cols-2 gap-3">
                 <button type="button" data-tr-gtf="true" ${ans ? "disabled" : ""} class="trap-opt-btn ${ans ? (q.isCorrectSentence ? "is-correct" : (ans.choice === true ? "is-wrong" : "")) : ""}">
-                  <span class="font-code text-xs px-2 py-0.5 rounded bg-paper-muted text-on-surface-variant">1</span>
+                  <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded">1</span>
                   <span>✓ Câu chuẩn</span>
                 </button>
                 <button type="button" data-tr-gtf="false" ${ans ? "disabled" : ""} class="trap-opt-btn ${ans ? (!q.isCorrectSentence ? "is-correct" : (ans.choice === false ? "is-wrong" : "")) : ""}">
-                  <span class="font-code text-xs px-2 py-0.5 rounded bg-paper-muted text-on-surface-variant">2</span>
+                  <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded">2</span>
                   <span>✕ Có lỗi sai</span>
                 </button>
               </div>
@@ -548,11 +559,11 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <strong class="text-sm ${ans.ok ? "text-secondary" : "text-primary"}">${ans.ok ? "✓ Chuẩn xác! Bạn đã tránh được bẫy ngữ pháp." : "✕ Dính bẫy rồi — xem kỹ lỗi sai bên dưới nhé:"}</strong>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" id="trSpeakG" class="min-h-[40px] px-3 py-1.5 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
+                    <button type="button" id="trSpeakG" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
                       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
                       <span>Nghe câu đúng</span>
                     </button>
-                    <a href="#ngu-phap" class="min-h-[40px] px-3 py-1.5 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center">Mở kho Ngữ pháp →</a>
+                    <a href="#ngu-phap" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center">Mở kho Ngữ pháp →</a>
                   </div>
                 </div>
                 <div class="text-xs font-code text-tertiary bg-amber-subtle px-3 py-1.5 rounded-lg border border-tertiary/20">Công thức: ${esc(q.formula)}</div>
@@ -577,7 +588,7 @@
     const shuf = host.querySelector("#trShuffleG");
     if (shuf) shuf.addEventListener("click", () => { ui.seed++; ui.answered = null; renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer); });
 
-    if (!q) return;
+    if (!q) { window.onkeydown = null; return; }
 
     const submitPick = (idx) => {
       if (ui.answered) return;
@@ -616,7 +627,7 @@
         ev.preventDefault();
         if (q.mode === "pick_correct") submitPick(Number(ev.key) - 1);
         else submitTf(ev.key === "1");
-      } else if (ui.answered && (ev.key === "Enter" || ev.key === "ArrowRight")) {
+      } else if (ui.answered && ((ev.key === "Enter" && tag !== "BUTTON" && tag !== "A") || ev.key === "ArrowRight")) {
         ev.preventDefault();
         goNext();
       }
@@ -700,11 +711,11 @@
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <strong class="text-sm ${ans.ok ? "text-secondary" : "text-primary"}">${ans.ok ? `✓ Chuẩn nét! Đáp án là「${esc(q.answer)}」` : `✕ Chưa đúng — chữ đúng là「${esc(q.answer)}」`}</strong>
                   <div class="flex items-center gap-2 flex-wrap">
-                    <button type="button" id="trSpeakH" class="min-h-[40px] px-3 py-1.5 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
+                    <button type="button" id="trSpeakH" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
                       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>
                       <span>Nghe câu</span>
                     </button>
-                    <a href="#luyen-viet/tu/${encodeURIComponent(groupWord)}" class="min-h-[40px] px-3.5 py-1.5 rounded-xl bg-primary-container text-on-primary text-xs font-semibold no-underline inline-flex items-center gap-1">
+                    <a href="#luyen-viet/tu/${encodeURIComponent(groupWord)}" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-primary-container text-on-primary text-xs font-semibold no-underline inline-flex items-center gap-1">
                       <span class="material-symbols-outlined text-[16px]" aria-hidden="true">draw</span>
                       <span>Luyện viết nhóm ${esc(groupWord)} →</span>
                     </a>
@@ -737,7 +748,7 @@
     const shuf = host.querySelector("#trShuffleH");
     if (shuf) shuf.addEventListener("click", () => { ui.seed++; ui.answered = null; renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer); });
 
-    if (!q) return;
+    if (!q) { window.onkeydown = null; return; }
 
     const pickChar = (ch) => {
       if (ui.answered) return;
@@ -765,7 +776,7 @@
       if (!ui.answered && ["1", "2", "3", "4"].includes(ev.key)) {
         const c = q.chars[Number(ev.key) - 1];
         if (c) { ev.preventDefault(); pickChar(c.ch); }
-      } else if (ui.answered && (ev.key === "Enter" || ev.key === "ArrowRight")) {
+      } else if (ui.answered && ((ev.key === "Enter" && tag !== "BUTTON" && tag !== "A") || ev.key === "ArrowRight")) {
         ev.preventDefault();
         goNext();
       }

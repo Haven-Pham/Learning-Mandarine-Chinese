@@ -146,7 +146,7 @@
     "diff": "本來 chỉ kế hoạch ban đầu hoặc lẽ đương nhiên; 原來 ngoài nghĩa 'vốn dĩ' còn dùng khi bất ngờ ngộ ra sự thật (原來如此!).",
     "questions": [
       { "sentence": "我以為這間店今天休息，______只是中午才開始營業！", "vn": "Tôi cứ tưởng quán này hôm nay nghỉ, hóa ra chỉ là trưa mới bắt đầu mở cửa!", "answer": "原來" },
-      { "sentence": "我們______打算騎腳踏車去河濱公園，結果突然下大雨。", "vn": "Chúng tôi vốn định đạp xe ra công viên ven sông, kết quả trời đổ mưa bất ngờ.", "answer": "本來" }
+      { "sentence": "這件事______就是我應該負責的，你真的不用這麼客氣。", "vn": "Việc này vốn dĩ là trách nhiệm tôi phải làm, bạn thật sự không cần khách sáo thế đâu.", "answer": "本來" }
     ]
   },
   {
@@ -356,7 +356,7 @@
     "diff": "連 luôn đi thành cặp 連…都/也… đặt ngay trước đối tượng cực đoan; 甚至 là phó từ/liên từ nhấn mạnh mức độ tăng tiến ('thậm chí còn…').",
     "questions": [
       { "sentence": "他最近忙著準備簡報，______午餐都忘了吃。", "vn": "Dạo này anh ấy bận chuẩn bị bài thuyết trình đến mức ngay cả bữa trưa cũng quên ăn.", "answer": "連" },
-      { "sentence": "這份報告資料非常詳盡，______連未來三年的風險情境都分析好了。", "vn": "Bản báo cáo này dữ liệu rất chi tiết, thậm chí ngay cả kịch bản rủi ro ba năm tới cũng đã phân tích xong.", "answer": "甚至" }
+      { "sentence": "這份報告資料非常詳盡，______還提出了未來三年的風險應變對策。", "vn": "Bản báo cáo này dữ liệu rất chi tiết, thậm chí còn đề xuất cả phương án ứng phó rủi ro ba năm tới.", "answer": "甚至" }
     ]
   },
   {

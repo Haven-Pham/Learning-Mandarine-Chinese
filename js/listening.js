@@ -39,12 +39,27 @@
   }
 
   function extractTonePair(pyText) {
-    const parts = String(pyText || "").trim().split(/\s+/).filter(Boolean);
-    if (parts.length !== 2) return "";
-    const t1 = toneNumberFromSyllable(parts[0]);
-    const t2 = toneNumberFromSyllable(parts[1]);
-    if (t1 < 1 || t1 > 4 || t2 < 1 || t2 > 4) return "";
-    return `${t1}-${t2}`;
+    const raw = String(pyText || "").trim();
+    if (!raw || /[/,()]/.test(raw)) return "";
+    const parts = raw.split(/\s+/).filter(Boolean);
+    if (parts.length === 2) {
+      const t1 = toneNumberFromSyllable(parts[0]);
+      const t2 = toneNumberFromSyllable(parts[1]);
+      if (t1 < 1 || t1 > 4 || t2 < 1 || t2 > 4) return "";
+      return `${t1}-${t2}`;
+    }
+    if (parts.length === 1) {
+      const s = parts[0].toLowerCase();
+      const tones = [];
+      for (const ch of s) {
+        if (/[āēīōūǖ]/.test(ch)) tones.push(1);
+        else if (/[áéíóúǘ]/.test(ch)) tones.push(2);
+        else if (/[ǎěǐǒǔǚ]/.test(ch)) tones.push(3);
+        else if (/[àèìòùǜ]/.test(ch)) tones.push(4);
+      }
+      if (tones.length === 2) return `${tones[0]}-${tones[1]}`;
+    }
+    return "";
   }
 
   function computeListeningSummary(saved, totalDrills = 0) {
@@ -118,7 +133,8 @@
     }
   }
 
-  function speakText(text, rate, fallbackSay) {
+  function speakText(text, rate, fallbackSay, opts) {
+    if (!opts || !opts.keepSeq) stopPlayback();
     if ("speechSynthesis" in window && typeof SpeechSynthesisUtterance === "function") {
       try {
         window.speechSynthesis.cancel();
@@ -149,19 +165,23 @@
       }
       if (typeof onTurn === "function") onTurn(i);
       const text = turns[i].zh || "";
-      const u = speakText(text, rate, fallbackSay);
+      const u = speakText(text, rate, fallbackSay, { keepSeq: true });
       if (u) {
         let finished = false;
         const advance = () => {
           if (finished || window._listenPlaySeq !== seq) return;
           finished = true;
+          if (window._listenPlayTimer) {
+            clearTimeout(window._listenPlayTimer);
+            window._listenPlayTimer = null;
+          }
           i++;
           window._listenPlayTimer = setTimeout(next, 350);
         };
         u.onend = advance;
         u.onerror = advance;
-        // Fallback safety timer in case browser SpeechSynthesis fails to fire onend
-        const estMs = Math.max(1800, Math.min(18000, Math.round((text.length * 290) / Math.max(0.6, rate || 1)) + 1500));
+        // Fallback safety timer in case browser SpeechSynthesis fails to fire onend (supports long B2 turns at 0.85x)
+        const estMs = Math.max(1800, Math.min(45000, Math.round((text.length * 320) / Math.max(0.6, rate || 1)) + 2000));
         window._listenPlayTimer = setTimeout(advance, estMs);
       } else {
         i++;
@@ -172,46 +192,40 @@
   }
 
   function buildTonePairMatrixPool(ctx, band = "A2", seed = 1) {
-    const { S } = ctx;
-    const tocfl = Array.isArray(S.tocfl) ? S.tocfl : [];
+    const { S } = ctx || {};
+    const tocfl = S && Array.isArray(S.tocfl) ? S.tocfl : [];
     const fallbackWords = [
-      { w: "台灣", py: "tái wān", vn: "Đài Loan", pair: "2-1" },
-      { w: "練習", py: "liàn xí", vn: "luyện tập", pair: "4-2" },
-      { w: "會議", py: "huì yì", vn: "cuộc họp", pair: "4-4" },
-      { w: "咖啡", py: "kā fēi", vn: "cà phê", pair: "1-1" },
-      { w: "捷運", py: "jié yùn", vn: "tàu điện MRT", pair: "2-4" },
-      { w: "準備", py: "zhǔn bèi", vn: "chuẩn bị", pair: "3-4" },
-      { w: "老師", py: "lǎo shī", vn: "giáo viên", pair: "3-1" },
-      { w: "時間", py: "shí jiān", vn: "thời gian", pair: "2-1" },
-      { w: "問題", py: "wèn tí", vn: "vấn đề", pair: "4-2" },
-      { w: "天氣", py: "tiān qì", vn: "thời tiết", pair: "1-4" },
-      { w: "電影", py: "diàn yǐng", vn: "phim ảnh", pair: "4-3" },
-      { w: "旅遊", py: "lǚ yóu", vn: "du lịch", pair: "3-2" },
+      { w: "台灣", py: "táiwān", vn: "Đài Loan", pair: "2-1" },
+      { w: "練習", py: "liànxí", vn: "luyện tập", pair: "4-2" },
+      { w: "會議", py: "huìyì", vn: "cuộc họp", pair: "4-4" },
+      { w: "咖啡", py: "kāfēi", vn: "cà phê", pair: "1-1" },
+      { w: "捷運", py: "jiéyùn", vn: "tàu điện MRT", pair: "2-4" },
+      { w: "準備", py: "zhǔnbèi", vn: "chuẩn bị", pair: "3-4" },
+      { w: "老師", py: "lǎoshī", vn: "giáo viên", pair: "3-1" },
+      { w: "時間", py: "shíjiān", vn: "thời gian", pair: "2-1" },
+      { w: "問題", py: "wèntí", vn: "vấn đề", pair: "4-2" },
+      { w: "天氣", py: "tiānqì", vn: "thời tiết", pair: "1-4" },
+      { w: "電影", py: "diànyǐng", vn: "phim ảnh", pair: "4-3" },
+      { w: "旅遊", py: "lǚyóu", vn: "du lịch", pair: "3-2" },
     ];
-    if (!window.pinyinPro || typeof window.pinyinPro.pinyin !== "function" || !tocfl.length) {
-      return shuffleDet(fallbackWords, seed);
-    }
+    if (!tocfl.length) return shuffleDet(fallbackWords, seed);
     const items = [];
     for (const row of tocfl) {
       const w = Array.isArray(row) ? row[0] : (row && row.w);
+      const pyTw = Array.isArray(row) ? row[1] : (row && row.py);
       const b = Array.isArray(row) ? row[2] : (row && row.b);
-      if (!w || b !== band) continue;
+      if (!w || !pyTw || b !== band) continue;
+      // Skip initial 不 / 一 tone-sandhi words where zh-TW TTS differs from citation tone
+      if (w.startsWith("不") || w.startsWith("一")) continue;
       const h = String(w).match(HAN_RE) || [];
       if (h.length !== 2 || h.join("") !== w) continue;
-      let pyNum = "";
-      let pySym = "";
-      try {
-        pyNum = window.pinyinPro.pinyin(w, { toneType: "num" }) || "";
-        pySym = window.pinyinPro.pinyin(w, { toneType: "symbol" }) || "";
-      } catch (e) {}
-      const pair = extractTonePair(pyNum);
+      const pair = extractTonePair(pyTw);
       if (!pair) continue;
-      const viRec = S.vi && S.vi.get(w);
+      const viRec = S.vi && typeof S.vi.get === "function" ? S.vi.get(w) : null;
       const vn = typeof viRec === "string" ? viRec : (isPlainObj(viRec) && typeof viRec.vn === "string" ? viRec.vn : "");
-      items.push({ w, py: pySym, vn, pair });
-      if (items.length >= 80) break;
+      items.push({ w, py: String(pyTw).trim(), vn, pair });
     }
-    return items.length >= 8 ? shuffleDet(items, seed) : shuffleDet(fallbackWords, seed);
+    return items.length >= 8 ? shuffleDet(items, seed).slice(0, 80) : shuffleDet(fallbackWords, seed);
   }
 
   async function render(arg, ctx) {
@@ -286,11 +300,11 @@
       <div class="max-w-6xl mx-auto px-margin-mobile md:px-margin py-space-lg w-full flex flex-col gap-space-lg">
         <!-- Unified Listening Hub Strip (links back cleanly to Dictation) -->
         <div class="flex items-center gap-2 flex-wrap">
-          <a href="#chinh-ta" class="min-h-[40px] px-3.5 py-1.5 rounded-full bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-on-surface no-underline inline-flex items-center gap-1.5">
+          <a href="#chinh-ta" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant hover:border-primary/40 hover:text-on-surface no-underline inline-flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit_note</span>
-            <span>Chép chính tả (23 bài)</span>
+            <span>Chép chính tả</span>
           </a>
-          <span class="min-h-[40px] px-3.5 py-1.5 rounded-full bg-cinnabar-subtle border border-primary text-xs font-semibold text-primary inline-flex items-center gap-1.5">
+          <span class="min-h-[44px] px-3.5 py-2 rounded-full bg-cinnabar-subtle border border-primary text-xs font-semibold text-primary inline-flex items-center gap-1.5">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">hearing</span>
             <span>Luyện tai &amp; Nghe hiểu TOCFL</span>
           </span>
@@ -300,10 +314,12 @@
         <section class="bg-paper-card rounded-2xl p-5 md:p-6 border border-border-subtle shadow-sm flex flex-col gap-4">
           <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div class="flex flex-col gap-1.5 min-w-0">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="w-1.5 h-6 rounded-full bg-primary-container shrink-0"></span>
-                <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện tai giọng Đài Loan &amp; Nghe hiểu</h1>
-                <span class="font-serif text-lg font-semibold text-primary" lang="zh-Hant">辨音 · 聽力</span>
+              <div class="flex items-start gap-2.5 min-w-0">
+                <span class="w-1.5 h-6 mt-1 rounded-full bg-primary-container shrink-0"></span>
+                <div class="flex items-baseline gap-2 flex-wrap min-w-0">
+                  <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện tai giọng Đài Loan &amp; Nghe hiểu</h1>
+                  <span class="font-serif text-lg font-semibold text-primary whitespace-nowrap" lang="zh-Hant">辨音 · 聽力</span>
+                </div>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
                 Rèn tai phân biệt thanh điệu 2/3, âm bật hơi, đặc sản giọng Đài Loan (<code>zh/z</code>, <code>n/ng</code>) và luyện nghe hội thoại/thông báo tốc độ thật kiểu TOCFL Band A2–B2.
@@ -339,7 +355,7 @@
             <div class="flex items-center gap-1.5" aria-label="Tốc độ giọng đọc">
               <span class="text-xs font-semibold text-on-surface-variant">Tốc độ:</span>
               ${[0.85, 1.0, 1.15].map((rt) => `
-                <button type="button" data-ls-rate="${rt}" aria-pressed="${ui.rate === rt ? "true" : "false"}" class="min-h-[40px] px-2.5 py-1 rounded-lg font-code text-xs font-semibold border ${ui.rate === rt ? "bg-cinnabar-subtle border-primary text-primary" : "bg-paper-base border-border-subtle text-on-surface-variant"}">${rt}×</button>
+                <button type="button" data-ls-rate="${rt}" aria-pressed="${ui.rate === rt ? "true" : "false"}" class="min-h-[44px] px-3 py-1.5 rounded-lg font-code text-xs font-semibold border ${ui.rate === rt ? "bg-cinnabar-subtle border-primary text-primary" : "bg-paper-base border-border-subtle text-on-surface-variant"}">${rt}×</button>
               `).join("")}
             </div>
           </div>
@@ -396,6 +412,18 @@
       if (ka) ka.textContent = `${s2.toneAcc}%`;
     };
 
+    const cntTone23 = pairs.filter((p) => p && p.cat === "tone23").length;
+    const cntAsp = pairs.filter((p) => p && p.cat === "aspirated").length;
+    const cntRetro = pairs.filter((p) => p && p.cat === "taiwan_retro").length;
+    const catBarHTML = `
+      <div class="flex items-center gap-2 flex-wrap">
+        ${catChip("tone23", `Thanh 2 / 3 (${cntTone23} cặp)`)}
+        ${catChip("aspirated", `Bật hơi b/p · d/t · zh/ch (${cntAsp} cặp)`)}
+        ${catChip("taiwan_retro", `Giọng Đài zh/z · n/ng (${cntRetro} cặp)`)}
+        ${catChip("matrix", "Ma trận 2 thanh điệu (4×4)")}
+      </div>
+    `;
+
     if (isMatrix) {
       const mKey = `${ui.matrixBand}|${ui.seed}`;
       if (!Array.isArray(ui.queues.matrix) || ui.qKeys.matrix !== mKey) {
@@ -412,12 +440,7 @@
       host.innerHTML = `
         <div class="flex flex-col gap-space-md">
           <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-2 flex-wrap">
-              ${catChip("tone23", "Thanh 2 / 3 (16 cặp)")}
-              ${catChip("aspirated", "Bật hơi b/p · d/t · zh/ch (16 cặp)")}
-              ${catChip("taiwan_retro", "Giọng Đài zh/z · n/ng (16 cặp)")}
-              ${catChip("matrix", "Ma trận 2 thanh điệu (4×4)")}
-            </div>
+            ${catBarHTML}
             <div class="flex items-center gap-2">
               <label for="lsMatBand" class="text-xs font-semibold text-on-surface-variant">Band:</label>
               <select id="lsMatBand" class="min-h-[44px] px-3 py-1.5 rounded-xl bg-paper-base border border-border-subtle text-sm text-on-surface">
@@ -463,9 +486,9 @@
         </div>
       `;
 
-      host.querySelectorAll("[data-ls-cat]").forEach((b) => b.addEventListener("click", () => { ui.toneCat = b.dataset.lsCat; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); }));
+      host.querySelectorAll("[data-ls-cat]").forEach((b) => b.addEventListener("click", () => { stopPlayback(); ui.toneCat = b.dataset.lsCat; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); }));
       const mb = host.querySelector("#lsMatBand");
-      if (mb) mb.addEventListener("change", () => { ui.matrixBand = mb.value; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); });
+      if (mb) mb.addEventListener("change", () => { stopPlayback(); ui.matrixBand = mb.value; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); });
       const playBtn = host.querySelector("#lsPlayMatrix");
       const doPlay = () => speakText(item.w, ui.rate, speak);
       if (playBtn) playBtn.addEventListener("click", doPlay);
@@ -480,7 +503,7 @@
         });
       });
       const nxt = host.querySelector("#lsNextMatrix");
-      const goNext = () => { ui.matrixIdx = (ui.matrixIdx + 1) % list.length; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); };
+      const goNext = () => { stopPlayback(); ui.matrixIdx = (ui.matrixIdx + 1) % list.length; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); };
       if (nxt) nxt.addEventListener("click", goNext);
 
       window.onkeydown = (ev) => {
@@ -488,7 +511,7 @@
         const tag = document.activeElement && document.activeElement.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
         if (ev.key === " " && tag !== "BUTTON" && tag !== "A") { ev.preventDefault(); doPlay(); }
-        else if (ui.answered && (ev.key === "Enter" || ev.key === "ArrowRight")) { ev.preventDefault(); goNext(); }
+        else if (ui.answered && ((ev.key === "Enter" && tag !== "BUTTON" && tag !== "A") || ev.key === "ArrowRight")) { ev.preventDefault(); goNext(); }
       };
       return;
     }
@@ -509,12 +532,7 @@
     host.innerHTML = `
       <div class="flex flex-col gap-space-md">
         <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 flex-wrap">
-            ${catChip("tone23", "Thanh 2 / 3 (16 cặp)")}
-            ${catChip("aspirated", "Bật hơi b/p · d/t · zh/ch (16 cặp)")}
-            ${catChip("taiwan_retro", "Giọng Đài zh/z · n/ng (16 cặp)")}
-            ${catChip("matrix", "Ma trận 2 thanh điệu (4×4)")}
-          </div>
+          ${catBarHTML}
           <button type="button" id="lsShuffleT" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface hover:bg-surface-container-high inline-flex items-center gap-1">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shuffle</span>
             <span>Xáo cặp</span>
@@ -554,7 +572,7 @@
               <div class="p-4 rounded-xl border w-full max-w-2xl flex flex-col gap-3 ${ans.ok ? "bg-jade-subtle border-secondary/30" : "bg-cinnabar-subtle border-primary/30"}">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <strong class="text-sm ${ans.ok ? "text-secondary" : "text-primary"}">${ans.ok ? `✓ Chính xác! Bạn vừa nghe「${esc(cur.target.zh)}」(${esc(cur.target.py)})` : `✕ Chưa đúng — từ vừa phát là「${esc(cur.target.zh)}」(${esc(cur.target.py)})`}</strong>
-                  <button type="button" id="lsPlayContrast" class="min-h-[40px] px-3.5 py-1.5 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
+                  <button type="button" id="lsPlayContrast" class="min-h-[44px] px-3.5 py-2 rounded-full bg-paper-card text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1">
                     <span class="material-symbols-outlined text-[16px]" aria-hidden="true">compare_arrows</span>
                     <span>Nghe đối chiếu A ↔ B</span>
                   </button>
@@ -570,10 +588,10 @@
       </div>
     `;
 
-    host.querySelectorAll("[data-ls-cat]").forEach((b) => b.addEventListener("click", () => { ui.toneCat = b.dataset.lsCat; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); }));
+    host.querySelectorAll("[data-ls-cat]").forEach((b) => b.addEventListener("click", () => { stopPlayback(); ui.toneCat = b.dataset.lsCat; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); }));
     const shuf = host.querySelector("#lsShuffleT");
-    if (shuf) shuf.addEventListener("click", () => { ui.seed++; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); });
-    if (!cur) return;
+    if (shuf) shuf.addEventListener("click", () => { stopPlayback(); ui.seed++; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); });
+    if (!cur) { window.onkeydown = null; return; }
 
     const playTarget = () => speakText(cur.target.zh, ui.rate, speak);
     const pt = host.querySelector("#lsPlayTarget");
@@ -594,7 +612,7 @@
         playTurnsSequentially([{ zh: cur.a.zh }, { zh: cur.b.zh }], ui.rate, null, null, speak);
       });
     }
-    const goNext = () => { ui.toneIdx = (ui.toneIdx + 1) % list.length; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); };
+    const goNext = () => { stopPlayback(); ui.toneIdx = (ui.toneIdx + 1) % list.length; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); };
     const nxt = host.querySelector("#lsNextTone");
     if (nxt) nxt.addEventListener("click", goNext);
 
@@ -604,7 +622,7 @@
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
       if (ev.key === " " && tag !== "BUTTON" && tag !== "A") { ev.preventDefault(); playTarget(); }
       else if (!ui.answered && (ev.key === "1" || ev.key === "2")) { ev.preventDefault(); pickSide(ev.key === "1" ? "a" : "b"); }
-      else if (ui.answered && (ev.key === "Enter" || ev.key === "ArrowRight")) { ev.preventDefault(); goNext(); }
+      else if (ui.answered && ((ev.key === "Enter" && tag !== "BUTTON" && tag !== "A") || ev.key === "ArrowRight")) { ev.preventDefault(); goNext(); }
     };
   }
 
@@ -683,7 +701,7 @@
     const id = drill.id;
     if (!ui.pickedAns[id]) ui.pickedAns[id] = {};
     const isSub = Boolean(ui.submitted[id]);
-    const showTr = Boolean(ui.transcriptOpen[id]) || isSub;
+    const showTr = Boolean(ui.transcriptOpen[id]);
     const isDone = Boolean(saved.completed[id]);
     const idx = drills.indexOf(drill);
     const prevD = idx > 0 ? drills[idx - 1] : null;
@@ -738,7 +756,7 @@
             </div>
             <div class="flex items-center gap-1.5">
               ${[0.85, 1.0, 1.15].map((rt) => `
-                <button type="button" data-ls-drate="${rt}" aria-pressed="${ui.rate === rt ? "true" : "false"}" class="min-h-[40px] px-2.5 py-1 rounded-lg font-code text-xs font-semibold border ${ui.rate === rt ? "bg-cinnabar-subtle border-primary text-primary" : "bg-paper-card border-border-subtle text-on-surface-variant"}">${rt}×</button>
+                <button type="button" data-ls-drate="${rt}" aria-pressed="${ui.rate === rt ? "true" : "false"}" class="min-h-[44px] px-3 py-1.5 rounded-lg font-code text-xs font-semibold border ${ui.rate === rt ? "bg-cinnabar-subtle border-primary text-primary" : "bg-paper-card border-border-subtle text-on-surface-variant"}">${rt}×</button>
               `).join("")}
             </div>
           </div>
@@ -769,8 +787,8 @@
                       cls += " is-selected";
                     }
                     const letter = ["A", "B", "C", "D"][oi] || String(oi + 1);
-                    return `<button type="button" data-ls-q="${qi}" data-ls-o="${oi}" ${isSub ? "disabled" : ""} class="${cls}">
-                      <span class="font-code text-xs px-2 py-0.5 rounded bg-paper-muted text-on-surface-variant shrink-0">${letter}</span>
+                    return `<button type="button" data-ls-q="${qi}" data-ls-o="${oi}" aria-pressed="${picked === oi ? "true" : "false"}" ${isSub ? "disabled" : ""} class="${cls}">
+                      <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded shrink-0">${letter}</span>
                       <span class="font-serif" lang="zh-Hant">${esc(opt)}</span>
                     </button>`;
                   }).join("")}
@@ -801,7 +819,7 @@
                     <span class="font-code text-xs font-bold text-primary">${esc(t.speaker)}</span>
                     ${evidenceSet.has(ti) ? `<span class="px-2 py-0.5 rounded-full bg-paper-card text-secondary text-xs font-bold">Chứa đáp án</span>` : ""}
                   </div>
-                  <button type="button" data-ls-turn="${ti}" class="min-h-[36px] px-2.5 py-1 rounded-full bg-paper-card border border-border-subtle text-secondary text-xs font-semibold inline-flex items-center gap-1" aria-label="Nghe câu ${ti + 1}">
+                  <button type="button" data-ls-turn="${ti}" class="min-h-[44px] px-3 py-1.5 rounded-full bg-paper-card border border-border-subtle text-secondary text-xs font-semibold inline-flex items-center gap-1" aria-label="Nghe câu ${ti + 1}">
                     <span class="material-symbols-outlined text-[15px]" aria-hidden="true">volume_up</span>
                     <span>Nghe</span>
                   </button>
@@ -816,7 +834,10 @@
       </div>
     `);
 
-    const statusEl = document.getElementById("lsPlayStatus");
+    const setPlayStatus = (msg) => {
+      const el = document.getElementById("lsPlayStatus");
+      if (el) el.textContent = msg;
+    };
     const playAll = document.getElementById("lsPlayAll");
     if (playAll) {
       playAll.addEventListener("click", () => {
@@ -824,22 +845,33 @@
         playTurnsSequentially(
           drill.turns,
           ui.rate,
-          (ti) => { if (statusEl) statusEl.textContent = `Đang phát lượt ${ti + 1}/${drill.turns.length} (Lần ${ui.listenCount[id]})`; },
-          () => { if (statusEl) statusEl.textContent = `Đã nghe xong · Tổng ${ui.listenCount[id]} lần`; },
+          (ti) => setPlayStatus(`Đang phát lượt ${ti + 1}/${drill.turns.length} (Lần ${ui.listenCount[id]})`),
+          () => setPlayStatus(`Đã nghe xong · Tổng ${ui.listenCount[id]} lần`),
           speak
         );
       });
     }
     const stopBtn = document.getElementById("lsStopAll");
-    if (stopBtn) stopBtn.addEventListener("click", () => { stopPlayback(); if (statusEl) statusEl.textContent = `Đã dừng · Đã nghe ${ui.listenCount[id] || 0} lần`; });
+    if (stopBtn) stopBtn.addEventListener("click", () => { stopPlayback(); setPlayStatus(`Đã dừng · Đã nghe ${ui.listenCount[id] || 0} lần`); });
 
     document.querySelectorAll("[data-ls-drate]").forEach((b) => {
-      b.addEventListener("click", () => { ui.rate = Number(b.dataset.lsDrate) || 1.0; renderDrillRoom(drill, drills, ui, saved, ctx, persist); });
+      b.addEventListener("click", () => {
+        stopPlayback();
+        ui.rate = Number(b.dataset.lsDrate) || 1.0;
+        renderDrillRoom(drill, drills, ui, saved, ctx, persist);
+      });
     });
     document.querySelectorAll("[data-ls-q]").forEach((b) => {
       b.addEventListener("click", () => {
-        ui.pickedAns[id][Number(b.dataset.lsQ)] = Number(b.dataset.lsO);
-        renderDrillRoom(drill, drills, ui, saved, ctx, persist);
+        if (isSub) return;
+        const qi = Number(b.dataset.lsQ);
+        const oi = Number(b.dataset.lsO);
+        ui.pickedAns[id][qi] = oi;
+        document.querySelectorAll(`[data-ls-q="${qi}"]`).forEach((btn) => {
+          const sel = Number(btn.dataset.lsO) === oi;
+          btn.classList.toggle("is-selected", sel);
+          btn.setAttribute("aria-pressed", sel ? "true" : "false");
+        });
       });
     });
     document.querySelectorAll("[data-ls-turn]").forEach((b) => {
@@ -852,14 +884,19 @@
     const trBtn = document.getElementById("lsToggleTranscript");
     if (trBtn) {
       trBtn.addEventListener("click", () => {
-        ui.transcriptOpen[id] = !showTr;
-        renderDrillRoom(drill, drills, ui, saved, ctx, persist);
+        const nextOpen = !Boolean(ui.transcriptOpen[id]);
+        ui.transcriptOpen[id] = nextOpen;
+        const box = document.getElementById("lsTranscriptBox");
+        if (box) box.hidden = !nextOpen;
+        trBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+        trBtn.textContent = nextOpen ? "Ẩn kịch bản (Transcript)" : "Hiện kịch bản (Transcript)";
       });
     }
 
     const subBtn = document.getElementById("lsSubmitQuiz");
     if (subBtn) {
       subBtn.addEventListener("click", () => {
+        stopPlayback();
         ui.submitted[id] = true;
         ui.transcriptOpen[id] = true;
         const okCnt = drill.questions.filter((q, qi) => ui.pickedAns[id][qi] === q.answerIdx).length;
@@ -877,6 +914,7 @@
     const retryBtn = document.getElementById("lsRetryQuiz");
     if (retryBtn) {
       retryBtn.addEventListener("click", () => {
+        stopPlayback();
         ui.pickedAns[id] = {};
         ui.submitted[id] = false;
         ui.transcriptOpen[id] = false;
@@ -902,6 +940,7 @@
     stopPlayback,
     toneNumberFromSyllable,
     extractTonePair,
+    buildTonePairMatrixPool,
     computeListeningSummary,
     buildToneQueue,
   };

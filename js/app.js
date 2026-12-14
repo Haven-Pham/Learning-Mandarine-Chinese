@@ -32,6 +32,7 @@ function say(text, rate) {
   try {
     if (typeof window._stopReadAudio === "function") window._stopReadAudio();
     if (typeof window._stopSpeakPlayback === "function") window._stopSpeakPlayback();
+    if (typeof window._stopListenPlayback === "function") window._stopListenPlayback();
     if (!("speechSynthesis" in window) || !text) return;
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text); u.lang = "zh-TW"; if (voice) u.voice = voice; u.rate = rate || 0.9; speechSynthesis.speak(u);
@@ -16847,7 +16848,7 @@ function refreshViewAfterSync() {
   if (!S.ready || isUserEditingForm()) return;
   const h = location.hash;
   const isWriteLib = h === "#luyen-viet/viet-doan" || (h === "#luyen-viet" && S.writeUI && S.writeUI.tab === "compose");
-  const isListenLib = h === "#luyen-nghe/nghe-hieu";
+  const isListenLib = h === "#luyen-nghe/nghe-hieu" || (h === "#luyen-nghe" && S.listenUI && S.listenUI.tab === "comp");
   const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep" || isWriteLib || isListenLib;
   if (isRefreshable) route({ preserveScroll: true });
 }
