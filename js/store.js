@@ -1,5 +1,5 @@
 // Progress storage in the browser, with backup/restore to a JSON file.
-// Uses IndexedDB; falls back to localStorage if IndexedDB is unavailable or does not answer.
+// Uses IndexedDB (waits for it even when slow); falls back to localStorage only if IndexedDB is missing, fails or never answers.
 const Store = (() => {
   const NAME = "so-hoc-tieng-hoa", VERSION = 1, STORES = ["srs", "stats", "inbox", "kv"];
   let backendP = null;
@@ -61,18 +61,73 @@ const Store = (() => {
       clear: async (store) => { cache[store].clear(); save(store); },
     };
   }
-  function backend() {
-    if (backendP) return backendP;
-    backendP = new Promise((resolve, reject) => {
+  // A slow IndexedDB must never swap in an empty localStorage store (progress looked "lost").
+  // Wait for IndexedDB; use localStorage only if it is missing, fails, or stays silent for a long time.
+  const IDB_GIVE_UP_MS = 30000;
+  function openBackend() {
+    return new Promise((resolve, reject) => {
       let done = false;
       const fallback = () => { if (done) return; done = true; try { resolve(lsBackend()); } catch (e) { reject(e); } };
-      const timer = setTimeout(fallback, 2500);
+      const timer = setTimeout(fallback, IDB_GIVE_UP_MS);
       try {
+        if (typeof indexedDB === "undefined" || !indexedDB) throw new Error("IndexedDB unavailable");
         const req = indexedDB.open(NAME, VERSION);
         req.onupgradeneeded = () => { for (const s of STORES) if (!req.result.objectStoreNames.contains(s)) req.result.createObjectStore(s); };
-        req.onsuccess = () => { if (done) return; done = true; clearTimeout(timer); resolve(idbBackend(req.result)); };
+        req.onsuccess = () => {
+          const db = req.result;
+          if (done) { try { db.close(); } catch (e) {} return; }
+          done = true; clearTimeout(timer);
+          db.onversionchange = () => { try { db.close(); } catch (e) {} };
+          resolve(idbBackend(db));
+        };
         req.onerror = () => { clearTimeout(timer); fallback(); };
       } catch (e) { clearTimeout(timer); fallback(); }
+    });
+  }
+  // Progress written to localStorage during an earlier fallback session is merged back into IndexedDB,
+  // then kept under one backup key (never deleted) so nothing studied in that session is lost.
+  const FALLBACK_BACKUP_KEY = `${NAME}:fallback-backup`;
+  async function rescueFallbackProgress(b) {
+    let ls;
+    try { ls = typeof localStorage !== "undefined" ? localStorage : null; } catch (e) { ls = null; }
+    if (!ls) return;
+    const data = { app: NAME, version: 1 };
+    const raw = {};
+    let found = false;
+    for (const s of STORES) {
+      const text = ls.getItem(`${NAME}:${s}`);
+      if (text === null) continue;
+      raw[s] = text;
+      try {
+        const obj = JSON.parse(text);
+        if (obj && typeof obj === "object" && !Array.isArray(obj)) {
+          data[s] = obj;
+          if (Object.keys(obj).length) found = true;
+        }
+      } catch (e) {}
+    }
+    if (!Object.keys(raw).length) return;
+    if (found) {
+      try { await importInto(b, data, "merge"); } catch (e) { console.warn("Could not merge fallback progress:", e); return; }
+    }
+    let previous = [];
+    try { const p = JSON.parse(ls.getItem(FALLBACK_BACKUP_KEY) || "[]"); if (Array.isArray(p)) previous = p; } catch (e) {}
+    const entry = { savedAt: new Date().toISOString(), stores: raw };
+    for (const s of Object.keys(raw)) ls.removeItem(`${NAME}:${s}`);
+    try {
+      ls.setItem(FALLBACK_BACKUP_KEY, JSON.stringify(previous.concat(found ? [entry] : []).slice(-3)));
+    } catch (e) {
+      // No room for the backup copy: put the originals back (already merged; merging again is harmless for SRS and stats).
+      for (const [s, text] of Object.entries(raw)) { try { ls.setItem(`${NAME}:${s}`, text); } catch (err) {} }
+    }
+  }
+  function backend() {
+    if (backendP) return backendP;
+    backendP = openBackend().then(async (b) => {
+      if (b.kind === "indexeddb") {
+        try { await rescueFallbackProgress(b); } catch (e) { console.warn("Fallback rescue failed:", e); }
+      }
+      return b;
     });
     return backendP;
   }
@@ -459,8 +514,10 @@ const Store = (() => {
     return merged;
   }
   async function importAll(data, mode) {
+    return importInto(await backend(), data, mode);
+  }
+  async function importInto(b, data, mode) {
     validateBackup(data);
-    const b = await backend();
     const localKv = await b.all("kv"); const localSettings = localKv.get("settings") || {};
     const keepSecrets = (v, secSrc = localSettings) => { const c = Object.assign({}, v); for (const k of SECRET_KEYS) { delete c[k]; if (secSrc && secSrc[k] !== undefined) c[k] = secSrc[k]; } return c; };
     if (data.kv && data.kv.settings) data = Object.assign({}, data, { kv: Object.assign({}, data.kv, { settings: keepSecrets(data.kv.settings) }) });
