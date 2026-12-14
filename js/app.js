@@ -2424,9 +2424,9 @@ VIEWS["trang-chu"] = () => {
             </div>
             <div class="flex items-center gap-2 flex-wrap text-xs">
               <span class="text-on-surface-variant font-medium">Gợi ý nhanh:</span>
-              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle btn-preset font-semibold" data-new="8" data-rev="30" data-gram="2" data-dict="1" data-write="5" data-traps="10" data-listen="8" data-exam="1">Tiêu chuẩn Band B</button>
-              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle btn-preset" data-new="5" data-rev="20" data-gram="1" data-dict="1" data-write="3" data-traps="5" data-listen="5" data-exam="1">Nhẹ nhàng</button>
-              <button type="button" class="px-2.5 py-1.5 rounded-lg bg-paper-card hover:bg-cinnabar-subtle text-primary border border-border-subtle btn-preset font-semibold" data-new="20" data-rev="50" data-gram="3" data-dict="2" data-write="10" data-traps="15" data-listen="12" data-exam="1">Tăng tốc</button>
+              <button type="button" class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-paper-card hover:bg-jade-subtle text-secondary border border-border-subtle btn-preset font-semibold" data-new="8" data-rev="30" data-gram="2" data-dict="1" data-write="5" data-traps="10" data-listen="8" data-exam="1">Tiêu chuẩn Band B</button>
+              <button type="button" class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface border border-border-subtle btn-preset" data-new="5" data-rev="20" data-gram="1" data-dict="1" data-write="3" data-traps="5" data-listen="5" data-exam="1">Nhẹ nhàng</button>
+              <button type="button" class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-lg bg-paper-card hover:bg-cinnabar-subtle text-primary border border-border-subtle btn-preset font-semibold" data-new="20" data-rev="50" data-gram="3" data-dict="2" data-write="10" data-traps="15" data-listen="12" data-exam="1">Tăng tốc</button>
             </div>
             <div class="flex items-center justify-between pt-2 border-t border-border-subtle">
               <span class="text-xs text-secondary font-semibold" id="goalSaveMsg" role="status"></span>
@@ -14681,25 +14681,6 @@ VIEWS["thi-thu"] = async () => {
     if (Array.isArray(savedHist)) exam.history = savedHist;
   } catch (e) {}
 
-  if (exam.pendingSection) {
-    const pSec = exam.pendingSection;
-    exam.pendingSection = null;
-    const firstR = curTest.questions.findIndex(q => q.section !== "listening");
-    exam.curQuestionIdx = (pSec === "reading" && firstR >= 0) ? firstR : 0;
-  }
-  if (exam.curQuestionIdx < 0 || exam.curQuestionIdx >= curTest.questions.length) {
-    exam.curQuestionIdx = 0;
-  }
-  const curQ = curTest.questions[exam.curQuestionIdx] || curTest.questions[0];
-  const qNum = curQ.qNum || (curQ.section === "listening" ? curQ.id : (curQ.id > 50 ? curQ.id - 50 : curQ.id));
-  if (curQ.section === "listening") tState.lastListenIdx = exam.curQuestionIdx;
-  else tState.lastReadIdx = exam.curQuestionIdx;
-
-  const curAudioKey = `${curTest.id}_${curQ.id}`;
-  if (window._examAudioState && window._examAudioState.key !== curAudioKey) {
-    stopExamAudio();
-  }
-
   const totalQ = curTest.questions.length || 100;
   const listeningQs = curTest.questions.filter(q => q.section === "listening");
   const readingQs = curTest.questions.filter(q => q.section !== "listening");
@@ -14709,6 +14690,50 @@ VIEWS["thi-thu"] = async () => {
   const totalDone = doneListening + doneReading;
   const totalUnanswered = Math.max(0, totalQ - totalDone);
   const totalFlagged = Object.keys(exam.flagged || {}).filter(k => exam.flagged[k]).length;
+
+  // Wave D3: Mistake Diagnostics, 1-Click Weak Set & Daily Exam Mission (computed before curQ for wrongOnly snap)
+  const examSavedAnalytics = (S.settings && isPlainObj(S.settings.examAnalytics)) ? S.settings.examAnalytics : {};
+  const examTodayNow = countDailyMapToday(examSavedAnalytics.dailyDone);
+  const examTargetNow = dailyExamTarget();
+  const examTodayDone = examTodayNow >= examTargetNow;
+  const examAgg = (window.ExamAnalytics && typeof window.ExamAnalytics.summarizeAggregateParts === "function")
+    ? window.ExamAnalytics.summarizeAggregateParts(examSavedAnalytics)
+    : { attemptsCount: 0, partList: [], weakestPart: null, lastWeakWords: [] };
+  const hasAttempted = totalDone > 0 || Boolean(exam.lastResult && exam.lastResult.testId === curTest.id);
+  const examAnalysis = (!exam.isExamMode && hasAttempted && window.ExamAnalytics && typeof window.ExamAnalytics.analyzeExamAttempt === "function")
+    ? window.ExamAnalytics.analyzeExamAttempt(curTest, exam.answers)
+    : null;
+  const examWeakVocab = (examAnalysis && examAnalysis.wrongQuestions.length && typeof window.ExamAnalytics.extractWeakVocabFromMistakes === "function")
+    ? window.ExamAnalytics.extractWeakVocabFromMistakes(examAnalysis.wrongQuestions, S.tocfl, S.vi, 15)
+    : [];
+  const wrongIdSet = new Set(examAnalysis ? examAnalysis.wrongIds : []);
+  if (exam.isExamMode || !examAnalysis || !examAnalysis.wrongCount) exam.wrongOnly = false;
+  const wrongIdxList = exam.wrongOnly
+    ? curTest.questions.map((q, i) => (wrongIdSet.has(q.id) ? i : -1)).filter((i) => i >= 0)
+    : [];
+
+  if (exam.pendingSection) {
+    const pSec = exam.pendingSection;
+    exam.pendingSection = null;
+    const firstR = curTest.questions.findIndex(q => q.section !== "listening");
+    exam.curQuestionIdx = (pSec === "reading" && firstR >= 0) ? firstR : 0;
+  }
+  if (exam.curQuestionIdx < 0 || exam.curQuestionIdx >= curTest.questions.length) {
+    exam.curQuestionIdx = 0;
+  }
+  if (exam.wrongOnly && wrongIdxList.length && !wrongIdSet.has(curTest.questions[exam.curQuestionIdx]?.id)) {
+    exam.curQuestionIdx = wrongIdxList[0];
+  }
+  const curWrongPos = exam.wrongOnly ? wrongIdxList.indexOf(exam.curQuestionIdx) : -1;
+  const curQ = curTest.questions[exam.curQuestionIdx] || curTest.questions[0];
+  const qNum = curQ.qNum || (curQ.section === "listening" ? curQ.id : (curQ.id > 50 ? curQ.id - 50 : curQ.id));
+  if (curQ.section === "listening") tState.lastListenIdx = exam.curQuestionIdx;
+  else tState.lastReadIdx = exam.curQuestionIdx;
+
+  const curAudioKey = `${curTest.id}_${curQ.id}`;
+  if (window._examAudioState && window._examAudioState.key !== curAudioKey) {
+    stopExamAudio();
+  }
 
   const mins = Math.floor((exam.timerLeft || 0) / 60);
   const secs = (exam.timerLeft || 0) % 60;
@@ -14856,6 +14881,9 @@ VIEWS["thi-thu"] = async () => {
           <div class="flex items-center gap-2.5 flex-wrap">
             <h1 class="font-display text-xl md:text-2xl font-bold text-on-surface font-serif m-0">Thi thử TOCFL</h1>
             <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary font-code text-xs font-bold">Band B · B1–B2</span>
+            <span id="examTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-code font-semibold ${examTodayDone ? 'bg-jade-subtle border-secondary/30 text-secondary' : 'bg-paper-base border-border-subtle text-on-surface-variant'}" title="Nhiệm vụ Thi thử & Ôn lỗi hôm nay">
+              ${examTodayDone ? `✓ Xong mục tiêu ngày (${fmt(examTodayNow)}/${fmt(examTargetNow)})` : `Hôm nay: ${fmt(examTodayNow)}/${fmt(examTargetNow)} lượt`}
+            </span>
             ${exam.subview === 'review' ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-subtle text-tertiary-container font-code text-xs font-semibold flex items-center gap-1">
               <span class="material-symbols-outlined text-[14px]">timer</span>
               <span id="examTimerDisplay">${timerStr}</span>
@@ -14892,6 +14920,46 @@ VIEWS["thi-thu"] = async () => {
 
       <!-- SUBVIEW 1: OVERVIEW (BAND B -> ĐỀ 1..5) -->
       <div class="${exam.subview === 'overview' ? 'flex' : 'hidden'} flex-col gap-4" id="viewOverview">
+        ${examAgg.attemptsCount > 0 && examAgg.partList.length ? `
+          <section id="examOverviewAnalytics" class="bg-paper-card p-5 rounded-2xl border border-border-subtle shadow-sm flex flex-col gap-3.5">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-start gap-2 min-w-0">
+                <span class="w-1.5 h-5 mt-0.5 rounded-full bg-secondary shrink-0"></span>
+                <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Chẩn đoán điểm yếu TOCFL (${fmt(examAgg.attemptsCount)} lượt nộp bài)</h2>
+              </div>
+              ${examAgg.weakestPart ? `
+                <a href="${examAgg.weakestPart.actionHref}" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-cinnabar-subtle border border-primary/25 text-primary hover:bg-primary-container hover:text-on-primary text-xs font-semibold no-underline inline-flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">target</span>
+                  <span>Bổ sung phần yếu nhất (${esc(examAgg.weakestPart.shortLabel)}): ${esc(examAgg.weakestPart.actionLabel)}</span>
+                </a>
+              ` : ""}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${examAgg.partList.map((p) => {
+                const isWeak = examAgg.weakestPart && examAgg.weakestPart.key === p.key;
+                return `
+                  <div class="p-3 rounded-xl border ${isWeak ? 'bg-cinnabar-subtle border-primary/30' : 'bg-paper-base border-border-subtle'} flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between gap-1 text-xs">
+                      <span class="font-semibold text-on-surface truncate">${esc(p.shortLabel)}</span>
+                      <span class="font-code font-bold ${p.pct >= 70 ? 'text-secondary' : 'text-primary'}">${p.pct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                      <div class="h-full ${p.pct >= 70 ? 'bg-secondary' : 'bg-primary-container'} rounded-full" style="width:${p.pct}%"></div>
+                    </div>
+                    <div class="text-[11px] font-code text-on-surface-variant">${fmt(p.ok)}/${fmt(p.total)} câu đúng</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            ${examAgg.lastWeakWords.length ? `
+              <div class="flex items-center gap-1.5 flex-wrap pt-1 border-t border-border-subtle text-xs">
+                <span class="font-semibold text-on-surface-variant mr-1">Từ yếu gần nhất:</span>
+                ${examAgg.lastWeakWords.slice(0, 10).map((w) => `<a href="#tu/${encodeURIComponent(w)}" class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-full bg-paper-base border border-border-subtle text-on-surface hover:border-primary/40 hover:text-primary font-serif font-semibold no-underline inline-flex items-center" lang="zh-Hant">${esc(w)}</a>`).join("")}
+                <a href="#hoc/tu-yeu" class="min-h-[44px] sm:min-h-[34px] px-3 py-1.5 rounded-full bg-jade-subtle border border-secondary/30 text-secondary font-semibold no-underline inline-flex items-center ml-auto">Ôn ghép từ yếu →</a>
+              </div>
+            ` : ""}
+          </section>
+        ` : ""}
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wide flex items-center gap-1.5">
             <span class="w-1.5 h-4 rounded-full bg-primary-container inline-block"></span>
@@ -14940,20 +15008,91 @@ VIEWS["thi-thu"] = async () => {
 
       <!-- SUBVIEW 2: EXAM WORKSTATION -->
       <div class="${exam.subview === 'review' ? 'flex' : 'hidden'} flex-col gap-space-md" id="viewReview">
-        ${exam.lastResult && exam.lastResult.testId === curTest.id && !exam.isExamMode ? `
-          <div class="bg-paper-card p-space-md rounded-2xl border-2 border-secondary shadow-sm flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-            <div>
-              <span class="px-2 py-0.5 rounded-full bg-secondary text-white text-xs font-bold">KẾT QUẢ SC-TOP</span>
-              <span class="font-headline-md text-sm font-bold text-on-surface ml-2">${esc(exam.lastResult.level)}</span>
-              <p class="text-xs text-on-surface-variant mt-1 mb-0">
-                Đúng <strong>${exam.lastResult.score}/${exam.lastResult.total}</strong> (${exam.lastResult.pct}%) ·
-                Nghe: <strong>${exam.lastResult.listenScaled}/80</strong> (${exam.lastResult.listenCorrect}/${listeningQs.length}) ·
-                Đọc: <strong>${exam.lastResult.readScaled}/80</strong> (${exam.lastResult.readCorrect}/${readingQs.length})
-              </p>
+        ${!exam.isExamMode && examAnalysis ? `
+          <section id="examDiagnosisCard" class="bg-paper-card p-5 rounded-2xl border-2 border-secondary shadow-sm flex flex-col gap-4">
+            <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+              <div>
+                ${exam.lastResult && exam.lastResult.testId === curTest.id ? `
+                  <span class="px-2.5 py-0.5 rounded-full bg-secondary text-white text-xs font-bold">KẾT QUẢ SC-TOP</span>
+                  <span class="font-headline-md text-sm font-bold text-on-surface ml-2">${esc(exam.lastResult.level)}</span>
+                  <p class="text-xs text-on-surface-variant mt-1 mb-0">
+                    Đúng <strong>${exam.lastResult.score}/${exam.lastResult.total}</strong> (${exam.lastResult.pct}%) ·
+                    Nghe: <strong>${exam.lastResult.listenScaled}/80</strong> (${exam.lastResult.listenCorrect}/${listeningQs.length}) ·
+                    Đọc: <strong>${exam.lastResult.readScaled}/80</strong> (${exam.lastResult.readCorrect}/${readingQs.length})
+                  </p>
+                ` : `
+                  <span class="px-2.5 py-0.5 rounded-full bg-jade-subtle text-secondary text-xs font-bold">PHÂN TÍCH ĐỀ THI</span>
+                  <span class="font-headline-md text-sm font-bold text-on-surface ml-2">Đúng ${fmt(examAnalysis.correct)}/${fmt(examAnalysis.total)} (${examAnalysis.pct}%) · ${fmt(examAnalysis.wrongCount)} câu cần ôn</span>
+                `}
+              </div>
+              <button type="button" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-bold cursor-pointer shrink-0" id="btnRetakeFromBanner">Làm lại đề này</button>
             </div>
-            <button type="button" class="min-h-[38px] px-3.5 py-1.5 rounded-lg bg-primary-container hover:bg-primary text-white text-xs font-bold cursor-pointer shrink-0" id="btnRetakeFromBanner">Làm lại đề này</button>
-          </div>
-        ` : ''}
+
+            <!-- 4-Part Diagnostic Breakdown -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              ${examAnalysis.partList.map((p) => {
+                const isWeak = examAnalysis.weakestPart && examAnalysis.weakestPart.key === p.key;
+                return `
+                  <div class="p-3 rounded-xl border ${isWeak ? 'bg-cinnabar-subtle border-primary/30' : 'bg-paper-base border-border-subtle'} flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between gap-1 text-xs">
+                      <span class="font-semibold text-on-surface truncate">${esc(p.shortLabel)}</span>
+                      <span class="font-code font-bold ${p.pct >= 70 ? 'text-secondary' : 'text-primary'}">${p.pct}%</span>
+                    </div>
+                    <div class="w-full h-1.5 rounded-full bg-surface-container overflow-hidden">
+                      <div class="h-full ${p.pct >= 70 ? 'bg-secondary' : 'bg-primary-container'} rounded-full" style="width:${p.pct}%"></div>
+                    </div>
+                    <div class="text-[11px] font-code text-on-surface-variant">Đúng ${fmt(p.ok)}/${fmt(p.total)} · Sai/bỏ ${fmt(p.wrong + p.unanswered)}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <!-- 1-Click Mistake Drill & Weak Vocab Deck Builder -->
+            <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle">
+              ${examAnalysis.wrongCount > 0 ? `
+                <button type="button" id="btnToggleWrongOnly" aria-pressed="${exam.wrongOnly ? 'true' : 'false'}" class="min-h-[44px] px-4 py-2 rounded-xl text-xs font-semibold border cursor-pointer inline-flex items-center gap-1.5 transition-colors ${exam.wrongOnly ? 'bg-primary-container text-on-primary border-primary-container' : 'bg-cinnabar-subtle text-primary border-primary/30 hover:bg-primary-container hover:text-on-primary'}">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">${exam.wrongOnly ? 'filter_alt_off' : 'filter_alt'}</span>
+                  <span>${exam.wrongOnly ? `Đang lọc ${fmt(examAnalysis.wrongCount)} câu sai (Bấm để hiện tất cả)` : `Ôn lại ${fmt(examAnalysis.wrongCount)} câu sai ngay`}</span>
+                </button>
+              ` : ""}
+              ${examWeakVocab.length > 0 ? `
+                <button type="button" id="btnBuildWeakDeck" class="min-h-[44px] px-4 py-2 rounded-xl bg-jade-subtle text-secondary border border-secondary/30 hover:bg-secondary hover:text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">library_add</span>
+                  <span>Tạo bộ ôn yếu 1 chạm (${fmt(examWeakVocab.length)} từ → SRS)</span>
+                </button>
+              ` : ""}
+              ${examAnalysis.weakestPart ? `
+                <a href="${examAnalysis.weakestPart.actionHref}" id="btnExamWeakPartAction" class="min-h-[44px] px-4 py-2 rounded-xl bg-paper-base border border-border-subtle text-on-surface hover:border-primary/40 hover:text-primary text-xs font-semibold no-underline inline-flex items-center gap-1.5 transition-colors">
+                  <span class="material-symbols-outlined text-[17px]" aria-hidden="true">school</span>
+                  <span>${esc(examAnalysis.weakestPart.actionLabel)}</span>
+                </a>
+              ` : ""}
+              <span id="weakDeckStatusMsg" role="status" class="text-xs font-semibold text-secondary"></span>
+            </div>
+
+            ${examWeakVocab.length > 0 ? `
+              <div class="flex flex-col gap-1.5">
+                <div class="text-xs font-semibold text-on-surface-variant">Từ vựng TOCFL xuất hiện nhiều nhất trong các câu sai/bỏ trống:</div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  ${examWeakVocab.slice(0, 12).map((v) => `
+                    <a href="#tu/${encodeURIComponent(v.w)}" class="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-full bg-paper-base border border-border-subtle hover:border-primary/40 text-xs no-underline inline-flex items-center gap-1.5" title="${esc(v.vn || v.py)} (${esc(v.sampleQNums.join(', '))})">
+                      <span class="font-serif font-bold text-on-surface" lang="zh-Hant">${esc(v.w)}</span>
+                      <span class="font-code text-[11px] text-primary">${esc(v.band)}</span>
+                      ${v.qCount > 1 ? `<span class="font-code text-[10px] text-on-surface-variant">×${v.qCount}</span>` : ""}
+                    </a>
+                  `).join("")}
+                </div>
+              </div>
+            ` : ""}
+          </section>
+        ` : (!exam.isExamMode && !hasAttempted ? `
+          <section class="bg-paper-card p-4 rounded-2xl border border-border-subtle shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="text-xs text-on-surface-variant">
+              <strong class="text-on-surface">Chế độ xem đáp án &amp; lời thoại</strong> — Hãy bấm làm đề và nộp bài để nhận phân tích điểm yếu theo 4 phần TOCFL &amp; tạo bộ ôn yếu 1 chạm.
+            </div>
+            <button type="button" id="btnStartFromReviewNotice" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container hover:bg-primary text-on-primary text-xs font-bold cursor-pointer shrink-0">Bắt đầu làm đề này</button>
+          </section>
+        ` : '')}
 
         <!-- Compact 2-Section Switcher (Nghe | Đọc) -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -15080,16 +15219,21 @@ VIEWS["thi-thu"] = async () => {
 
               <!-- Prev / Flag / Next -->
               <div class="flex items-center justify-between gap-2 pt-3 border-t border-border-subtle flex-wrap">
-                <button type="button" class="min-h-[40px] px-3.5 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center gap-1 cursor-pointer ${exam.curQuestionIdx === 0 ? 'opacity-40 cursor-not-allowed' : ''}" id="btnPrevQ" ${exam.curQuestionIdx === 0 ? 'disabled' : ''}>
-                  <span class="material-symbols-outlined text-[16px]">arrow_back</span> Câu trước
+                ${(() => {
+                  const prevDis = exam.wrongOnly ? (curWrongPos <= 0) : (exam.curQuestionIdx === 0);
+                  const nextDis = exam.wrongOnly ? (curWrongPos < 0 || curWrongPos >= wrongIdxList.length - 1) : (exam.curQuestionIdx >= totalQ - 1);
+                  return `
+                <button type="button" class="min-h-[44px] px-3.5 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-semibold flex items-center gap-1 cursor-pointer ${prevDis ? 'opacity-40 cursor-not-allowed' : ''}" id="btnPrevQ" ${prevDis ? 'disabled' : ''}>
+                  <span class="material-symbols-outlined text-[16px]">arrow_back</span> ${exam.wrongOnly ? 'Câu sai trước' : 'Câu trước'}
                 </button>
-                <button type="button" class="min-h-[40px] px-3 py-2 rounded-lg ${exam.flagged && exam.flagged[curQ.id] ? 'bg-amber-subtle text-tertiary-container font-semibold' : 'bg-surface-container text-on-surface'} text-xs flex items-center gap-1 cursor-pointer" id="flag-btn">
+                <button type="button" class="min-h-[44px] px-3 py-2 rounded-lg ${exam.flagged && exam.flagged[curQ.id] ? 'bg-amber-subtle text-tertiary-container font-semibold' : 'bg-surface-container text-on-surface'} text-xs flex items-center gap-1 cursor-pointer" id="flag-btn">
                   <span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' ${exam.flagged && exam.flagged[curQ.id] ? 1 : 0};">flag</span>
                   <span>${exam.flagged && exam.flagged[curQ.id] ? 'Đã đánh dấu' : 'Đánh dấu'}</span>
                 </button>
-                <button type="button" class="min-h-[40px] px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold flex items-center gap-1 cursor-pointer ${exam.curQuestionIdx >= totalQ - 1 ? 'opacity-40 cursor-not-allowed' : ''}" id="btnNextQ" ${exam.curQuestionIdx >= totalQ - 1 ? 'disabled' : ''}>
-                  Câu tiếp <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
-                </button>
+                <button type="button" class="min-h-[44px] px-4 py-2 rounded-lg bg-primary-container hover:bg-primary text-on-primary text-xs font-semibold flex items-center gap-1 cursor-pointer ${nextDis ? 'opacity-40 cursor-not-allowed' : ''}" id="btnNextQ" ${nextDis ? 'disabled' : ''}>
+                  ${exam.wrongOnly ? `Câu sai tiếp (${Math.max(1, curWrongPos + 1)}/${wrongIdxList.length})` : 'Câu tiếp'} <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
+                </button>`;
+                })()}
               </div>
             </div>
           </section>
@@ -15098,14 +15242,20 @@ VIEWS["thi-thu"] = async () => {
           <aside class="lg:col-span-4 flex flex-col gap-space-md">
             <div class="bg-paper-card p-space-md rounded-2xl shadow-sm border border-border-subtle flex flex-col gap-3">
               <div class="flex items-center justify-between flex-wrap gap-2">
-                <h3 class="font-headline-md text-sm font-bold text-on-surface m-0">Phiếu trả lời (${totalDone}/${totalQ})</h3>
+                <h3 class="font-headline-md text-sm font-bold text-on-surface m-0">${exam.wrongOnly ? `Lọc câu sai (${wrongIdxList.length})` : `Phiếu trả lời (${totalDone}/${totalQ})`}</h3>
                 <div class="flex items-center gap-1 bg-surface-container p-0.5 rounded-lg text-xs">
                   <button type="button" class="px-2 py-1 rounded font-semibold cursor-pointer ${activeSheetSec === 'listening' ? 'bg-paper-card text-primary shadow-sm' : 'text-on-surface-variant'}" data-sheet-sec="listening">Nghe (${doneListening}/${listeningQs.length})</button>
                   <button type="button" class="px-2 py-1 rounded font-semibold cursor-pointer ${activeSheetSec === 'reading' ? 'bg-paper-card text-secondary shadow-sm' : 'text-on-surface-variant'}" data-sheet-sec="reading">Đọc (${doneReading}/${readingQs.length})</button>
                 </div>
               </div>
               <div class="grid grid-cols-5 sm:grid-cols-10 lg:grid-cols-5 gap-1.5">
-                ${activeSheetSec === 'listening' ? renderQGrid(listeningQs, true) : renderQGrid(readingQs, false)}
+                ${(() => {
+                  const baseQs = activeSheetSec === 'listening' ? listeningQs : readingQs;
+                  const sheetQs = exam.wrongOnly ? baseQs.filter((q) => wrongIdSet.has(q.id)) : baseQs;
+                  return sheetQs.length
+                    ? renderQGrid(sheetQs, activeSheetSec === 'listening')
+                    : `<div class="col-span-full p-3 text-center text-xs text-secondary font-semibold bg-jade-subtle rounded-lg">✓ Phần này không có câu sai nào!</div>`;
+                })()}
               </div>
               <div class="flex items-center justify-between gap-2 pt-2 border-t border-border-subtle">
                 <button type="button" class="min-h-[40px] flex-1 py-1.5 px-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface text-xs font-medium cursor-pointer" id="btn-unanswered-filter">Câu chưa làm (${totalUnanswered})</button>
@@ -15204,7 +15354,13 @@ VIEWS["thi-thu"] = async () => {
       stopExamAudio();
       examGo(true);
       exam.sheetSection = "auto";
-      exam.curQuestionIdx = (tState.lastListenIdx >= 0 && tState.lastListenIdx < firstReadIdx) ? tState.lastListenIdx : 0;
+      if (exam.wrongOnly) {
+        const firstWrongL = curTest.questions.findIndex((q) => q.section === "listening" && wrongIdSet.has(q.id));
+        if (firstWrongL >= 0) exam.curQuestionIdx = firstWrongL;
+        else { if (typeof showToast === "function") showToast("Phần Nghe không có câu sai nào!"); return; }
+      } else {
+        exam.curQuestionIdx = (tState.lastListenIdx >= 0 && tState.lastListenIdx < firstReadIdx) ? tState.lastListenIdx : 0;
+      }
       return VIEWS["thi-thu"]();
     };
   }
@@ -15213,7 +15369,13 @@ VIEWS["thi-thu"] = async () => {
       stopExamAudio();
       examGo(true);
       exam.sheetSection = "auto";
-      exam.curQuestionIdx = (tState.lastReadIdx >= firstReadIdx && tState.lastReadIdx < totalQ) ? tState.lastReadIdx : firstReadIdx;
+      if (exam.wrongOnly) {
+        const firstWrongR = curTest.questions.findIndex((q) => q.section !== "listening" && wrongIdSet.has(q.id));
+        if (firstWrongR >= 0) exam.curQuestionIdx = firstWrongR;
+        else { if (typeof showToast === "function") showToast("Phần Đọc không có câu sai nào!"); return; }
+      } else {
+        exam.curQuestionIdx = (tState.lastReadIdx >= firstReadIdx && tState.lastReadIdx < totalQ) ? tState.lastReadIdx : firstReadIdx;
+      }
       return VIEWS["thi-thu"]();
     };
   }
@@ -15226,6 +15388,7 @@ VIEWS["thi-thu"] = async () => {
     btn.onclick = () => {
       stopExamAudio();
       exam.testId = btn.dataset.quickTest;
+      exam.wrongOnly = false;
       examGo(true);
       exam.sheetSection = "auto";
       exam.curQuestionIdx = 0;
@@ -15243,12 +15406,129 @@ VIEWS["thi-thu"] = async () => {
 
   if ($("#btnPrevQ")) {
     $("#btnPrevQ").onclick = () => {
+      if (exam.wrongOnly && wrongIdxList.length) {
+        const pos = curWrongPos > 0 ? curWrongPos - 1 : 0;
+        if (wrongIdxList[pos] !== undefined && wrongIdxList[pos] !== exam.curQuestionIdx) {
+          stopExamAudio(); exam.curQuestionIdx = wrongIdxList[pos]; exam.sheetSection = "auto"; return VIEWS["thi-thu"]();
+        }
+        return;
+      }
       if (exam.curQuestionIdx > 0) { stopExamAudio(); exam.curQuestionIdx--; exam.sheetSection = "auto"; return VIEWS["thi-thu"](); }
     };
   }
   if ($("#btnNextQ")) {
     $("#btnNextQ").onclick = () => {
+      if (exam.wrongOnly && wrongIdxList.length) {
+        const pos = curWrongPos >= 0 && curWrongPos < wrongIdxList.length - 1 ? curWrongPos + 1 : 0;
+        if (wrongIdxList[pos] !== undefined && wrongIdxList[pos] !== exam.curQuestionIdx) {
+          stopExamAudio(); exam.curQuestionIdx = wrongIdxList[pos]; exam.sheetSection = "auto"; return VIEWS["thi-thu"]();
+        }
+        return;
+      }
       if (exam.curQuestionIdx < curTest.questions.length - 1) { stopExamAudio(); exam.curQuestionIdx++; exam.sheetSection = "auto"; return VIEWS["thi-thu"](); }
+    };
+  }
+  if ($("#btnToggleWrongOnly")) {
+    $("#btnToggleWrongOnly").onclick = () => {
+      if (!examAnalysis || !examAnalysis.wrongCount) return;
+      exam.wrongOnly = !exam.wrongOnly;
+      if (exam.wrongOnly) {
+        const firstWrongIdx = curTest.questions.findIndex((q) => wrongIdSet.has(q.id));
+        if (firstWrongIdx >= 0) exam.curQuestionIdx = firstWrongIdx;
+        exam.sheetSection = "auto";
+      }
+      VIEWS["thi-thu"]();
+    };
+  }
+  if ($("#btnBuildWeakDeck")) {
+    $("#btnBuildWeakDeck").onclick = async () => {
+      const btn = $("#btnBuildWeakDeck");
+      const msg = $("#weakDeckStatusMsg");
+      if (!examWeakVocab.length || (btn && btn.disabled)) return;
+      if (btn) btn.disabled = true;
+      try {
+        if (!S.inbox) S.inbox = new Map();
+        const wordsToAdd = examWeakVocab.slice(0, 15);
+        try { await Promise.all([ensureVi(wordsToAdd.map((x) => x.w)), ensureRich(wordsToAdd.map((x) => x.w))]); } catch (e) {}
+        let added = 0;
+        const nowTs = Date.now();
+        const srcLabel = `Sai ở Thi thử TOCFL · ${curTest.shortTitle || curTest.title || "Band B"}`;
+        for (const item of wordsToAdd) {
+          const twWord = typeof toTraditionalTw === "function" ? toTraditionalTw(item.w) : item.w;
+          const id = typeof findOrCreateInboxKey === "function" ? findOrCreateInboxKey(twWord) : `w_${twWord}`;
+          const prevInbox = S.inbox.get(id);
+          const viRec = (S.vi && S.vi.get(twWord)) || {};
+          const dictVn = typeof viRec === "string" ? viRec : (viRec.vn || item.vn || "");
+          const ngArr = Array.isArray(viRec.ng) && viRec.ng.length ? viRec.ng : (dictVn ? [dictVn] : []);
+          const entry = {
+            id,
+            w: twWord,
+            py: (prevInbox && prevInbox.py) || (typeof viRec === "object" && viRec.py) || item.py || (typeof pyOf === "function" ? pyOf(twWord) : ""),
+            hv: (prevInbox && prevInbox.hv) || (typeof viRec === "object" && viRec.hv) || "",
+            pos: (prevInbox && prevInbox.pos) || (typeof viRec === "object" && viRec.pos) || "",
+            ng: (prevInbox && Array.isArray(prevInbox.ng) && prevInbox.ng.length) ? prevInbox.ng : ngArr,
+            where: (prevInbox && prevInbox.where) ? prevInbox.where : srcLabel,
+            note: (prevInbox && prevInbox.note) ? prevInbox.note : dictVn,
+            at: (prevInbox && prevInbox.at) || nowTs
+          };
+          await Store.put("inbox", id, entry);
+          S.inbox.set(id, entry);
+          // Sync into learning queue WITHOUT calling Store.incrementStats (no fake SRS mission credit!)
+          const note = typeof syncInboxWordToLearning === "function" ? syncInboxWordToLearning(entry, false) : S.noteByWord.get(twWord);
+          if (note && S.srs) {
+            const types = typeof typesOf === "function" ? typesOf(note) : [["rec"]];
+            const firstType = types[0] ? types[0][0] : "rec";
+            const cid = cardId(note, firstType);
+            const prevCard = S.srs.get(cid);
+            let nextCard;
+            if (!prevCard || prevCard.state === "new") {
+              nextCard = typeof scheduleLevel === "function"
+                ? scheduleLevel(prevCard, 1, nowTs)
+                : { due: nowTs, ivl: 0, reps: 0, ease: 250, lapses: 1, state: 0, lvl: 1 };
+              nextCard.w = note.w;
+              nextCard.due = nowTs;
+              nextCard.lapses = Math.max(1, Number(nextCard.lapses) || 0);
+              nextCard.firstSeen = nowTs;
+            } else {
+              nextCard = Object.assign({}, prevCard, {
+                due: Math.min(Number(prevCard.due) || nowTs, nowTs),
+                lapses: Math.max(1, Number(prevCard.lapses) || 0),
+                last: Math.max(Number(prevCard.last) || 0, nowTs)
+              });
+            }
+            S.srs.set(cid, nextCard);
+            if (S.cards) S.cards.set(cid, nextCard);
+            await Store.put("srs", cid, nextCard);
+          }
+          added++;
+        }
+        const deckLogKey = `${curTest.id}:${examAnalysis ? examAnalysis.wrongIds.length : 0}:${dayKey(nowTs)}`;
+        if (exam._weakDeckLoggedKey !== deckLogKey && window.ExamAnalytics && typeof window.ExamAnalytics.recordExamReviewAction === "function") {
+          if (!isPlainObj(S.settings)) S.settings = {};
+          S.settings.examAnalytics = window.ExamAnalytics.recordExamReviewAction(S.settings.examAnalytics, nowTs);
+          exam._weakDeckLoggedKey = deckLogKey;
+        }
+        await saveSettings().catch(() => {});
+        updateBadge();
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+        const pill = document.getElementById("examTodayGoalPill");
+        if (pill) {
+          const exNow = countDailyMapToday(S.settings && S.settings.examAnalytics && S.settings.examAnalytics.dailyDone);
+          const exTgt = dailyExamTarget();
+          const exDone = exNow >= exTgt;
+          pill.className = `inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-code font-semibold ${exDone ? 'bg-jade-subtle border-secondary/30 text-secondary' : 'bg-paper-base border-border-subtle text-on-surface-variant'}`;
+          pill.textContent = exDone ? `✓ Xong mục tiêu ngày (${fmt(exNow)}/${fmt(exTgt)})` : `Hôm nay: ${fmt(exNow)}/${fmt(exTgt)} lượt`;
+        }
+        if (msg) {
+          msg.innerHTML = `✓ Đã nạp ${fmt(added)} từ yếu vào Hộp từ &amp; SRS! <a href="#hoc/tu-yeu" class="text-primary underline font-bold ml-1">Mở phiên ghép từ yếu →</a>`;
+        }
+        if (typeof showToast === "function") showToast(`Đã tạo bộ ôn yếu ${fmt(added)} từ vào Hộp từ & hàng đợi SRS!`);
+      } catch (err) {
+        console.error("Failed to build weak deck:", err);
+        if (msg) msg.textContent = "⚠ Không nạp được bộ ôn yếu, vui lòng thử lại.";
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     };
   }
   if ($("#flag-btn")) {
@@ -15288,6 +15568,7 @@ VIEWS["thi-thu"] = async () => {
       const tid = btn.dataset.startExam;
       const sec = btn.dataset.startSec || "listening";
       exam.testId = tid;
+      exam.wrongOnly = false;
       examGo(true);
       exam.sheetSection = "auto";
       exam.isExamMode = true;
@@ -15304,6 +15585,7 @@ VIEWS["thi-thu"] = async () => {
       stopExamAudio();
       const tid = btn.dataset.reviewExam;
       exam.testId = tid;
+      exam.wrongOnly = false;
       examGo(true);
       exam.sheetSection = "auto";
       exam.isExamMode = false;
@@ -15321,58 +15603,79 @@ VIEWS["thi-thu"] = async () => {
   });
 
   async function doSubmitExam() {
-    stopExamAudio();
-    let listenCorrect = 0, readCorrect = 0;
-    for (const q of listeningQs) if (exam.answers[q.id] === q.ans) listenCorrect++;
-    for (const q of readingQs) if (exam.answers[q.id] === q.ans) readCorrect++;
-    const correct = listenCorrect + readCorrect;
-    const total = curTest.questions.length;
-    const pct = Math.round((correct / Math.max(1, total)) * 100);
-    const listenScaled = (curTest.scoreTableListen && curTest.scoreTableListen[String(listenCorrect)] !== undefined)
-      ? curTest.scoreTableListen[String(listenCorrect)]
-      : Math.round((listenCorrect / Math.max(1, listeningQs.length)) * 80);
-    const readScaled = (curTest.scoreTableRead && curTest.scoreTableRead[String(readCorrect)] !== undefined)
-      ? curTest.scoreTableRead[String(readCorrect)]
-      : Math.round((readCorrect / Math.max(1, readingQs.length)) * 80);
+    if (!exam.isExamMode || exam._submitting) return;
+    exam._submitting = true;
+    if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
+    const confBtn = $("#modal-confirm-btn");
+    if (confBtn) confBtn.disabled = true;
+    try {
+      stopExamAudio();
+      let listenCorrect = 0, readCorrect = 0;
+      for (const q of listeningQs) if (exam.answers[q.id] === q.ans) listenCorrect++;
+      for (const q of readingQs) if (exam.answers[q.id] === q.ans) readCorrect++;
+      const correct = listenCorrect + readCorrect;
+      const total = curTest.questions.length;
+      const pct = Math.round((correct / Math.max(1, total)) * 100);
+      const listenScaled = (curTest.scoreTableListen && curTest.scoreTableListen[String(listenCorrect)] !== undefined)
+        ? curTest.scoreTableListen[String(listenCorrect)]
+        : Math.round((listenCorrect / Math.max(1, listeningQs.length)) * 80);
+      const readScaled = (curTest.scoreTableRead && curTest.scoreTableRead[String(readCorrect)] !== undefined)
+        ? curTest.scoreTableRead[String(readCorrect)]
+        : Math.round((readCorrect / Math.max(1, readingQs.length)) * 80);
 
-    const listenBand = listenScaled >= 61 ? "B2 (高階級)" : (listenScaled >= 46 ? "B1 (進階級)" : "Chưa đạt B1");
-    const readBand = readScaled >= 64 ? "B2 (高階級)" : (readScaled >= 48 ? "B1 (進階級)" : "Chưa đạt B1");
-    let level = "Chưa đạt Band B";
-    if (listenScaled >= 61 && readScaled >= 64) level = "Đạt TOCFL B2 (高階級 • Cấp 4)";
-    else if (listenScaled >= 46 && readScaled >= 48) level = "Đạt TOCFL B1 (進階級 • Cấp 3)";
-    else if (listenScaled >= 46 || readScaled >= 48) level = `Đạt 1 kỹ năng (Nghe: ${listenBand} • Đọc: ${readBand})`;
+      const listenBand = listenScaled >= 61 ? "B2 (高階級)" : (listenScaled >= 46 ? "B1 (進階級)" : "Chưa đạt B1");
+      const readBand = readScaled >= 64 ? "B2 (高階級)" : (readScaled >= 48 ? "B1 (進階級)" : "Chưa đạt B1");
+      let level = "Chưa đạt Band B";
+      if (listenScaled >= 61 && readScaled >= 64) level = "Đạt TOCFL B2 (高階級 • Cấp 4)";
+      else if (listenScaled >= 46 && readScaled >= 48) level = "Đạt TOCFL B1 (進階級 • Cấp 3)";
+      else if (listenScaled >= 46 || readScaled >= 48) level = `Đạt 1 kỹ năng (Nghe: ${listenBand} • Đọc: ${readBand})`;
 
-    const attempt = {
-      testId: curTest.id,
-      testTitle: curTest.title,
-      date: new Date().toLocaleDateString("vi-VN") + " " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
-      score: correct,
-      total,
-      pct,
-      listenCorrect,
-      readCorrect,
-      listenScaled,
-      readScaled,
-      listenBand,
-      readBand,
-      detail: `Nghe ${listenScaled}/80 (${listenCorrect}/${listeningQs.length}) • Đọc ${readScaled}/80 (${readCorrect}/${readingQs.length})`,
-      level
-    };
+      const attempt = {
+        testId: curTest.id,
+        testTitle: curTest.title,
+        date: new Date().toLocaleDateString("vi-VN") + " " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
+        score: correct,
+        total,
+        pct,
+        listenCorrect,
+        readCorrect,
+        listenScaled,
+        readScaled,
+        listenBand,
+        readBand,
+        detail: `Nghe ${listenScaled}/80 (${listenCorrect}/${listeningQs.length}) • Đọc ${readScaled}/80 (${readCorrect}/${readingQs.length})`,
+        level
+      };
 
-    exam.lastResult = attempt;
-    exam.history = exam.history || [];
-    exam.history.unshift(attempt);
-    exam.isExamMode = false;
-    tState.isExamMode = false;
-    try { await Store.put("kv", "tocfl_history", exam.history); } catch (e) {}
+      exam.lastResult = attempt;
+      exam.history = exam.history || [];
+      exam.history.unshift(attempt);
+      exam.isExamMode = false;
+      tState.isExamMode = false;
+      exam.wrongOnly = false;
+      try { await Store.put("kv", "tocfl_history", exam.history); } catch (e) {}
+      if (window.ExamAnalytics && typeof window.ExamAnalytics.analyzeExamAttempt === "function") {
+        const subAnalysis = window.ExamAnalytics.analyzeExamAttempt(curTest, exam.answers);
+        const subWeak = window.ExamAnalytics.extractWeakVocabFromMistakes(subAnalysis.wrongQuestions, S.tocfl, S.vi, 15);
+        if (!isPlainObj(S.settings)) S.settings = {};
+        S.settings.examAnalytics = window.ExamAnalytics.recordExamSubmission(S.settings.examAnalytics, subAnalysis, subWeak, Date.now());
+        try { await saveSettings(); } catch (e) {}
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+      }
 
-    VIEWS["thi-thu"]();
+      VIEWS["thi-thu"]();
+    } finally {
+      exam._submitting = false;
+      if (confBtn) confBtn.disabled = false;
+    }
   }
 
   const resetCurrentExam = () => {
     stopExamAudio();
     exam.isExamMode = true;
     tState.isExamMode = true;
+    exam.wrongOnly = false;
+    exam._weakDeckLoggedKey = "";
     exam.curQuestionIdx = 0;
     exam.sheetSection = "auto";
     tState.answers = exam.answers = {};
@@ -15385,6 +15688,7 @@ VIEWS["thi-thu"] = async () => {
 
   if ($("#btnRetakeExam")) $("#btnRetakeExam").onclick = resetCurrentExam;
   if ($("#btnRetakeFromBanner")) $("#btnRetakeFromBanner").onclick = resetCurrentExam;
+  if ($("#btnStartFromReviewNotice")) $("#btnStartFromReviewNotice").onclick = resetCurrentExam;
   if ($("#btnOpenHistory")) $("#btnOpenHistory").onclick = () => { exam.historyModalOpen = true; VIEWS["thi-thu"](); };
   if ($("#btnCloseHistory")) $("#btnCloseHistory").onclick = () => { exam.historyModalOpen = false; VIEWS["thi-thu"](); };
 
@@ -16398,17 +16702,17 @@ VIEWS["cai-dat"] = () => {
 
         <!-- Goal Presets Recommendation -->
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-          <button type="button" class="btn-setting-preset p-3 rounded-xl border border-border-subtle bg-jade-subtle text-secondary text-left text-xs font-medium hover:bg-secondary-fixed transition-all" data-preset-new="8" data-preset-rev="30" data-preset-gram="2" data-preset-dict="1">
+          <button type="button" class="btn-setting-preset p-3 rounded-xl border border-border-subtle bg-jade-subtle text-secondary text-left text-xs font-medium hover:bg-secondary-fixed transition-all" data-preset-new="8" data-preset-rev="30" data-preset-gram="2" data-preset-dict="1" data-preset-write="5" data-preset-traps="10" data-preset-listen="8" data-preset-exam="1">
             <div class="font-bold">🎯 Band B Khuyến nghị</div>
-            <div class="text-xs opacity-85 mt-0.5">8 từ mới • 30 ôn • 2 ngữ pháp • 1 chính tả</div>
+            <div class="text-xs opacity-85 mt-0.5">8 mới • 30 ôn • 2 NP • 1 CT • 5 viết • 10 bẫy • 8 tai</div>
           </button>
-          <button type="button" class="btn-setting-preset p-3 rounded-xl border border-border-subtle bg-surface-container-low text-on-surface text-left text-xs font-medium hover:bg-surface-container transition-all" data-preset-new="5" data-preset-rev="20" data-preset-gram="1" data-preset-dict="1">
+          <button type="button" class="btn-setting-preset p-3 rounded-xl border border-border-subtle bg-surface-container-low text-on-surface text-left text-xs font-medium hover:bg-surface-container transition-all" data-preset-new="5" data-preset-rev="20" data-preset-gram="1" data-preset-dict="1" data-preset-write="3" data-preset-traps="5" data-preset-listen="5" data-preset-exam="1">
             <div class="font-bold">🌱 Nhẹ nhàng duy trì</div>
-            <div class="text-xs text-on-surface-variant mt-0.5">5 từ mới • 20 ôn • 1 ngữ pháp • 1 chính tả</div>
+            <div class="text-xs text-on-surface-variant mt-0.5">5 mới • 20 ôn • 1 NP • 1 CT • 3 viết • 5 bẫy • 5 tai</div>
           </button>
-          <button type="button" class="btn-setting-preset p-3 rounded-xl border border-border-subtle bg-cinnabar-subtle text-primary text-left text-xs font-medium hover:bg-primary-fixed transition-all" data-preset-new="20" data-preset-rev="50" data-preset-gram="3" data-preset-dict="2">
+          <button type="button" class="btn-setting-preset p-3 rounded-xl border border-border-subtle bg-cinnabar-subtle text-primary text-left text-xs font-medium hover:bg-primary-fixed transition-all" data-preset-new="20" data-preset-rev="50" data-preset-gram="3" data-preset-dict="2" data-preset-write="10" data-preset-traps="15" data-preset-listen="12" data-preset-exam="1">
             <div class="font-bold">🚀 Tăng tốc chuẩn</div>
-            <div class="text-xs opacity-85 mt-0.5">20 từ mới • 50 ôn • 3 ngữ pháp • 2 chính tả</div>
+            <div class="text-xs opacity-85 mt-0.5">20 mới • 50 ôn • 3 NP • 2 CT • 10 viết • 15 bẫy • 12 tai</div>
           </button>
         </div>
 
@@ -16440,6 +16744,34 @@ VIEWS["cai-dat"] = () => {
             <input type="number" id="setDictPerDay" min="1" max="10" value="${dailyDictTarget()}" class="w-full bg-paper-card border border-border-subtle text-on-surface font-code font-bold text-base py-2 px-space-md rounded-lg focus:outline-none">
             <p class="font-body-sm text-xs text-on-surface-variant pt-1 m-0">
               Số bài luyện nghe chép chính tả cần hoàn thành mỗi ngày trong nhiệm vụ hàng ngày.
+            </p>
+          </div>
+          <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-xl border border-border-subtle">
+            <label class="font-label-md text-label-md text-on-surface font-semibold" for="setWritePerDay">Luyện viết chữ mỗi ngày (1–50)</label>
+            <input type="number" id="setWritePerDay" min="1" max="50" value="${dailyWriteTarget()}" class="w-full bg-paper-card border border-border-subtle text-on-surface font-code font-bold text-base py-2 px-space-md rounded-lg focus:outline-none">
+            <p class="font-body-sm text-xs text-on-surface-variant pt-1 m-0">
+              Số chữ Hán Phồn thể luyện nét mỗi ngày (hoặc hoàn thành 1 bài viết đoạn văn).
+            </p>
+          </div>
+          <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-xl border border-border-subtle">
+            <label class="font-label-md text-label-md text-on-surface font-semibold" for="setTrapsPerDay">Câu luyện bẫy TOCFL mỗi ngày (3–50)</label>
+            <input type="number" id="setTrapsPerDay" min="3" max="50" value="${dailyTrapsTarget()}" class="w-full bg-paper-card border border-border-subtle text-on-surface font-code font-bold text-base py-2 px-space-md rounded-lg focus:outline-none">
+            <p class="font-body-sm text-xs text-on-surface-variant pt-1 m-0">
+              Số câu phân biệt từ dễ nhầm, bắt lỗi ngữ pháp hoặc chữ gần giống 形近字 mỗi ngày.
+            </p>
+          </div>
+          <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-xl border border-border-subtle">
+            <label class="font-label-md text-label-md text-on-surface font-semibold" for="setListenPerDay">Lượt luyện tai Đài Loan mỗi ngày (3–50)</label>
+            <input type="number" id="setListenPerDay" min="3" max="50" value="${dailyListenTarget()}" class="w-full bg-paper-card border border-border-subtle text-on-surface font-code font-bold text-base py-2 px-space-md rounded-lg focus:outline-none">
+            <p class="font-body-sm text-xs text-on-surface-variant pt-1 m-0">
+              Số lượt phân biệt thanh điệu/cặp âm mỗi ngày (hoặc hoàn thành 1 bài nghe hiểu TOCFL).
+            </p>
+          </div>
+          <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-xl border border-border-subtle">
+            <label class="font-label-md text-label-md text-on-surface font-semibold" for="setExamPerDay">Lượt thi thử / ôn lỗi mỗi ngày (1–5)</label>
+            <input type="number" id="setExamPerDay" min="1" max="5" value="${dailyExamTarget()}" class="w-full bg-paper-card border border-border-subtle text-on-surface font-code font-bold text-base py-2 px-space-md rounded-lg focus:outline-none">
+            <p class="font-body-sm text-xs text-on-surface-variant pt-1 m-0">
+              Số lượt nộp đề thi thử TOCFL hoặc tạo bộ ôn yếu 1 chạm mỗi ngày.
             </p>
           </div>
         </div>
@@ -16626,6 +16958,10 @@ VIEWS["cai-dat"] = () => {
   const setRevEl = $("#setRevPerDay");
   const setGramEl = $("#setGrammarPerDay");
   const setDictEl = $("#setDictPerDay");
+  const setWriteEl = $("#setWritePerDay");
+  const setTrapsEl = $("#setTrapsPerDay");
+  const setListenEl = $("#setListenPerDay");
+  const setExamEl = $("#setExamPerDay");
   let settingsSaveSeq = 0;
   const areSettingsInputsMounted = () => Boolean(
     setNewEl && setNewEl.isConnected &&
@@ -16641,6 +16977,10 @@ VIEWS["cai-dat"] = () => {
       reviewPerDay: parseGoalValue(setRevEl, 5, 500, fallbackToDefaults ? 30 : Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30))),
       grammarPerDay: parseGoalValue(setGramEl, 1, 20, fallbackToDefaults ? 2 : dailyGrammarTarget()),
       dictPerDay: parseGoalValue(setDictEl, 1, 10, fallbackToDefaults ? 1 : dailyDictTarget()),
+      writePerDay: parseGoalValue(setWriteEl, 1, 50, fallbackToDefaults ? 5 : dailyWriteTarget()),
+      trapsPerDay: parseGoalValue(setTrapsEl, 3, 50, fallbackToDefaults ? 10 : dailyTrapsTarget()),
+      listenPerDay: parseGoalValue(setListenEl, 3, 50, fallbackToDefaults ? 8 : dailyListenTarget()),
+      examPerDay: parseGoalValue(setExamEl, 1, 5, fallbackToDefaults ? 1 : dailyExamTarget()),
       ruby: $("#setRuby") ? $("#setRuby").checked : undefined
     };
     if (syncInputs) {
@@ -16648,6 +16988,10 @@ VIEWS["cai-dat"] = () => {
       if (document.activeElement !== setRevEl) setRevEl.value = vals.reviewPerDay;
       if (document.activeElement !== setGramEl) setGramEl.value = vals.grammarPerDay;
       if (document.activeElement !== setDictEl) setDictEl.value = vals.dictPerDay;
+      if (setWriteEl && document.activeElement !== setWriteEl) setWriteEl.value = vals.writePerDay;
+      if (setTrapsEl && document.activeElement !== setTrapsEl) setTrapsEl.value = vals.trapsPerDay;
+      if (setListenEl && document.activeElement !== setListenEl) setListenEl.value = vals.listenPerDay;
+      if (setExamEl && document.activeElement !== setExamEl) setExamEl.value = vals.examPerDay;
     }
     const res = await applyDailyGoals(vals);
     if (seq !== settingsSaveSeq) return;
@@ -16664,20 +17008,20 @@ VIEWS["cai-dat"] = () => {
   document.querySelectorAll(".btn-setting-preset").forEach((btn) => {
     btn.onclick = () => {
       if (window._goalInputTimer) { clearTimeout(window._goalInputTimer); window._goalInputTimer = null; }
-      const n = btn.dataset.presetNew;
-      const r = btn.dataset.presetRev;
-      const g = btn.dataset.presetGram;
-      const d = btn.dataset.presetDict;
-      if (setNewEl) setNewEl.value = n;
-      if (setRevEl) setRevEl.value = r;
-      if (setGramEl && g) setGramEl.value = g;
-      if (setDictEl && d) setDictEl.value = d;
+      if (setNewEl) setNewEl.value = btn.dataset.presetNew;
+      if (setRevEl) setRevEl.value = btn.dataset.presetRev;
+      if (setGramEl && btn.dataset.presetGram) setGramEl.value = btn.dataset.presetGram;
+      if (setDictEl && btn.dataset.presetDict) setDictEl.value = btn.dataset.presetDict;
+      if (setWriteEl && btn.dataset.presetWrite) setWriteEl.value = btn.dataset.presetWrite;
+      if (setTrapsEl && btn.dataset.presetTraps) setTrapsEl.value = btn.dataset.presetTraps;
+      if (setListenEl && btn.dataset.presetListen) setListenEl.value = btn.dataset.presetListen;
+      if (setExamEl && btn.dataset.presetExam) setExamEl.value = btn.dataset.presetExam;
       saveSettingsGoalsNow({ toast: true, label: "✓ Đã lưu!", syncInputs: true });
     };
   });
 
-  // Auto-save whenever any of the 4 goal inputs is typed (valid range), changed, or Enter is pressed
-  [setNewEl, setRevEl, setGramEl, setDictEl].forEach((inp) => {
+  // Auto-save whenever any of the 8 goal inputs is typed (valid range), changed, or Enter is pressed
+  [setNewEl, setRevEl, setGramEl, setDictEl, setWriteEl, setTrapsEl, setListenEl, setExamEl].forEach((inp) => {
     if (!inp) return;
     inp.oninput = () => {
       if (window._goalInputTimer) clearTimeout(window._goalInputTimer);
@@ -16941,7 +17285,7 @@ async function saveSettings() {
       // while keeping local explicit changes to bands/decks/extra/ruby/secrets and active dictation sentence pos intact.
       if (typeof Store.mergeSettings === "function") {
         const mergedCrdt = Store.mergeSettings(cur, snapshot);
-        for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "goalsUpdatedAt"]) {
+        for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "writePerDay", "trapsPerDay", "listenPerDay", "examPerDay", "goalsUpdatedAt"]) {
           if (mergedCrdt[gk] !== undefined) out[gk] = mergedCrdt[gk];
           else delete out[gk];
         }
@@ -16951,6 +17295,10 @@ async function saveSettings() {
         if (mergedCrdt.grammarSentencesRemoved !== undefined) out.grammarSentencesRemoved = mergedCrdt.grammarSentencesRemoved;
         if (mergedCrdt.reading !== undefined) out.reading = mergedCrdt.reading;
         if (mergedCrdt.speaking !== undefined) out.speaking = mergedCrdt.speaking;
+        if (mergedCrdt.writing !== undefined) out.writing = mergedCrdt.writing;
+        if (mergedCrdt.traps !== undefined) out.traps = mergedCrdt.traps;
+        if (mergedCrdt.listening !== undefined) out.listening = mergedCrdt.listening;
+        if (mergedCrdt.examAnalytics !== undefined) out.examAnalytics = mergedCrdt.examAnalytics;
         if (mergedCrdt.dictation !== undefined) {
           out.dictation = mergedCrdt.dictation;
           // Preserve explicit local backward/forward navigation pos for the active dictation topic
@@ -16989,7 +17337,7 @@ async function loadProgress(opts = {}) {
     if (localWroteDuringLoad && S.settings && typeof Store.mergeSettings === "function") {
       const liveMem = JSON.parse(JSON.stringify(S.settings));
       const merged = Store.mergeSettings(loaded, liveMem);
-      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "goalsUpdatedAt"]) {
+      for (const gk of ["newPerDay", "reviewPerDay", "grammarPerDay", "dictPerDay", "writePerDay", "trapsPerDay", "listenPerDay", "examPerDay", "goalsUpdatedAt"]) {
         if (merged[gk] !== undefined) loaded[gk] = merged[gk];
       }
       if (merged.grammarDone !== undefined) loaded.grammarDone = merged.grammarDone;
@@ -16998,6 +17346,10 @@ async function loadProgress(opts = {}) {
       if (merged.grammarSentencesRemoved !== undefined) loaded.grammarSentencesRemoved = merged.grammarSentencesRemoved;
       if (merged.reading !== undefined) loaded.reading = merged.reading;
       if (merged.speaking !== undefined) loaded.speaking = merged.speaking;
+      if (merged.writing !== undefined) loaded.writing = merged.writing;
+      if (merged.traps !== undefined) loaded.traps = merged.traps;
+      if (merged.listening !== undefined) loaded.listening = merged.listening;
+      if (merged.examAnalytics !== undefined) loaded.examAnalytics = merged.examAnalytics;
       if (merged.dictation !== undefined) loaded.dictation = merged.dictation;
       S.settings = loaded;
       await saveSettings().catch(() => {});

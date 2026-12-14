@@ -166,7 +166,9 @@
   }
 
   function localDayKey(ts = Date.now()) {
+    if (typeof root !== "undefined" && typeof root.dayKey === "function") return root.dayKey(ts);
     const d = new Date(ts);
+    if (d.getHours() < 4) d.setDate(d.getDate() - 1);
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   }
 

@@ -377,7 +377,9 @@
     const saved = getWritingSaved(S);
     const summary = computeWritingSummary(saved, prompts.length);
     const localDayKey = (ts = Date.now()) => {
+      if (typeof root !== "undefined" && typeof root.dayKey === "function") return root.dayKey(ts);
       const d = new Date(ts);
+      if (d.getHours() < 4) d.setDate(d.getDate() - 1);
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     };
     const computeWriteToday = () => {
@@ -393,6 +395,10 @@
       const target = typeof ctx.dailyWriteTarget === "function" ? ctx.dailyWriteTarget() : 5;
       return { chars, comp, target, done: chars >= target || comp >= 1 };
     };
+    const formatWritePill = (w) =>
+      w.done
+        ? `✓ Xong mục tiêu ngày (${fmt(w.chars)}/${fmt(w.target)} chữ${w.comp ? ` · ${fmt(w.comp)} bài` : ""})`
+        : `Hôm nay: ${fmt(w.chars)}/${fmt(w.target)} chữ`;
     const wToday = computeWriteToday();
 
     if (activePrompt) {
@@ -418,7 +424,7 @@
                 <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện viết tiếng Hoa</h1>
                 <span class="font-serif text-lg font-semibold text-primary" lang="zh-Hant">寫字 · 寫作</span>
                 <span id="writeTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${wToday.done ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}" title="Nhiệm vụ luyện viết hôm nay">
-                  ${wToday.done ? `✓ Xong mục tiêu ngày (${fmt(wToday.chars)}/${fmt(wToday.target)} chữ)` : `Hôm nay: ${fmt(wToday.chars)}/${fmt(wToday.target)} chữ`}
+                  ${formatWritePill(wToday)}
                 </span>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
@@ -709,20 +715,27 @@
       if (k2) k2.textContent = fmt(s2.blindMasteredChars);
       const pill = document.getElementById("writeTodayGoalPill");
       if (pill) {
-        const nowD = new Date();
-        const tk = `${nowD.getFullYear()}-${String(nowD.getMonth() + 1).padStart(2, "0")}-${String(nowD.getDate()).padStart(2, "0")}`;
+        const dk = (ts = Date.now()) => {
+          if (typeof root !== "undefined" && typeof root.dayKey === "function") return root.dayKey(ts);
+          const d = new Date(ts);
+          if (d.getHours() < 4) d.setDate(d.getDate() - 1);
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        };
+        const tk = dk();
         let cToday = 0;
         for (const st of Object.values(saved.charStats || {})) {
-          if (st && Number(st.last) >= 1e9) {
-            const d = new Date(st.last);
-            const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-            if (k === tk) cToday++;
-          }
+          if (st && Number(st.last) >= 1e9 && dk(st.last) === tk) cToday++;
+        }
+        let pToday = 0;
+        for (const ts of Object.values(saved.completed || {})) {
+          if (Number(ts) >= 1e9 && dk(ts) === tk) pToday++;
         }
         const tgt = typeof ctx.dailyWriteTarget === "function" ? ctx.dailyWriteTarget() : 5;
-        const done = cToday >= tgt;
+        const done = cToday >= tgt || pToday >= 1;
         pill.className = `inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${done ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}`;
-        pill.textContent = done ? `✓ Xong mục tiêu ngày (${fmt(cToday)}/${fmt(tgt)} chữ)` : `Hôm nay: ${fmt(cToday)}/${fmt(tgt)} chữ`;
+        pill.textContent = done
+          ? `✓ Xong mục tiêu ngày (${fmt(cToday)}/${fmt(tgt)} chữ${pToday ? ` · ${fmt(pToday)} bài` : ""})`
+          : `Hôm nay: ${fmt(cToday)}/${fmt(tgt)} chữ`;
       }
       const chip = host.querySelector(`[data-wr-idx="${ui.idx}"]`);
       if (chip) {

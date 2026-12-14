@@ -450,7 +450,7 @@ const Store = (() => {
       if (aAt > bAt) pickedWords = wA.length ? wA : wB;
       else if (bAt > aAt) pickedWords = wB.length ? wB : wA;
       else {
-        const sA = wA.join(","), sB = wB.join(",");
+        const sA = wA.join("\0"), sB = wB.join("\0");
         pickedWords = wA.length !== wB.length ? (wA.length > wB.length ? wA : wB) : (sA >= sB ? wA : wB);
       }
       if (pickedWords.length) nextEx.lastWeakWords = pickedWords;

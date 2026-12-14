@@ -47,14 +47,26 @@
     },
   };
 
-  const BAND_WEIGHT = { B2: 5, B1: 4, A2: 3, C: 2, A1: 1 };
+  // Prioritize Band B2 > B1 > C > A2 (skip A1/Novice trivial connectors like 但是/如果/可以)
+  const BAND_WEIGHT = { B2: 6, B1: 5, C: 4, A2: 2 };
+  const COMMON_STOPWORDS = new Set([
+    "可以", "工作", "生活", "需要", "比較", "個人", "問題", "時間", "東西", "地方",
+    "時候", "大家", "什麼", "怎麼", "因為", "所以", "但是", "如果", "雖然", "可是",
+    "覺得", "認為", "知道", "應該", "可能", "一定", "非常", "特別", "比較", "還是",
+    "或者", "而且", "不過", "其實", "當然", "已經", "正在", "最近", "現在", "以前",
+    "以後", "今天", "明天", "昨天", "大家", "自己", "別人", "很多", "一些", "一樣",
+  ]);
+  const hasOwn = (obj, k) => Object.prototype.hasOwnProperty.call(obj, k);
 
   function isPlainObj(o) {
     return Boolean(o && typeof o === "object" && !Array.isArray(o));
   }
 
+  // Matches js/srs.js dayKey() (DAY_START_HOUR = 4, so 00:00-03:59 belongs to previous study day)
   function localDayKey(now = Date.now()) {
+    if (typeof root !== "undefined" && typeof root.dayKey === "function") return root.dayKey(now);
     const d = new Date(now);
+    if (d.getHours() < 4) d.setDate(d.getDate() - 1);
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, "0");
     const day = String(d.getDate()).padStart(2, "0");
@@ -159,9 +171,9 @@
       const rawW = Array.isArray(row) ? row[0] : (row && row.w);
       const py = Array.isArray(row) ? (row[1] || "") : ((row && row.py) || "");
       const band = Array.isArray(row) ? (row[2] || "") : ((row && row.b) || "");
-      if (!rawW || !(band in BAND_WEIGHT)) continue;
+      if (!rawW || !hasOwn(BAND_WEIGHT, band)) continue;
       const w = String(rawW).split("/")[0].replace(/\([^)]*\)/g, "").trim();
-      if (!HAN_ONLY_RE.test(w)) continue;
+      if (!HAN_ONLY_RE.test(w) || COMMON_STOPWORDS.has(w)) continue;
       const weight = BAND_WEIGHT[band] || 1;
       const prev = vocabIndex.get(w);
       if (!prev || weight > prev.weight) {
@@ -258,7 +270,7 @@
     if (!isPlainObj(target.parts)) target.parts = {};
     if (!isPlainObj(target.dailyDone)) target.dailyDone = {};
     for (const p of (analysis && Array.isArray(analysis.partList) ? analysis.partList : [])) {
-      if (!PART_META[p.key]) continue;
+      if (!p || !hasOwn(PART_META, p.key)) continue;
       const prev = isPlainObj(target.parts[p.key]) ? target.parts[p.key] : { ok: 0, total: 0 };
       target.parts[p.key] = {
         ok: Math.min(100000, (Number(prev.ok) || 0) + (Number(p.ok) || 0)),

@@ -12,9 +12,9 @@ const ListeningLab = require("../js/listening.js");
 
 const readJson = (rel) => JSON.parse(fs.readFileSync(path.resolve(__dirname, "..", rel), "utf8"));
 
-test("data/confusable_words.json has 45 valid Taiwan A2-B2 sets (90 unique cloze questions)", () => {
+test("data/confusable_words.json has 50 valid Taiwan A2-B2 sets (100 unique cloze questions)", () => {
   const sets = readJson("data/confusable_words.json");
-  assert.equal(sets.length, 45);
+  assert.equal(sets.length, 50);
   const bands = { A2: 0, B1: 0, B2: 0 };
   const ids = new Set();
   for (const s of sets) {
@@ -31,7 +31,7 @@ test("data/confusable_words.json has 45 valid Taiwan A2-B2 sets (90 unique cloze
       assert.ok(q.vn && q.vn.length > 5);
     }
   }
-  assert.deepEqual(bands, { A2: 12, B1: 18, B2: 15 });
+  assert.deepEqual(bands, { A2: 13, B1: 20, B2: 17 });
 });
 
 test("data/confusable_hanzi.json has 36 valid Traditional similar-hanzi groups (72 questions)", () => {
@@ -102,9 +102,9 @@ test("data/tone_drills.json has 48 valid minimal pairs across 3 Taiwan phonetic 
   assert.deepEqual(cats, { tone23: 16, aspirated: 16, taiwan_retro: 16 });
 });
 
-test("data/listening_drills.json has 12 valid Taiwan TOCFL drills (A2/B1/B2) with valid evidenceTurnIdx", () => {
+test("data/listening_drills.json has 15 valid Taiwan TOCFL drills (A2/B1/B2) with valid evidenceTurnIdx", () => {
   const drills = readJson("data/listening_drills.json");
-  assert.equal(drills.length, 12);
+  assert.equal(drills.length, 15);
   const bands = { A2: 0, B1: 0, B2: 0 };
   const ids = new Set();
   for (const d of drills) {
@@ -121,5 +121,5 @@ test("data/listening_drills.json has 12 valid Taiwan TOCFL drills (A2/B1/B2) wit
       assert.ok(q.explainVi && q.explainVi.length > 5);
     }
   }
-  assert.deepEqual(bands, { A2: 4, B1: 4, B2: 4 });
+  assert.deepEqual(bands, { A2: 5, B1: 5, B2: 5 });
 });

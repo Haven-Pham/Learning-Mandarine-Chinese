@@ -408,7 +408,7 @@
     "id": "ls_b1_arc_extension",
     "band": "B1",
     "genre": "Hành chính · Cư trú",
-    "titleZh": "詢問居留證延期與補辦流程",
+    "titleZh": "詢問居留證延期與線上申請流程",
     "titleVi": "Hỏi thủ tục gia hạn thẻ cư trú ARC tại Đài Loan",
     "turns": [
       { "speaker": "民眾", "zh": "請問我的外僑居留證下個月底就到期了，最快什麼時候可以申請延期？", "py": "Qǐngwèn wǒ de wàiqiáo jūliúzhèng xià ge yuèdǐ jiù dàoqī le, zuìkuài shénme shíhou kěyǐ shēnqǐng yánqī?", "vi": "Xin hỏi thẻ cư trú người nước ngoài của tôi cuối tháng sau hết hạn rồi, sớm nhất khi nào có thể nộp đơn gia hạn?" },
@@ -451,7 +451,7 @@
       {
         "qZh": "這兩款關鍵電容出現庫存堆積的主要原因不包含哪一項？",
         "qVi": "Nguyên nhân chính gây tồn đọng 2 mã tụ điện trọng yếu KHÔNG bao gồm yếu tố nào?",
-        "options": ["上季因應客戶加單而調高安全庫存", "供應商的最低訂購量門檻較高", "產品良率過低導致大量退貨", "上述因素疊加造成超額囤積"],
+        "options": ["上季因應客戶加單而調高安全庫存", "供應商的最低訂購量門檻較高", "產品良率過低導致大量退貨", "安全庫存係數提高與高訂購門檻同時影響"],
         "answerIdx": 2,
         "evidenceTurnIdx": 1,
         "explainVi": "Chuyên viên thu mua chỉ nêu tăng hệ số tồn kho an toàn do khách tăng đơn và MOQ nhà cung cấp cao — hoàn toàn không nhắc đến lỗi tỷ lệ đạt chuẩn (良率) hay trả hàng."
