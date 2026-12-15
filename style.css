@@ -3485,6 +3485,6 @@ body .text-headline-md { font-size: 22px; line-height: 30px; }
   .chip-scroll { flex-wrap: nowrap !important; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
   .chip-scroll::-webkit-scrollbar { display: none; }
   .chip-scroll > * { flex: 0 0 auto; }
-  .tab-split { display: grid !important; grid-template-columns: 1fr 1fr; }
-  .tab-split > * { justify-content: center; text-align: center; }
+  .tab-split { display: grid !important; grid-template-columns: 1fr; }
+  .tab-split > * { width: 100%; justify-content: flex-start; }
 }

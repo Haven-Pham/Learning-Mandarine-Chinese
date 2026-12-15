@@ -2541,7 +2541,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task9Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : `Còn ${fmt(Math.max(0, targetExam - examToday))} lần nộp phần Nghe/Đọc`}</span>
+                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : `Còn ${fmt(Math.max(0, targetExam - examToday))} lần nộp đề`}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : 'Vào phòng thi →'}</span>
               </div>
             </a>
