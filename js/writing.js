@@ -144,6 +144,18 @@
     return promptsPromise;
   }
 
+  // Sync replaces S.settings with a fresh object; read it live so answers after a sync are not written to a stale copy.
+  function liveSaved(read) {
+    return new Proxy({}, {
+      get: (_, k) => read()[k],
+      set: (_, k, v) => { read()[k] = v; return true; },
+      has: (_, k) => k in read(),
+      deleteProperty: (_, k) => delete read()[k],
+      ownKeys: () => Reflect.ownKeys(read()),
+      getOwnPropertyDescriptor: (_, k) => { const d = Object.getOwnPropertyDescriptor(read(), k); if (d) d.configurable = true; return d; },
+    });
+  }
+
   function getWritingSaved(S) {
     if (!isPlainObj(S.settings)) S.settings = {};
     if (!isPlainObj(S.settings.writing)) S.settings.writing = {};
@@ -374,7 +386,7 @@
       ui.tab = "hanzi";
     }
 
-    const saved = getWritingSaved(S);
+    const saved = liveSaved(() => getWritingSaved(S));
     const summary = computeWritingSummary(saved, prompts.length);
     const localDayKey = (ts = Date.now()) => {
       if (typeof root !== "undefined" && typeof root.dayKey === "function") return root.dayKey(ts);

@@ -180,6 +180,18 @@
     return out;
   }
 
+  // Sync replaces S.settings with a fresh object; read it live so answers after a sync are not written to a stale copy.
+  function liveSaved(read) {
+    return new Proxy({}, {
+      get: (_, k) => read()[k],
+      set: (_, k, v) => { read()[k] = v; return true; },
+      has: (_, k) => k in read(),
+      deleteProperty: (_, k) => delete read()[k],
+      ownKeys: () => Reflect.ownKeys(read()),
+      getOwnPropertyDescriptor: (_, k) => { const d = Object.getOwnPropertyDescriptor(read(), k); if (d) d.configurable = true; return d; },
+    });
+  }
+
   function getTrapsSaved(S) {
     if (!isPlainObj(S.settings)) S.settings = {};
     if (!isPlainObj(S.settings.traps)) S.settings.traps = {};
@@ -230,7 +242,7 @@
     const curH = location.hash || "";
     if (curH !== "#luyen-bay" && !curH.startsWith("#luyen-bay/")) return;
 
-    const saved = getTrapsSaved(S);
+    const saved = liveSaved(() => getTrapsSaved(S));
     const persist = () => {
       saveSettings().catch((e) => console.error("Failed to save traps progress:", e));
       if (window.Sync && typeof window.Sync.onCardGraded === "function") window.Sync.onCardGraded();

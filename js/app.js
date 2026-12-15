@@ -11043,6 +11043,7 @@ VIEWS["luyen-viet"] = async (arg) => {
     return;
   }
   await window.WritingStudio.render(arg, {
+    dailyWriteTarget,
     S,
     esc,
     fmt,
@@ -11072,6 +11073,7 @@ VIEWS["luyen-bay"] = async (arg) => {
     return;
   }
   await window.TrapsLab.render(arg, {
+    dailyTrapsTarget,
     S,
     esc,
     fmt,
@@ -11092,6 +11094,7 @@ VIEWS["luyen-nghe"] = async (arg) => {
     return;
   }
   await window.ListeningLab.render(arg, {
+    dailyListenTarget,
     S,
     esc,
     fmt,
