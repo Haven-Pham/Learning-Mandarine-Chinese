@@ -803,6 +803,8 @@ function dailyDictTarget() {
   const v = Number(S.settings && S.settings.dictPerDay);
   return Number.isFinite(v) && v >= 1 ? Math.min(10, Math.round(v)) : 1;
 }
+// Screens grouped under the "Luyện tập" menu (desktop dropdown + mobile bottom sheet)
+const PRACTICE_VIEWS = new Set(["luyen-viet", "luyen-bay", "luyen-nghe", "chinh-ta"]);
 function dailyWriteTarget() {
   const v = Number(S.settings && S.settings.writePerDay);
   return Number.isFinite(v) && v >= 1 ? Math.min(50, Math.round(v)) : 5;
@@ -1259,14 +1261,12 @@ function route(opts) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
   document.querySelectorAll("[data-view]").forEach((a) => {
-    const inDrawer = Boolean(a.closest && a.closest("#mobileMenu"));
     if (a.dataset.view === name || 
        ((name === "tu" || name === "nhap") && a.dataset.view === "tu-dien") ||
        (name === "muc-nho" && a.dataset.view === "trang-chu") ||
        ((name === "thu-muc" || name === "hoc" || name === "loc-nhanh") && a.dataset.view === "thu-muc") ||
        (name === "ngu-phap" && a.dataset.view === "ngu-phap") ||
-       (!inDrawer && name === "luyen-nghe" && a.dataset.view === "chinh-ta") ||
-       (!inDrawer && name === "luyen-bay" && arg === "ngu-phap" && a.dataset.view === "ngu-phap")) {
+       (a.dataset.view === "luyen-tap" && PRACTICE_VIEWS.has(name))) {
       a.setAttribute("aria-current", "page");
     } else {
       a.removeAttribute("aria-current");
@@ -2499,7 +2499,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task6Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task6Done ? (writePromptsToday >= 1 ? `Đã xong ${fmt(writePromptsToday)} bài viết đoạn hôm nay` : 'Đã đạt mục tiêu viết chữ hôm nay') : `Viết thêm ${fmt(Math.max(0, targetWrite - writeCharsToday))} chữ hoặc xong 1 bài`}</span>
+                <span class="truncate">${task6Done ? (writePromptsToday >= 1 ? `Đã xong ${fmt(writePromptsToday)} bài viết` : 'Đã đạt mục tiêu hôm nay') : `Còn ${fmt(Math.max(0, targetWrite - writeCharsToday))} chữ hoặc 1 bài`}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task6Done ? 'text-secondary' : 'text-primary'}">${task6Done ? '✓ Xong' : 'Viết ngay →'}</span>
               </div>
             </a>
@@ -2513,7 +2513,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task7Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task7Done ? 'Đã đạt mục tiêu né bẫy hôm nay' : `Còn ${fmt(Math.max(0, targetTraps - trapsToday))} câu phân biệt & bắt lỗi`}</span>
+                <span class="truncate">${task7Done ? 'Đã đạt mục tiêu hôm nay' : `Còn ${fmt(Math.max(0, targetTraps - trapsToday))} câu`}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task7Done ? 'text-secondary' : 'text-primary'}">${task7Done ? '✓ Xong' : 'Luyện bẫy →'}</span>
               </div>
             </a>
@@ -2527,7 +2527,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task8Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task8Done ? (listenDrillsToday >= 1 ? `Đã xong ${fmt(listenDrillsToday)} bài nghe hiểu hôm nay` : 'Đã đạt mục tiêu luyện tai hôm nay') : `Còn ${fmt(Math.max(0, targetListen - listenTonesToday))} lượt cặp âm hoặc 1 bài nghe`}</span>
+                <span class="truncate">${task8Done ? (listenDrillsToday >= 1 ? `Đã xong ${fmt(listenDrillsToday)} bài nghe` : 'Đã đạt mục tiêu hôm nay') : `Còn ${fmt(Math.max(0, targetListen - listenTonesToday))} lượt hoặc 1 bài`}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task8Done ? 'text-secondary' : 'text-primary'}">${task8Done ? '✓ Xong' : 'Luyện tai →'}</span>
               </div>
             </a>
@@ -2541,7 +2541,7 @@ VIEWS["trang-chu"] = () => {
               </div>
               <div class="home-mission-bar"><span style="width:${task9Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task9Done ? 'Đã hoàn thành phiên luyện đề hôm nay' : 'Làm đề Band B hoặc gom câu sai ôn yếu'}</span>
+                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : `Còn ${fmt(Math.max(0, targetExam - examToday))} lần nộp phần Nghe/Đọc`}</span>
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : 'Vào phòng thi →'}</span>
               </div>
             </a>

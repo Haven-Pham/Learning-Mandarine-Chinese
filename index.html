@@ -21,7 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:ital,wght@0,600;0,700;1,600&family=Noto+Serif+TC:wght@500;600;700;900&display=swap" rel="stylesheet">
 <link rel="preload" href="vendor/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/tw.css?v=66">
-<link rel="stylesheet" href="style.css?v=77">
+<link rel="stylesheet" href="style.css?v=78">
 <script>
   try {
     var _th = localStorage.getItem("shth-theme") || "light";
@@ -52,9 +52,16 @@
         <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="ngu-phap" href="#ngu-phap">Ngữ pháp</a>
         <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="doc-hieu" href="#doc-hieu">Đọc hiểu</a>
         <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="giao-tiep" href="#giao-tiep">Giao tiếp</a>
-        <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="luyen-viet" href="#luyen-viet">Luyện viết</a>
+        <div class="practice-menu-wrap" id="practiceMenuWrap">
+          <button type="button" class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap inline-flex items-center gap-0.5" data-view="luyen-tap" data-practice-toggle="practiceMenu" aria-haspopup="true" aria-expanded="false" aria-controls="practiceMenu">Luyện tập<span class="material-symbols-outlined text-[16px]" aria-hidden="true">expand_more</span></button>
+          <div class="practice-menu hidden" id="practiceMenu" role="menu" aria-label="Luyện tập">
+              <a class="practice-item" role="menuitem" data-view="luyen-viet" href="#luyen-viet"><span class="material-symbols-outlined" aria-hidden="true">draw</span><span class="practice-item-text"><span>Luyện viết</span><span class="practice-item-zh" lang="zh-Hant">寫字 · 寫作</span></span></a>
+              <a class="practice-item" role="menuitem" data-view="luyen-bay" href="#luyen-bay"><span class="material-symbols-outlined" aria-hidden="true">rule</span><span class="practice-item-text"><span>Luyện bẫy TOCFL</span><span class="practice-item-zh" lang="zh-Hant">辨析 · 改錯</span></span></a>
+              <a class="practice-item" role="menuitem" data-view="luyen-nghe" href="#luyen-nghe"><span class="material-symbols-outlined" aria-hidden="true">hearing</span><span class="practice-item-text"><span>Luyện tai &amp; Nghe hiểu</span><span class="practice-item-zh" lang="zh-Hant">辨音 · 聽力</span></span></a>
+              <a class="practice-item" role="menuitem" data-view="chinh-ta" href="#chinh-ta"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span><span class="practice-item-text"><span>Chép chính tả</span><span class="practice-item-zh" lang="zh-Hant">聽寫</span></span></a>
+          </div>
+        </div>
         <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="tu-dien" href="#tu-dien">Tra từ</a>
-        <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="chinh-ta" href="#chinh-ta">Chính tả</a>
         <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="thi-thu" href="#thi-thu">Thi thử</a>
       </nav>
     </div>
@@ -153,15 +160,21 @@
     <span class="material-symbols-outlined text-[20px]">search</span>
     <span class="text-[10px] font-medium whitespace-nowrap">Tra từ</span>
   </a>
-  <a href="#chinh-ta" data-view="chinh-ta" class="bottom-tab flex flex-col items-center gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1 rounded-lg flex-1 min-w-0">
-    <span class="material-symbols-outlined text-[20px]">edit_note</span>
-    <span class="text-[10px] font-medium whitespace-nowrap">Chính tả</span>
-  </a>
+  <button type="button" data-view="luyen-tap" data-practice-toggle="practiceSheet" aria-haspopup="true" aria-expanded="false" aria-controls="practiceSheet" class="bottom-tab flex flex-col items-center gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1 rounded-lg flex-1 min-w-0">
+    <span class="material-symbols-outlined text-[20px]">target</span>
+    <span class="text-[10px] font-medium whitespace-nowrap">Luyện tập</span>
+  </button>
   <a href="#thi-thu" data-view="thi-thu" class="bottom-tab flex flex-col items-center gap-0.5 text-on-surface-variant hover:text-primary transition-colors py-1 px-1 rounded-lg flex-1 min-w-0">
     <span class="material-symbols-outlined text-[20px]">assignment</span>
     <span class="text-[10px] font-medium whitespace-nowrap">Thi thử</span>
   </a>
 </nav>
+<div class="practice-sheet hidden xl:hidden" id="practiceSheet" role="menu" aria-label="Luyện tập">
+  <a class="practice-item" role="menuitem" data-view="luyen-viet" href="#luyen-viet"><span class="material-symbols-outlined" aria-hidden="true">draw</span><span class="practice-item-text"><span>Luyện viết</span><span class="practice-item-zh" lang="zh-Hant">寫字 · 寫作</span></span></a>
+  <a class="practice-item" role="menuitem" data-view="luyen-bay" href="#luyen-bay"><span class="material-symbols-outlined" aria-hidden="true">rule</span><span class="practice-item-text"><span>Luyện bẫy TOCFL</span><span class="practice-item-zh" lang="zh-Hant">辨析 · 改錯</span></span></a>
+  <a class="practice-item" role="menuitem" data-view="luyen-nghe" href="#luyen-nghe"><span class="material-symbols-outlined" aria-hidden="true">hearing</span><span class="practice-item-text"><span>Luyện tai &amp; Nghe hiểu</span><span class="practice-item-zh" lang="zh-Hant">辨音 · 聽力</span></span></a>
+  <a class="practice-item" role="menuitem" data-view="chinh-ta" href="#chinh-ta"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span><span class="practice-item-text"><span>Chép chính tả</span><span class="practice-item-zh" lang="zh-Hant">聽寫</span></span></a>
+</div>
 
 <!-- Global Footer From Stitch -->
 <footer class="w-full bg-surface-container-low border-t border-border-subtle shadow-[0_-1px_6px_rgba(44,42,41,0.02)] mt-space-2xl pb-20 xl:pb-0">
@@ -188,12 +201,29 @@
 <script src="js/store.js?v=56"></script>
 <script src="js/sync.js?v=45"></script>
 <script src="js/handwriting.js?v=1"></script>
-<script src="js/writing.js?v=4"></script>
-<script src="js/traps.js?v=4"></script>
-<script src="js/listening.js?v=4"></script>
+<script src="js/writing.js?v=5"></script>
+<script src="js/traps.js?v=5"></script>
+<script src="js/listening.js?v=5"></script>
 <script src="js/exam_analytics.js?v=1"></script>
-<script src="js/app.js?v=125"></script>
+<script src="js/app.js?v=126"></script>
 <script>
+  // "Luyện tập" menu (desktop dropdown + mobile bottom sheet)
+  document.querySelectorAll('[data-practice-toggle]').forEach((btn) => {
+    const panel = document.getElementById(btn.getAttribute('data-practice-toggle'));
+    if (!panel) return;
+    const close = () => { panel.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = panel.classList.contains('hidden');
+      document.querySelectorAll('.practice-menu, .practice-sheet').forEach((p) => p.classList.add('hidden'));
+      document.querySelectorAll('[data-practice-toggle]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      if (open) { panel.classList.remove('hidden'); btn.setAttribute('aria-expanded', 'true'); }
+    });
+    panel.addEventListener('click', (e) => { if (e.target.closest('a')) close(); });
+    document.addEventListener('click', (e) => { if (!panel.contains(e.target) && e.target !== btn) close(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !panel.classList.contains('hidden')) { close(); btn.focus(); } });
+    window.addEventListener('hashchange', close);
+  });
   const menuBtn = document.getElementById('mobileMenuBtn');
   const mobileMenu = document.getElementById('mobileMenu');
   if (menuBtn && mobileMenu) {

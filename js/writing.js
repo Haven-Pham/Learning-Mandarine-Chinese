@@ -460,7 +460,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-2.5 flex-wrap pt-2 border-t border-border-subtle">
-            <div class="flex items-center gap-2.5 flex-wrap" role="tablist" aria-label="Chế độ luyện viết">
+            <div class="tab-split flex items-center gap-2.5 flex-wrap" role="tablist" aria-label="Chế độ luyện viết">
               <button type="button" role="tab" aria-selected="${ui.tab === "hanzi" ? "true" : "false"}" aria-controls="wrTabBody" id="wrTabHanzi" class="${tabBtnCls(ui.tab === "hanzi")}">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">draw</span>
                 <span>Luyện viết chữ Hán (寫字)</span>
@@ -1096,7 +1096,7 @@
     host.innerHTML = `
       <div class="flex flex-col gap-space-md">
         <section class="bg-paper-card rounded-2xl p-4 md:p-5 border border-border-subtle flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="chip-scroll min-w-0 flex items-center gap-2 flex-wrap">
             ${filterChip("data-wr-bf", "all", `Tất cả (${prompts.length})`, ui.bandFilter === "all")}
             ${filterChip("data-wr-bf", "A2", "A2 · Đời sống", ui.bandFilter === "A2")}
             ${filterChip("data-wr-bf", "B1", "B1 · Công sở & Đánh giá", ui.bandFilter === "B1")}

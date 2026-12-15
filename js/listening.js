@@ -350,7 +350,7 @@
               <div class="flex items-start gap-2.5 min-w-0">
                 <span class="w-1.5 h-6 mt-1 rounded-full bg-primary-container shrink-0"></span>
                 <div class="flex items-baseline gap-2 flex-wrap min-w-0">
-                  <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện tai giọng Đài Loan &amp; Nghe hiểu</h1>
+                  <h1 class="font-headline-lg text-headline-lg text-on-surface font-semibold m-0">Luyện tai &amp; Nghe hiểu</h1>
                   <span class="font-serif text-lg font-semibold text-primary whitespace-nowrap" lang="zh-Hant">辨音 · 聽力</span>
                   <span id="listenTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-code font-semibold ${listenTodayDone ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}" title="Nhiệm vụ luyện tai & nghe hiểu hôm nay">
                     ${listenTodayDone ? `✓ Xong mục tiêu ngày (${fmt(tonesTodayNow)}/${fmt(listenTargetNow)} lượt${drillsTodayNow ? ` · ${fmt(drillsTodayNow)} bài` : ""})` : `Hôm nay: ${fmt(tonesTodayNow)}/${fmt(listenTargetNow)} lượt`}
@@ -358,7 +358,7 @@
                 </div>
               </div>
               <p class="font-body-sm text-on-surface-variant m-0 max-w-2xl">
-                Rèn tai phân biệt thanh điệu 2/3, âm bật hơi, đặc sản giọng Đài Loan (<code>zh/z</code>, <code>n/ng</code>) và luyện nghe hội thoại/thông báo tốc độ thật kiểu TOCFL Band A2–B2.
+                Rèn tai phân biệt cặp thanh điệu, âm bật hơi, đặc sản giọng Đài Loan (<code>zh/z</code>, <code>n/ng</code>) và luyện nghe hội thoại/thông báo tốc độ thật kiểu TOCFL Band A2–B2.
               </p>
             </div>
             <div class="grid grid-cols-3 gap-2.5 shrink-0">
@@ -378,7 +378,7 @@
           </div>
 
           <div class="flex items-center justify-between gap-3 flex-wrap pt-2 border-t border-border-subtle">
-            <div class="flex items-center gap-2 flex-wrap" role="tablist" aria-label="Chế độ luyện nghe">
+            <div class="tab-split flex items-center gap-2 flex-wrap" role="tablist" aria-label="Chế độ luyện nghe">
               <button type="button" role="tab" id="lsTabTones" aria-selected="${ui.tab === "tones" ? "true" : "false"}" aria-controls="listenBody" class="${tabCls(ui.tab === "tones")}">
                 <span class="material-symbols-outlined text-[18px]" aria-hidden="true">graphic_eq</span>
                 <span>Thanh điệu &amp; Cặp âm (${data.tones.length} cặp + 4×4)</span>
@@ -464,8 +464,8 @@
     const cntAsp = pairs.filter((p) => p && p.cat === "aspirated").length;
     const cntRetro = pairs.filter((p) => p && p.cat === "taiwan_retro").length;
     const catBarHTML = `
-      <div class="flex items-center gap-2 flex-wrap">
-        ${catChip("tone23", `Thanh 2 / 3 (${cntTone23} cặp)`)}
+      <div class="chip-scroll min-w-0 flex items-center gap-2 flex-wrap">
+        ${catChip("tone23", `Cặp thanh điệu (${cntTone23} cặp)`)}
         ${catChip("aspirated", `Bật hơi b/p · d/t · zh/ch (${cntAsp} cặp)`)}
         ${catChip("taiwan_retro", `Giọng Đài zh/z · n/ng (${cntRetro} cặp)`)}
         ${catChip("matrix", "Ma trận 2 thanh điệu (4×4)")}
@@ -590,7 +590,7 @@
         ${cur ? `
           <section class="bg-paper-card rounded-2xl p-6 border border-border-subtle shadow-sm flex flex-col items-center gap-5">
             <div class="w-full flex items-center justify-between gap-2 flex-wrap">
-              <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code text-xs font-bold">${esc(cur.focus)}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code text-xs font-bold">${ans ? esc(cur.focus) : "Nghe rồi chọn từ đúng"}</span>
               <span class="font-code text-xs text-on-surface-variant">Cặp ${ui.toneIdx + 1} / ${list.length} · Phím 1 / 2 chọn · Space nghe</span>
             </div>
 
@@ -610,8 +610,10 @@
                 return `<button type="button" data-ls-side="${side}" ${ans ? "disabled" : ""} class="${cls}">
                   <span class="font-code text-xs text-on-surface-variant">Phím ${i + 1}</span>
                   <span class="font-serif text-3xl font-bold" lang="zh-Hant">${esc(opt.zh)}</span>
-                  <span class="font-code text-sm font-semibold text-primary">${esc(opt.py)}</span>
-                  <span class="text-xs text-on-surface-variant">${esc(opt.vn)}</span>
+                  ${ans
+                    ? `<span class="font-code text-sm font-semibold text-primary">${esc(opt.py)}</span>
+                  <span class="text-xs text-on-surface-variant">${esc(opt.vn)}</span>`
+                    : `<span class="font-code text-xs text-on-surface-variant opacity-70">Pinyin hiện sau khi chọn</span>`}
                 </button>`;
               }).join("")}
             </div>
@@ -696,7 +698,7 @@
     host.innerHTML = `
       <div class="flex flex-col gap-space-md">
         <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="chip-scroll min-w-0 flex items-center gap-2 flex-wrap">
             ${chip("data-ls-bf", "all", `Tất cả (${drills.length})`, ui.bandFilter === "all")}
             ${chip("data-ls-bf", "A2", "A2 · Đời sống", ui.bandFilter === "A2")}
             ${chip("data-ls-bf", "B1", "B1 · Công sở", ui.bandFilter === "B1")}

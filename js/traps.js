@@ -219,7 +219,7 @@
         grammarMode: "pick_correct", // pick_correct | true_false
         hanziBand: "all",
         preferWeak: true,
-        showVnHint: true,
+        showVnHint: false, // Vietnamese gloss often gives the answer away: shown after answering unless toggled on
         seed: 1,
         idx: { words: 0, grammar: 0, hanzi: 0 },
         answered: null, // { choice, ok }
@@ -298,7 +298,7 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle" role="tablist" aria-label="Nhóm bài luyện bẫy TOCFL">
+          <div class="chip-scroll flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle" role="tablist" aria-label="Nhóm bài luyện bẫy TOCFL">
             ${tabBtn("trTabWords", "words", "compare_arrows", `Từ dễ nhầm (${data.words.length} bộ)`)}
             ${tabBtn("trTabGrammar", "grammar", "rule", `Bắt lỗi ngữ pháp (${buildGrammarErrQuestions(data.grammar, "all", {}, "pick_correct", 1).length} mẫu)`)}
             ${tabBtn("trTabHanzi", "hanzi", "font_download", `Chữ gần giống 形近字 (${data.hanzi.length} nhóm)`)}
@@ -314,10 +314,6 @@
       ui.tab = key;
       ui.answered = null;
       try { history.replaceState(null, "", `#luyen-bay/${slug}`); } catch (e) {}
-      document.querySelectorAll('#mainNav [data-view="ngu-phap"], #mobileBottomNav [data-view="ngu-phap"]').forEach((a) => {
-        if (key === "grammar") a.setAttribute("aria-current", "page");
-        else a.removeAttribute("aria-current");
-      });
       render(slug, ctx);
     };
     const b1 = document.getElementById("trTabWords");
@@ -398,7 +394,7 @@
     host.innerHTML = `
       <div class="flex flex-col gap-space-md">
         <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex items-center justify-between gap-3 flex-wrap">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="chip-scroll min-w-0 flex items-center gap-2 flex-wrap">
             ${chip("all", "Tất cả A2–B2")}
             ${chip("A2", "Band A2")}
             ${chip("B1", "Band B1")}
@@ -427,7 +423,7 @@
 
             <div class="p-5 rounded-2xl bg-paper-base border border-border-subtle flex flex-col gap-2">
               <div class="font-serif text-2xl md:text-[26px] leading-relaxed text-on-surface font-medium" lang="zh-Hant">${displaySentence}</div>
-              ${ui.showVnHint ? `<p class="text-sm text-on-surface-variant m-0">${esc(q.vn)}</p>` : ""}
+              ${ui.showVnHint || ans ? `<p class="text-sm text-on-surface-variant m-0">${esc(q.vn)}</p>` : ""}
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -542,7 +538,7 @@
       <div class="flex flex-col gap-space-md">
         <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex flex-col gap-3">
           <div class="flex items-center justify-between gap-2 flex-wrap">
-            <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="chip-scroll min-w-0 flex items-center gap-1.5 flex-wrap">
               ${bands.map((b) => chip(b, b === "all" ? `Tất cả (${totalGramCount} mẫu)` : b.replace("TOCFL ", ""))).join("")}
             </div>
             <div class="flex items-center gap-2 flex-wrap">
@@ -709,7 +705,7 @@
     host.innerHTML = `
       <div class="flex flex-col gap-space-md">
         <section class="bg-paper-card rounded-2xl p-4 border border-border-subtle flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 flex-wrap">
+          <div class="chip-scroll min-w-0 flex items-center gap-2 flex-wrap">
             ${chip("all", "Tất cả A1–B2")}
             ${chip("A1", "Band A1")}
             ${chip("A2", "Band A2")}
@@ -734,7 +730,7 @@
 
             <div class="p-5 rounded-2xl bg-paper-base border border-border-subtle flex flex-col gap-2">
               <div class="font-serif text-2xl md:text-[26px] leading-relaxed text-on-surface" lang="zh-Hant">${dispSent}</div>
-              <p class="text-sm text-on-surface-variant m-0">${esc(q.vn)}</p>
+              ${ui.showVnHint || ans ? `<p class="text-sm text-on-surface-variant m-0">${esc(q.vn)}</p>` : ""}
             </div>
 
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
