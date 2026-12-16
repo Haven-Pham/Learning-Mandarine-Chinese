@@ -59,6 +59,7 @@
               <a class="practice-item" role="menuitem" data-view="luyen-bay" href="#luyen-bay"><span class="material-symbols-outlined" aria-hidden="true">rule</span><span class="practice-item-text"><span>Luyện bẫy TOCFL</span><span class="practice-item-zh" lang="zh-Hant">辨析 · 改錯</span></span></a>
               <a class="practice-item" role="menuitem" data-view="luyen-nghe" href="#luyen-nghe"><span class="material-symbols-outlined" aria-hidden="true">hearing</span><span class="practice-item-text"><span>Luyện tai &amp; Nghe hiểu</span><span class="practice-item-zh" lang="zh-Hant">辨音 · 聽力</span></span></a>
               <a class="practice-item" role="menuitem" data-view="chinh-ta" href="#chinh-ta"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span><span class="practice-item-text"><span>Chép chính tả</span><span class="practice-item-zh" lang="zh-Hant">聽寫</span></span></a>
+              <a class="practice-item" role="menuitem" data-view="lo-trinh" href="#lo-trinh"><span class="material-symbols-outlined" aria-hidden="true">flag</span><span class="practice-item-text"><span>Lộ trình thi 6/3</span><span class="practice-item-zh" lang="zh-Hant">備考計畫</span></span></a>
           </div>
         </div>
         <a class="nav-tab px-1.5 2xl:px-2.5 py-space-sm rounded-lg text-on-surface-variant font-label-md text-[13px] 2xl:text-sm hover:bg-surface-container-high hover:text-on-surface transition-all duration-150 whitespace-nowrap" data-view="tu-dien" href="#tu-dien">Tra từ</a>
@@ -125,6 +126,9 @@
       <a class="nav-tab-m p-2.5 rounded-lg flex items-center gap-2 hover:bg-surface-container" data-view="thi-thu" href="#thi-thu">
         <span class="material-symbols-outlined text-primary text-[18px]">assignment</span> Thi thử TOCFL
       </a>
+      <a class="nav-tab-m p-2.5 rounded-lg flex items-center gap-2 hover:bg-surface-container" data-view="lo-trinh" href="#lo-trinh">
+        <span class="material-symbols-outlined text-primary text-[18px]">flag</span> Lộ trình thi 6/3
+      </a>
       <a class="nav-tab-m p-2.5 rounded-lg flex items-center gap-2 hover:bg-surface-container" data-view="cai-dat" href="#cai-dat">
         <span class="material-symbols-outlined text-primary text-[18px]">settings</span> Cài đặt &amp; Đồng bộ
       </a>
@@ -174,6 +178,7 @@
   <a class="practice-item" role="menuitem" data-view="luyen-bay" href="#luyen-bay"><span class="material-symbols-outlined" aria-hidden="true">rule</span><span class="practice-item-text"><span>Luyện bẫy TOCFL</span><span class="practice-item-zh" lang="zh-Hant">辨析 · 改錯</span></span></a>
   <a class="practice-item" role="menuitem" data-view="luyen-nghe" href="#luyen-nghe"><span class="material-symbols-outlined" aria-hidden="true">hearing</span><span class="practice-item-text"><span>Luyện tai &amp; Nghe hiểu</span><span class="practice-item-zh" lang="zh-Hant">辨音 · 聽力</span></span></a>
   <a class="practice-item" role="menuitem" data-view="chinh-ta" href="#chinh-ta"><span class="material-symbols-outlined" aria-hidden="true">edit_note</span><span class="practice-item-text"><span>Chép chính tả</span><span class="practice-item-zh" lang="zh-Hant">聽寫</span></span></a>
+  <a class="practice-item" role="menuitem" data-view="lo-trinh" href="#lo-trinh"><span class="material-symbols-outlined" aria-hidden="true">flag</span><span class="practice-item-text"><span>Lộ trình thi 6/3</span><span class="practice-item-zh" lang="zh-Hant">備考計畫</span></span></a>
 </div>
 
 <!-- Global Footer From Stitch -->
@@ -198,14 +203,15 @@
 <script src="vendor/pinyin-pro.js?v=41"></script>
 <script src="vendor/opencc-cn2t.js?v=41"></script>
 <script src="js/srs.js?v=79"></script>
-<script src="js/store.js?v=57"></script>
+<script src="js/store.js?v=58"></script>
 <script src="js/sync.js?v=45"></script>
 <script src="js/handwriting.js?v=1"></script>
-<script src="js/writing.js?v=6"></script>
+<script src="js/writing.js?v=7"></script>
 <script src="js/traps.js?v=6"></script>
 <script src="js/listening.js?v=6"></script>
 <script src="js/exam_analytics.js?v=2"></script>
-<script src="js/app.js?v=128"></script>
+<script src="js/exam_plan.js?v=1"></script>
+<script src="js/app.js?v=129"></script>
 <script>
   // "Luyện tập" menu (desktop dropdown + mobile bottom sheet)
   document.querySelectorAll('[data-practice-toggle]').forEach((btn) => {

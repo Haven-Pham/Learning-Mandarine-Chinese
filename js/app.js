@@ -848,7 +848,7 @@ function dailyDictTarget() {
   return Number.isFinite(v) && v >= 1 ? Math.min(10, Math.round(v)) : 1;
 }
 // Screens grouped under the "Luyện tập" menu (desktop dropdown + mobile bottom sheet)
-const PRACTICE_VIEWS = new Set(["luyen-viet", "luyen-bay", "luyen-nghe", "chinh-ta"]);
+const PRACTICE_VIEWS = new Set(["luyen-viet", "luyen-bay", "luyen-nghe", "chinh-ta", "lo-trinh"]);
 function dailyWriteTarget() {
   const v = Number(S.settings && S.settings.writePerDay);
   return Number.isFinite(v) && v >= 1 ? Math.min(50, Math.round(v)) : 5;
@@ -2287,6 +2287,8 @@ VIEWS["trang-chu"] = () => {
     : activeBandFull;
 
   const todayRec = days30[days30.length - 1];
+  const planSnap = (typeof examPlanSnapshot === "function") ? examPlanSnapshot() : null;
+  const planMockToday = Boolean(planSnap && planSnap.mockToday);
 
   setView(`
     <div class="home-dashboard max-w-7xl mx-auto px-margin w-full py-space-lg flex flex-col gap-space-xl">
@@ -2327,6 +2329,8 @@ VIEWS["trang-chu"] = () => {
           <div class="home-search-dropdown" id="homeQuickResults" hidden></div>
         </div>
       </section>
+
+      ${examPlanHomeCardHTML(planSnap)}
 
       <!-- 1. Hero Bento Overview: Primary Study Launch + Daily Quote/Idiom -->
       <div class="home-overview">
@@ -2575,18 +2579,18 @@ VIEWS["trang-chu"] = () => {
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task8Done ? 'text-secondary' : 'text-primary'}">${task8Done ? '✓ Xong' : 'Luyện tai →'}</span>
               </div>
             </a>
-            <a href="#thi-thu/hom-nay" class="home-mission-card sm:col-span-3 ${task9Done ? 'is-done' : ''}" data-mission="exam" title="Làm 10 câu luyện nhanh (5 nghe + 5 đọc) trích từ đề thi thử TOCFL">
+            <a href="${planMockToday ? '#thi-thu' : '#thi-thu/hom-nay'}" ${planMockToday ? 'data-plan-mock="1"' : ''} class="home-mission-card sm:col-span-3 ${task9Done ? 'is-done' : ''}" data-mission="exam" title="${planMockToday ? 'Ngày làm đề đầy đủ theo lộ trình thi 6/3' : 'Làm 10 câu luyện nhanh (5 nghe + 5 đọc) trích từ đề thi thử TOCFL'}">
               <div class="flex items-center justify-between text-xs gap-1.5">
                 <span class="font-semibold text-on-surface inline-flex items-center gap-1 min-w-0 truncate">
                   <span class="material-symbols-outlined text-[15px] shrink-0 ${task9Done ? 'text-secondary' : 'text-primary'}" aria-hidden="true">${task9Done ? 'check_circle' : 'assignment_turned_in'}</span>
-                  <span class="truncate">Thi thử nhanh 10 câu (${fmt(examToday)}/${fmt(targetExam)} bộ)</span>
+                  <span class="truncate">${planMockToday ? 'Hôm nay: làm 1 đề đầy đủ' : `Thi thử nhanh 10 câu (${fmt(examToday)}/${fmt(targetExam)} bộ)`}</span>
                 </span>
                 <span class="font-code font-bold shrink-0 ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Pct}%</span>
               </div>
               <div class="home-mission-bar"><span style="width:${task9Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : `5 nghe + 5 đọc · còn ${fmt(Math.max(0, targetExam - examToday))} bộ`}</span>
-                <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : 'Làm 10 câu →'}</span>
+                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : (planMockToday ? '50 nghe + 50 đọc · khoảng 2 giờ' : `5 nghe + 5 đọc · còn ${fmt(Math.max(0, targetExam - examToday))} bộ`)}</span>
+                <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : (planMockToday ? 'Làm đề →' : 'Làm 10 câu →')}</span>
               </div>
             </a>
           </div>
@@ -3389,6 +3393,21 @@ VIEWS["trang-chu"] = () => {
       }
     };
   });
+
+  // Exam roadmap card: goal button, mock-day mission, refresh mock scores once loaded.
+  if (typeof wireExamPlanGoalsButton === "function") wireExamPlanGoalsButton(() => VIEWS["trang-chu"]());
+  document.querySelectorAll("[data-plan-mock]").forEach((a) => {
+    a.onclick = (e) => { e.preventDefault(); startPlanMockTest(); };
+  });
+  if (planSnap && window._tocflHistoryCache === undefined) {
+    loadTocflHistoryCache().then(() => {
+      const card = $("#homeExamPlanCard");
+      if (!card || !(location.hash === "" || location.hash === "#" || location.hash === "#trang-chu")) return;
+      const fresh = examPlanSnapshot();
+      card.outerHTML = examPlanHomeCardHTML(fresh);
+      wireExamPlanGoalsButton(() => VIEWS["trang-chu"]());
+    });
+  }
 };
 
 // ---------------- MỨC NHỚ (LEVEL FILTER) ----------------
@@ -15775,6 +15794,7 @@ VIEWS["thi-thu"] = async () => {
       tState.isExamMode = false;
       exam.wrongOnly = false;
       try { await Store.put("kv", "tocfl_history", exam.history); } catch (e) {}
+      window._tocflHistoryCache = exam.history;
       if (curTest.isDaily && window.ExamAnalytics && typeof window.ExamAnalytics.markDailySeen === "function") {
         try {
           const prevSeen = await Store.get("kv", "tocfl_daily_seen");
@@ -15870,6 +15890,279 @@ VIEWS["thi-thu"] = async () => {
       playExamAudio();
     }
   };
+};
+
+// =========================================================================
+// LỘ TRÌNH THI TOCFL (js/exam_plan.js): countdown, phases, readiness, phase goals
+// =========================================================================
+function examPlanSettings() {
+  const p = (S.settings && isPlainObj(S.settings.examPlan)) ? S.settings.examPlan : {};
+  return { target: p.target === "B1" ? "B1" : "B2", registered: p.registered === true };
+}
+async function saveExamPlanSettings(patch) {
+  if (!isPlainObj(S.settings)) S.settings = {};
+  const cur = isPlainObj(S.settings.examPlan) ? S.settings.examPlan : {};
+  S.settings.examPlan = Object.assign({ date: "2027-03-06" }, cur, patch, { updatedAt: Math.max(Date.now(), (Number(cur.updatedAt) || 0) + 1) });
+  try { await saveSettings(); } catch (e) {}
+  if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+}
+// Started vs total TOCFL words per band (each word counted once, in its lowest band).
+function vocabCoverageByBand() {
+  const out = {};
+  for (const b of BAND_ORDER) out[b] = { learned: 0, total: 0 };
+  const seen = new Set();
+  for (const n of S.notes || []) {
+    if (!n || n.kind !== "vocab" || !n.w || seen.has(n.w)) continue;
+    const bs = bandsOf(n).filter((b) => out[b]);
+    if (!bs.length) continue;
+    seen.add(n.w);
+    const b = bs.sort((x, y) => BAND_ORDER.indexOf(x) - BAND_ORDER.indexOf(y))[0];
+    out[b].total++;
+    let started = false;
+    try { started = typesOf(n).some(([t]) => { const s = S.srs.get(cardId(n, t)); return s && s.state !== "new"; }); } catch (e) {}
+    if (started) out[b].learned++;
+  }
+  return out;
+}
+function currentGoalValues() {
+  return {
+    newPerDay: Number(S.settings.newPerDay) || 8, reviewPerDay: Number(S.settings.reviewPerDay) || 30,
+    grammarPerDay: dailyGrammarTarget(), dictPerDay: dailyDictTarget(), writePerDay: dailyWriteTarget(),
+    trapsPerDay: dailyTrapsTarget(), listenPerDay: dailyListenTarget(), examPerDay: dailyExamTarget(),
+  };
+}
+function examPlanSnapshot() {
+  const EP = window.ExamPlan;
+  if (!EP) return null;
+  const today = EP.localDayKey();
+  const plan = EP.PLAN_2027_03;
+  const phase = EP.phaseFor(today);
+  const cov = vocabCoverageByBand();
+  const ready = EP.readiness(cov, window._tocflHistoryCache || []);
+  const suggested = EP.suggestedGoals(phase, { today, remainingB1: ready.vocab.B1.remaining, remainingB2: ready.vocab.B2.remaining });
+  const ps = examPlanSettings();
+  return {
+    EP, plan, today, phase, cov, ready, suggested, ps,
+    daysLeft: EP.daysUntil(today, plan.examDate),
+    reg: EP.registrationStatus(today, ps.registered),
+    mockToday: EP.isMockDay(today),
+    goalsDiffer: EP.goalsDiffer(currentGoalValues(), suggested),
+  };
+}
+async function loadTocflHistoryCache() {
+  try {
+    const h = await Store.get("kv", "tocfl_history");
+    window._tocflHistoryCache = Array.isArray(h) ? h : [];
+  } catch (e) { window._tocflHistoryCache = window._tocflHistoryCache || []; }
+  return window._tocflHistoryCache;
+}
+const GOAL_LABELS_VI = [["newPerDay", "từ mới"], ["reviewPerDay", "lượt ôn"], ["grammarPerDay", "ngữ pháp"], ["trapsPerDay", "câu bẫy"], ["listenPerDay", "lượt nghe"], ["dictPerDay", "bài chính tả"], ["examPerDay", "bộ 10 câu"], ["writePerDay", "chữ viết"]];
+function planGoalsLine(g, phaseKey) {
+  if (!g) return "";
+  return GOAL_LABELS_VI.map(([k, lb]) => (k === "newPerDay" && phaseKey === "p4") ? "không học từ mới" : `${fmt(g[k])} ${lb}`).join(" · ");
+}
+function planBar(pct, cls) {
+  const v = Math.max(0, Math.min(100, Math.round(pct || 0)));
+  return `<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><div class="h-full rounded-full ${cls}" style="width:${v}%"></div></div>`;
+}
+function examPlanHomeCardHTML(snap) {
+  if (!snap) return "";
+  const { phase, daysLeft, reg, ready, ps, mockToday } = snap;
+  if (phase.status === "done") return "";
+  const regCls = reg.state === "open" ? "bg-cinnabar-subtle border-primary/40 text-primary" : (reg.state === "soon" ? "bg-amber-subtle border-tertiary/30 text-tertiary" : (reg.state === "registered" ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"));
+  const skillTxt = ready.mocks ? `Đề đầy đủ gần nhất: Nghe ${ready.listen}/80 (${esc(ready.listenLabel)}) · Đọc ${ready.read}/80 (${esc(ready.readLabel)})` : "Chưa có đề đầy đủ nào — chủ nhật đầu tiên của GĐ 2 sẽ làm Đề 1.";
+  return `
+      <section id="homeExamPlanCard" class="p-4 sm:p-space-lg rounded-xl bg-paper-card border border-primary/25 shadow-sm flex flex-col gap-3" aria-label="Lộ trình thi TOCFL">
+        <div class="flex items-start justify-between gap-3 flex-wrap">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="shrink-0 w-16 h-16 rounded-xl bg-primary-container text-on-primary flex flex-col items-center justify-center">
+              <span class="font-code text-2xl font-bold leading-none">${phase.status === "exam" ? "0" : fmt(Math.max(0, daysLeft))}</span>
+              <span class="text-[10px] font-semibold uppercase">ngày</span>
+            </div>
+            <div class="min-w-0">
+              <h2 class="font-headline-md text-base sm:text-lg font-bold text-on-surface m-0">Thi TOCFL Nghe–Đọc 6/3/2027 · Mục tiêu ${esc(ps.target)}</h2>
+              <div class="text-xs font-semibold text-primary mt-0.5">${phase.status === "exam" ? "Hôm nay thi — chúc bạn thành công!" : `GĐ ${phase.n}/4: ${esc(phase.name)}`}${mockToday ? ` · <span class="text-tertiary">Hôm nay là ngày làm đề đầy đủ</span>` : ""}</div>
+              <p class="text-xs text-on-surface-variant m-0 mt-1">${esc(phase.focus)}</p>
+            </div>
+          </div>
+          <a href="#lo-trinh" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold no-underline inline-flex items-center gap-1.5 hover:bg-primary shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flag</span><span>Xem lộ trình</span>
+          </a>
+        </div>
+        <div class="px-3 py-2 rounded-lg border text-xs font-semibold ${regCls} flex items-center gap-2 flex-wrap">
+          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${reg.state === "registered" ? "task_alt" : "event"}</span>
+          <span>${esc(reg.label)}</span>
+          ${reg.state === "open" || reg.state === "soon" ? `<a href="${esc(snap.plan.regUrl)}" target="_blank" rel="noopener" class="underline ml-auto">Trang đăng ký TOCFL →</a>` : ""}
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between"><span class="font-semibold text-on-surface">Từ vựng đến B1</span><span class="font-code">${fmt(ready.vocab.B1.learned)}/${fmt(ready.vocab.B1.total)} · ${ready.vocab.B1.pct}%</span></div>
+            ${planBar(ready.vocab.B1.pct, "bg-secondary")}
+          </div>
+          <div class="flex flex-col gap-1">
+            <div class="flex justify-between"><span class="font-semibold text-on-surface">Từ vựng đến B2</span><span class="font-code">${fmt(ready.vocab.B2.learned)}/${fmt(ready.vocab.B2.total)} · ${ready.vocab.B2.pct}%</span></div>
+            ${planBar(ready.vocab.B2.pct, "bg-primary-container")}
+          </div>
+        </div>
+        <div class="text-xs text-on-surface-variant" id="homePlanSkillLine">${skillTxt}</div>
+        ${snap.goalsDiffer && phase.status === "phase" ? `
+          <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle text-xs">
+            <span class="text-on-surface-variant">Mục tiêu gợi ý GĐ ${phase.n}: ${esc(planGoalsLine(snap.suggested, phase.key))}</span>
+            <button type="button" id="btnApplyPlanGoals" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-jade-subtle text-secondary border border-secondary/30 font-semibold ml-auto">Áp dụng mục tiêu GĐ ${phase.n}</button>
+          </div>` : ""}
+      </section>`;
+}
+function wireExamPlanGoalsButton(rerender) {
+  const btn = $("#btnApplyPlanGoals");
+  if (!btn) return;
+  btn.onclick = async () => {
+    const snap = examPlanSnapshot();
+    if (!snap || !snap.suggested) return;
+    btn.disabled = true;
+    await applyDailyGoals(snap.suggested);
+    if (typeof showToast === "function") showToast(`Đã áp dụng mục tiêu ngày của GĐ ${snap.phase.n}: ${snap.phase.name}.`);
+    rerender();
+  };
+}
+// Mock day: open the next full test (or redo the weakest one).
+async function startPlanMockTest() {
+  const tests = await getMockTests();
+  const hist = await loadTocflHistoryCache();
+  const pick = window.ExamPlan ? window.ExamPlan.pickMockTest(tests, hist) : null;
+  if (!pick) { location.hash = "#thi-thu"; return; }
+  if (pick.redo && typeof showToast === "function") showToast(`Đã làm đủ 5 đề — làm lại ${pick.test.title || pick.test.id} (đề điểm thấp nhất).`);
+  window.examQuickStart(pick.test.id, "listening");
+}
+window.startPlanMockTest = startPlanMockTest;
+
+function planTrendSVG(trend, cut) {
+  if (!trend.length) return `<div class="text-sm text-on-surface-variant p-4 text-center">Chưa có đề đầy đủ nào. Điểm Nghe/Đọc của mỗi lần nộp đề sẽ hiện ở đây.</div>`;
+  const W = 560, H = 200, pl = 34, pr = 12, pt = 12, pb = 26;
+  const x = (i) => pl + (trend.length === 1 ? (W - pl - pr) / 2 : (i * (W - pl - pr)) / (trend.length - 1));
+  const y = (v) => pt + (1 - Math.max(0, Math.min(80, v)) / 80) * (H - pt - pb);
+  const line = (k) => trend.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
+  const ref = (v, label) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 4"/><text x="${W - pr}" y="${y(v) - 3}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.6">${label}</text>`;
+  const dots = (k, cls) => trend.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p[k]).toFixed(1)}" r="4" class="${cls}"><title>${esc(p.testTitle)} · ${k === "listen" ? "Nghe" : "Đọc"} ${p[k]}/80</title></circle>`).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto text-on-surface" role="img" aria-label="Điểm Nghe và Đọc qua các lần làm đề đầy đủ">
+    ${[0, 20, 40, 60, 80].map((v) => `<text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.55">${v}</text>`).join("")}
+    ${ref(cut.B1.read, "B1 · Đọc 48")}${ref(cut.B2.read, "B2 · Đọc 64")}
+    <path d="${line("listen")}" fill="none" stroke="#a8261f" stroke-width="2.5"/>
+    <path d="${line("read")}" fill="none" stroke="#2f6b57" stroke-width="2.5"/>
+    ${dots("listen", "fill-[#a8261f]")}${dots("read", "fill-[#2f6b57]")}
+  </svg>
+  <div class="flex items-center gap-4 text-xs text-on-surface-variant justify-center"><span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded bg-[#a8261f] inline-block"></span>Nghe (ngưỡng B1 46 · B2 61)</span><span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded bg-[#2f6b57] inline-block"></span>Đọc (ngưỡng B1 48 · B2 64)</span></div>`;
+}
+
+VIEWS["lo-trinh"] = async () => {
+  if (!window.ExamPlan) { setView(`<div class="max-w-4xl mx-auto px-margin py-space-xl"><div class="note">Không tải được module Lộ trình (js/exam_plan.js). Vui lòng tải lại trang.</div></div>`); return; }
+  await loadTocflHistoryCache();
+  let grammar = [];
+  try { grammar = await getJSON("data/ngu-phap.json"); } catch (e) {}
+  if (!location.hash.startsWith("#lo-trinh")) return;
+  const snap = examPlanSnapshot();
+  const { EP, plan, today, phase, ready, ps, reg } = snap;
+  const gDone = isPlainObj(S.settings.grammarDone) ? S.settings.grammarDone : {};
+  const gStat = (band) => { const ids = (Array.isArray(grammar) ? grammar : []).filter((g) => g && g.band === band).map((g) => g.id); return { done: ids.filter((id) => gDone[id]).length, total: ids.length }; };
+  const gB1 = gStat("TOCFL B1"), gB2 = gStat("TOCFL B2");
+  const fmtD = (dk) => { const [y, m, d] = dk.split("-"); return `${Number(d)}/${Number(m)}`; };
+  const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
+  const nowN = EP.dayNum(today);
+  const upcomingMocks = EP.mockDaysBetween(today, plan.phases[3].end).slice(0, 8);
+  const bandRows = ["Novice 1", "Novice 2", "A1", "A2", "B1", "B2"].map((b) => {
+    const c = snap.cov[b] || { learned: 0, total: 0 };
+    const pct = c.total ? Math.round((c.learned / c.total) * 100) : 0;
+    const on = S.settings.bands && S.settings.bands[b];
+    return `<div class="flex items-center gap-3 text-xs">
+      <span class="w-16 font-semibold text-on-surface shrink-0">${esc(b)}</span>
+      <div class="flex-1 min-w-0">${planBar(pct, b === "B2" ? "bg-primary-container" : "bg-secondary")}</div>
+      <span class="w-24 text-right font-code shrink-0">${fmt(c.learned)}/${fmt(c.total)}</span>
+      ${(b === "B1" || b === "B2") ? `<button type="button" data-plan-band="${esc(b)}" class="min-h-[36px] px-2.5 py-1 rounded-lg border text-[11px] font-semibold shrink-0 ${on ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"}">${on ? "✓ Đang học" : "Bật band"}</button>` : `<span class="w-[68px] shrink-0"></span>`}
+    </div>`;
+  }).join("");
+
+  setView(`
+    <div class="max-w-6xl mx-auto px-margin-mobile md:px-margin py-space-lg w-full flex flex-col gap-space-lg">
+      ${examPlanHomeCardHTML(snap)}
+
+      <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-4">
+        <h2 class="font-headline-md text-lg font-bold text-on-surface m-0">4 giai đoạn đến ngày thi</h2>
+        <ol class="grid grid-cols-1 md:grid-cols-4 gap-3 m-0 p-0 list-none">
+          ${plan.phases.map((p) => {
+            const isNow = phase.key === p.key;
+            const past = nowN > EP.dayNum(p.end);
+            const span = EP.daysUntil(p.start, p.end) + 1;
+            const doneDays = Math.max(0, Math.min(span, nowN - EP.dayNum(p.start) + (isNow ? 1 : 0)));
+            return `<li class="p-3.5 rounded-xl border flex flex-col gap-2 ${isNow ? "bg-cinnabar-subtle border-primary/40" : past ? "bg-jade-subtle border-secondary/25" : "bg-paper-base border-border-subtle"}">
+              <div class="flex items-center justify-between gap-2"><span class="font-code text-xs font-bold ${isNow ? "text-primary" : "text-on-surface-variant"}">GĐ ${p.n} · ${fmtD(p.start)}–${fmtD(p.end)}</span>${past ? `<span class="text-secondary text-xs font-bold">✓</span>` : isNow ? `<span class="text-primary text-[11px] font-bold">ĐANG Ở ĐÂY</span>` : ""}</div>
+              <div class="font-semibold text-on-surface">${esc(p.name)}</div>
+              <p class="text-xs text-on-surface-variant m-0">${esc(p.focus)}</p>
+              ${planBar((doneDays / span) * 100, isNow ? "bg-primary-container" : "bg-secondary")}
+              <div class="text-[11px] text-on-surface-variant">${esc(planGoalsLine(p.goals, p.key))}</div>
+            </li>`;
+          }).join("")}
+        </ol>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+        <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
+          <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Từ vựng theo band (đã bắt đầu học / tổng)</h2>
+          ${bandRows}
+          <p class="text-xs text-on-surface-variant m-0">Còn <strong>${fmt(ready.vocab.B1.remaining)}</strong> từ để phủ hết B1${phase.key === "p1" || phase.key === "p2" ? ` → gợi ý <strong>${fmt(snap.suggested ? snap.suggested.newPerDay : 0)} từ mới/ngày</strong> đến 7/2` : ""}. Từ B2 còn ${fmt(ready.vocab.B2.remaining)} — GĐ 3 ưu tiên từ yếu rút ra từ câu sai trong đề.</p>
+          <div class="flex flex-col gap-1.5 pt-2 border-t border-border-subtle text-xs">
+            <div class="flex justify-between"><span class="font-semibold">Ngữ pháp B1</span><span class="font-code">${gB1.done}/${gB1.total}</span></div>${planBar(gB1.total ? (gB1.done / gB1.total) * 100 : 0, "bg-secondary")}
+            <div class="flex justify-between"><span class="font-semibold">Ngữ pháp B2</span><span class="font-code">${gB2.done}/${gB2.total}</span></div>${planBar(gB2.total ? (gB2.done / gB2.total) * 100 : 0, "bg-primary-container")}
+            <a href="#ngu-phap" class="text-primary font-semibold no-underline self-end">Mở Ngữ pháp →</a>
+          </div>
+        </section>
+
+        <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
+          <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Điểm đề đầy đủ (${fmt(ready.mocks)} lần)</h2>
+          ${planTrendSVG(ready.trend, plan.cut)}
+          <div class="text-xs text-on-surface-variant">Ngưỡng lấy từ bảng điểm đề Band B; bài thi thật năm 2027 là dạng thích ứng nên chỉ dùng để tham khảo.</div>
+        </section>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
+        <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
+          <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Lịch làm đề đầy đủ sắp tới</h2>
+          ${upcomingMocks.length ? `<ul class="m-0 p-0 list-none flex flex-col gap-1.5">${upcomingMocks.map((dk) => `<li class="flex items-center justify-between gap-2 text-sm px-3 py-2 rounded-lg ${dk === today ? "bg-cinnabar-subtle text-primary font-semibold" : "bg-paper-base"}"><span>${WD[EP.weekdayOf(dk)]} ${fmtD(dk)}${dk === "2027-02-28" ? " · Thi thử tổng" : ""}</span>${dk === today ? `<button type="button" id="btnPlanMockToday" class="min-h-[36px] px-3 py-1 rounded-lg bg-primary-container text-on-primary text-xs font-semibold">Làm đề ngay →</button>` : `<span class="text-xs text-on-surface-variant">còn ${EP.daysUntil(today, dk)} ngày</span>`}</li>`).join("")}</ul>
+          <p class="text-xs text-on-surface-variant m-0">Có 5 đề chính thức: làm lần lượt Đề 1→5; khi đã làm hết sẽ làm lại đề có điểm thấp nhất. Ngày thường làm bộ 10 câu.</p>` : `<p class="text-sm text-on-surface-variant m-0">GĐ 1 chưa làm đề đầy đủ — mỗi ngày làm bộ 10 câu. Đề đầy đủ đầu tiên vào Chủ nhật 17/1.</p>`}
+        </section>
+
+        <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
+          <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Mục tiêu &amp; việc cần làm</h2>
+          <div class="flex items-center gap-2 flex-wrap text-sm">
+            <span class="font-semibold">Mục tiêu:</span>
+            ${["B1", "B2"].map((t) => `<button type="button" data-plan-target="${t}" aria-pressed="${ps.target === t}" class="min-h-[40px] px-3.5 py-1.5 rounded-lg border text-xs font-semibold ${ps.target === t ? "bg-primary-container text-on-primary border-primary-container" : "bg-paper-base border-border-subtle text-on-surface-variant"}">${t === "B1" ? "B1 (chắc chắn)" : "B2 (cố gắng)"}</button>`).join("")}
+          </div>
+          <label class="flex items-center gap-2 text-sm cursor-pointer"><input type="checkbox" id="planRegistered" ${ps.registered ? "checked" : ""} class="w-5 h-5"> Tôi đã đăng ký thi (18–29/1/2027)</label>
+          <ul class="m-0 pl-5 text-sm text-on-surface flex flex-col gap-1">
+            <li>Đăng ký thi đợt 6–7/3 trong 18–29/1/2027 (phí NT$2.000). ${reg.state === "open" ? `<strong class="text-primary">Đang mở!</strong>` : ""}</li>
+            <li>Chủ nhật 28/2: thi thử tổng bằng Đề 5 trong đúng 2 giờ.</li>
+            <li>Tuần cuối: chuẩn bị hộ chiếu/ARC, xem lại địa điểm thi, ngủ đủ.</li>
+            <li>Kết quả công bố 26/3/2027 trên hệ thống đăng ký.</li>
+          </ul>
+        </section>
+      </div>
+    </div>
+  `);
+
+  wireExamPlanGoalsButton(() => VIEWS["lo-trinh"]());
+  document.querySelectorAll("[data-plan-target]").forEach((b) => { b.onclick = async () => { await saveExamPlanSettings({ target: b.dataset.planTarget }); VIEWS["lo-trinh"](); }; });
+  const regBox = $("#planRegistered");
+  if (regBox) regBox.onchange = async () => { await saveExamPlanSettings({ registered: !!regBox.checked }); VIEWS["lo-trinh"](); };
+  document.querySelectorAll("[data-plan-band]").forEach((b) => {
+    b.onclick = async () => {
+      if (!isPlainObj(S.settings.bands)) S.settings.bands = {};
+      const bd = b.dataset.planBand;
+      S.settings.bands[bd] = !S.settings.bands[bd];
+      try { await saveSettings(); } catch (e) {}
+      if (typeof showToast === "function") showToast(S.settings.bands[bd] ? `Đã bật band ${bd} trong bộ thẻ học.` : `Đã tắt band ${bd}.`);
+      VIEWS["lo-trinh"]();
+    };
+  });
+  const mockBtn = $("#btnPlanMockToday");
+  if (mockBtn) mockBtn.onclick = () => startPlanMockTest();
 };
 
 function examGo(inExam) {
@@ -16902,6 +17195,19 @@ VIEWS["cai-dat"] = () => {
           </div>
         </div>
 
+        <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-xl border border-border-subtle" id="setExamPlanBox">
+          <div class="font-label-md text-label-md text-on-surface font-semibold">Lộ trình thi TOCFL Nghe–Đọc 6/3/2027</div>
+          <div class="flex items-center gap-3 flex-wrap text-sm">
+            <label for="setExamPlanTarget" class="text-on-surface-variant">Mục tiêu</label>
+            <select id="setExamPlanTarget" class="bg-paper-card border border-border-subtle rounded-lg py-2 px-3 font-semibold">
+              <option value="B1" ${examPlanSettings().target === "B1" ? "selected" : ""}>B1 (chắc chắn)</option>
+              <option value="B2" ${examPlanSettings().target === "B2" ? "selected" : ""}>B2 (cố gắng)</option>
+            </select>
+            <label class="inline-flex items-center gap-2 cursor-pointer"><input type="checkbox" id="setExamPlanRegistered" class="w-5 h-5" ${examPlanSettings().registered ? "checked" : ""}> Đã đăng ký thi</label>
+            <a href="#lo-trinh" class="text-primary font-semibold no-underline ml-auto">Mở lộ trình →</a>
+          </div>
+        </div>
+
         <!-- Categories & Folders List (Updates in-place without losing edits or scroll!) -->
         <div class="flex flex-col gap-space-md pt-space-xs">
           <div class="flex items-center justify-between flex-wrap gap-2">
@@ -17088,6 +17394,10 @@ VIEWS["cai-dat"] = () => {
   const setTrapsEl = $("#setTrapsPerDay");
   const setListenEl = $("#setListenPerDay");
   const setExamEl = $("#setExamPerDay");
+  const setPlanTarget = $("#setExamPlanTarget");
+  if (setPlanTarget) setPlanTarget.onchange = () => saveExamPlanSettings({ target: setPlanTarget.value === "B1" ? "B1" : "B2" });
+  const setPlanReg = $("#setExamPlanRegistered");
+  if (setPlanReg) setPlanReg.onchange = () => saveExamPlanSettings({ registered: !!setPlanReg.checked });
   let settingsSaveSeq = 0;
   const areSettingsInputsMounted = () => Boolean(
     setNewEl && setNewEl.isConnected &&
@@ -17425,6 +17735,7 @@ async function saveSettings() {
         if (mergedCrdt.traps !== undefined) out.traps = mergedCrdt.traps;
         if (mergedCrdt.listening !== undefined) out.listening = mergedCrdt.listening;
         if (mergedCrdt.examAnalytics !== undefined) out.examAnalytics = mergedCrdt.examAnalytics;
+        if (mergedCrdt.examPlan !== undefined) out.examPlan = mergedCrdt.examPlan;
         if (mergedCrdt.dictation !== undefined) {
           out.dictation = mergedCrdt.dictation;
           // Preserve explicit local backward/forward navigation pos for the active dictation topic

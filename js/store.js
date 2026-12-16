@@ -436,6 +436,19 @@ const Store = (() => {
       for (const [dk, v] of rows.slice(0, maxDays)) out[dk] = v;
       return out;
     };
+    if (cur.examPlan || inc.examPlan) {   // exam roadmap settings: newer updatedAt wins as a whole record
+      const clean = (p) => {
+        if (!isPlainObj(p)) return null;
+        const out = { updatedAt: posNum(p.updatedAt) };
+        if (typeof p.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.date)) out.date = p.date;
+        if (p.target === "B1" || p.target === "B2") out.target = p.target;
+        if (typeof p.registered === "boolean") out.registered = p.registered;
+        return out;
+      };
+      const pA = clean(cur.examPlan), pB = clean(inc.examPlan);
+      const win = !pA ? pB : !pB ? pA : (pB.updatedAt > pA.updatedAt ? pB : pA);
+      if (win) merged.examPlan = win; else delete merged.examPlan;
+    }
     if (cur.traps || inc.traps) {
       const tA = isPlainObj(cur.traps) ? cur.traps : {};
       const tB = isPlainObj(inc.traps) ? inc.traps : {};

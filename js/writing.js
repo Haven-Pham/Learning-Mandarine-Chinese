@@ -313,7 +313,8 @@
     const out = { type: "", decomp: "", semantic: "", semanticHv: "", phonetic: "", phoneticHv: "", hint: "" };
     if (hd) {
       out.type = HANZI_TYPE_VI[hd.t] || "";
-      out.decomp = hd.d && hd.d !== "？" ? hd.d : "";
+      // Drop ideographic description characters (⿰–⿻ render as tofu) and the "？" placeholder: 雨 + 令
+      out.decomp = hd.d ? [...String(hd.d)].filter((c) => !/[\u2FF0-\u2FFF？?]/.test(c)).join(" + ") : "";
       out.semantic = hd.s || "";
       out.semanticHv = hvOf(hd.s);
       out.phonetic = hd.p || "";
