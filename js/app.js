@@ -15965,7 +15965,7 @@ function planBar(pct, cls) {
   const v = Math.max(0, Math.min(100, Math.round(pct || 0)));
   return `<div class="w-full h-2 rounded-full bg-surface-container overflow-hidden" role="progressbar" aria-valuenow="${v}" aria-valuemin="0" aria-valuemax="100"><div class="h-full rounded-full ${cls}" style="width:${v}%"></div></div>`;
 }
-function examPlanHomeCardHTML(snap) {
+function examPlanHomeCardHTML(snap, opts = {}) {
   if (!snap) return "";
   const { phase, daysLeft, reg, ready, ps, mockToday } = snap;
   if (phase.status === "done") return "";
@@ -15985,14 +15985,13 @@ function examPlanHomeCardHTML(snap) {
               <p class="text-xs text-on-surface-variant m-0 mt-1">${esc(phase.focus)}</p>
             </div>
           </div>
-          <a href="#lo-trinh" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold no-underline inline-flex items-center gap-1.5 hover:bg-primary shrink-0">
+          ${opts.onPlanPage ? "" : `<a href="#lo-trinh" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold no-underline inline-flex items-center gap-1.5 hover:bg-primary shrink-0">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">flag</span><span>Xem lộ trình</span>
-          </a>
+          </a>`}
         </div>
-        <div class="px-3 py-2 rounded-lg border text-xs font-semibold ${regCls} flex items-center gap-2 flex-wrap">
-          <span class="material-symbols-outlined text-[16px]" aria-hidden="true">${reg.state === "registered" ? "task_alt" : "event"}</span>
-          <span>${esc(reg.label)}</span>
-          ${reg.state === "open" || reg.state === "soon" ? `<a href="${esc(snap.plan.regUrl)}" target="_blank" rel="noopener" class="underline ml-auto">Trang đăng ký TOCFL →</a>` : ""}
+        <div class="px-3 py-2 rounded-lg border text-xs font-semibold ${regCls} flex items-start gap-2">
+          <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">${reg.state === "registered" ? "task_alt" : "event"}</span>
+          <span class="min-w-0 flex-1">${esc(reg.label)}${reg.state === "open" || reg.state === "soon" ? ` · <a href="${esc(snap.plan.regUrl)}" target="_blank" rel="noopener" class="underline whitespace-nowrap">Trang đăng ký TOCFL →</a>` : ""}</span>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="flex flex-col gap-1">
@@ -16082,7 +16081,7 @@ VIEWS["lo-trinh"] = async () => {
 
   setView(`
     <div class="max-w-6xl mx-auto px-margin-mobile md:px-margin py-space-lg w-full flex flex-col gap-space-lg">
-      ${examPlanHomeCardHTML(snap)}
+      ${examPlanHomeCardHTML(snap, { onPlanPage: true })}
 
       <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-4">
         <h2 class="font-headline-md text-lg font-bold text-on-surface m-0">4 giai đoạn đến ngày thi</h2>
