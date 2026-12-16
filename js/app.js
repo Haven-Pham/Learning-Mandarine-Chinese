@@ -335,6 +335,50 @@ async function fetchMoedictLive(w, host) {
   }
 }
 
+// --- Practice explanations (Luyện bẫy / Luyện viết): pinyin of a whole sentence + rich word info ---
+function sentencePinyin(zh) {
+  const s = String(zh || "");
+  if (!s) return "";
+  let out = "";
+  for (const k of segment(s)) {
+    const han = isHan([...k.t][0]);
+    if (han) {
+      const p = pyOf(k.t) || pinyinProOf(k.t) || k.t;
+      out += (out && !/[\s(（「『“]$/.test(out) ? " " : "") + p;
+    } else {
+      const map = { "，": ", ", "。": ". ", "？": "? ", "！": "! ", "、": ", ", "；": "; ", "：": ": " };
+      out += map[k.t] !== undefined ? map[k.t] : k.t;
+    }
+  }
+  return out.replace(/\s+/g, " ").replace(/\s+([,.?!;:])/g, "$1").trim();
+}
+async function practiceWordInfo(words, avoidZh) {
+  const list = [...new Set((Array.isArray(words) ? words : [words]).filter(Boolean))];
+  try { await ensureVi(list); } catch (e) {}
+  try { await ensureRich(list); } catch (e) {}
+  const out = {};
+  for (const w of list) {
+    const n = noteOfWord(w);
+    const it = n ? itemOf(n) : {};
+    const v = Object.assign({}, S.vi.get(w) || {}, it || {});
+    const vds = Array.isArray(v.vd) ? v.vd.filter((e) => e && e.zh) : [];
+    const ex = vds.find((e) => e.zh !== avoidZh) || null;
+    const hv = v.hv || [...w].map((c) => ((S.vi.get(c) || {}).hv || "")).filter(Boolean).join(" ");
+    out[w] = {
+      w,
+      py: pyOf(w) || pinyinProOf(w),
+      hv,
+      vn: v.vn || v.e2v || "",
+      ng: Array.isArray(v.ng) ? v.ng.slice(0, 2) : [],
+      us: v.us || "",
+      ex: ex ? { zh: ex.zh, py: ex.py || sentencePinyin(ex.zh), vn: ex.vn || "" } : null,
+    };
+  }
+  return out;
+}
+window.sentencePinyin = sentencePinyin;
+window.practiceWordInfo = practiceWordInfo;
+
 // --- Word Segmenter (for ruby() and dictation) ---
 function segment(zh) {
   const out = []; const chars = [...String(zh || "")]; let i = 0;
@@ -2414,7 +2458,7 @@ VIEWS["trang-chu"] = () => {
                 </div>
               </div>
               <div class="bg-paper-card p-3 rounded-xl border border-border-subtle flex flex-col gap-2">
-                <label for="goalExamDay" class="text-xs font-semibold text-on-surface-variant">Thi thử / Ôn lỗi (1–5 lượt):</label>
+                <label for="goalExamDay" class="text-xs font-semibold text-on-surface-variant">Thi thử nhanh 10 câu (1–5 bộ):</label>
                 <div class="flex items-center gap-2">
                   <button type="button" class="w-9 h-9 shrink-0 rounded-lg bg-surface-container hover:bg-jade-subtle text-secondary font-bold text-base flex items-center justify-center btn-stepper" data-step="exam" data-delta="-1" aria-label="Giảm 1 lượt thi thử">−</button>
                   <input type="number" id="goalExamDay" min="1" max="5" value="${targetExam}" class="flex-1 min-w-0 w-full py-1.5 px-2 text-center rounded-lg bg-paper-base border border-border-subtle font-code font-bold text-secondary text-base">
@@ -2531,18 +2575,18 @@ VIEWS["trang-chu"] = () => {
                 <span class="font-semibold shrink-0 whitespace-nowrap ${task8Done ? 'text-secondary' : 'text-primary'}">${task8Done ? '✓ Xong' : 'Luyện tai →'}</span>
               </div>
             </a>
-            <a href="#thi-thu" class="home-mission-card sm:col-span-3 ${task9Done ? 'is-done' : ''}" data-mission="exam" title="Nộp đề thi thử TOCFL hoặc tạo bộ ôn yếu từ câu sai">
+            <a href="#thi-thu/hom-nay" class="home-mission-card sm:col-span-3 ${task9Done ? 'is-done' : ''}" data-mission="exam" title="Làm 10 câu luyện nhanh (5 nghe + 5 đọc) trích từ đề thi thử TOCFL">
               <div class="flex items-center justify-between text-xs gap-1.5">
                 <span class="font-semibold text-on-surface inline-flex items-center gap-1 min-w-0 truncate">
                   <span class="material-symbols-outlined text-[15px] shrink-0 ${task9Done ? 'text-secondary' : 'text-primary'}" aria-hidden="true">${task9Done ? 'check_circle' : 'assignment_turned_in'}</span>
-                  <span class="truncate">Thi thử &amp; Ôn lỗi (${fmt(examToday)}/${fmt(targetExam)} lượt)</span>
+                  <span class="truncate">Thi thử nhanh 10 câu (${fmt(examToday)}/${fmt(targetExam)} bộ)</span>
                 </span>
                 <span class="font-code font-bold shrink-0 ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Pct}%</span>
               </div>
               <div class="home-mission-bar"><span style="width:${task9Pct}%"></span></div>
               <div class="flex items-center justify-between gap-1.5 text-[11px] text-on-surface-variant">
-                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : `Còn ${fmt(Math.max(0, targetExam - examToday))} lần nộp đề`}</span>
-                <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : 'Vào phòng thi →'}</span>
+                <span class="truncate">${task9Done ? 'Đã đạt mục tiêu hôm nay' : `5 nghe + 5 đọc · còn ${fmt(Math.max(0, targetExam - examToday))} bộ`}</span>
+                <span class="font-semibold shrink-0 whitespace-nowrap ${task9Done ? 'text-secondary' : 'text-primary'}">${task9Done ? '✓ Xong' : 'Làm 10 câu →'}</span>
               </div>
             </a>
           </div>
@@ -11059,6 +11103,9 @@ VIEWS["luyen-viet"] = async (arg) => {
     cardId,
     toTraditionalTw: typeof toTraditionalTw === "function" ? toTraditionalTw : (s) => s,
     dailyWriteTarget,
+    sentencePinyin,
+    practiceWordInfo,
+    hanziInfo,
     showToast: typeof showToast === "function" ? showToast : () => {},
     setView,
   });
@@ -11081,6 +11128,8 @@ VIEWS["luyen-bay"] = async (arg) => {
     speak: typeof say === "function" ? say : () => {},
     dailyTrapsTarget,
     saveSettings,
+    sentencePinyin,
+    practiceWordInfo,
     setView,
   });
 };
@@ -14616,6 +14665,28 @@ function fmtAudioSec(sec) {
   return `${m < 10 ? "0" : ""}${m}:${s < 10 ? "0" : ""}${s}`;
 }
 
+// Daily mini set (5 nghe + 5 đọc) — cached per study day in kv so reloads keep the same 10 questions.
+async function getDailyExamSet(tests) {
+  const EA = window.ExamAnalytics;
+  if (!EA || typeof EA.buildDailyMiniTest !== "function") return null;
+  const dk = EA.localDayKey();
+  if (window._dailyExamSet && window._dailyExamSet.dayKey === dk) return window._dailyExamSet;
+  try {
+    const saved = await Store.get("kv", "tocfl_daily_set");
+    if (saved && saved.dayKey === dk && saved.test && Array.isArray(saved.test.questions) && saved.test.questions.length) {
+      window._dailyExamSet = saved.test;
+      return saved.test;
+    }
+  } catch (e) {}
+  let seen = {};
+  try { const s = await Store.get("kv", "tocfl_daily_seen"); if (isPlainObj(s)) seen = s; } catch (e) {}
+  const test = EA.buildDailyMiniTest(tests, dk, seen);
+  if (!test.questions.length) return null;
+  window._dailyExamSet = test;
+  try { await Store.put("kv", "tocfl_daily_set", { dayKey: dk, test }); } catch (e) {}
+  return test;
+}
+
 VIEWS["thi-thu"] = async () => {
   const exam = S.exam = Object.assign({
     subview: "review",
@@ -14654,8 +14725,18 @@ VIEWS["thi-thu"] = async () => {
 
   const bandBTests = allTests.filter(t => String(t.band || "").includes("Band B") || String(t.id || "").startsWith("mock_b"));
   const displayTests = bandBTests.length ? bandBTests : allTests;
-  const curTest = displayTests.find(t => t.id === exam.testId) || displayTests[0];
+  if (location.hash === "#thi-thu/hom-nay" && !String(exam.testId || "").startsWith("daily_")) {
+    exam.testId = "daily_";
+    exam.wrongOnly = false;
+    exam.curQuestionIdx = 0;
+    exam.sheetSection = "auto";
+  }
+  const wantDaily = String(exam.testId || "").startsWith("daily_");
+  const dailyTest = await getDailyExamSet(displayTests);
+  const curTest = (wantDaily && dailyTest) ? dailyTest : (displayTests.find(t => t.id === exam.testId) || displayTests[0]);
+  if (curTest.isDaily && exam.testId !== curTest.id) { exam.curQuestionIdx = 0; exam.lastResult = null; }
   exam.testId = curTest.id;
+  const testDuration = Number(curTest.durationSec) > 0 ? Number(curTest.durationSec) : 7200;
   exam.curTest = curTest;
 
   if (!exam.byTest) exam.byTest = {};
@@ -14668,7 +14749,7 @@ VIEWS["thi-thu"] = async () => {
       revealedQs: isFirstInit && exam.revealedQs ? Object.assign({}, exam.revealedQs) : {},
       lastListenIdx: 0,
       lastReadIdx: firstR >= 0 ? firstR : 50,
-      timerLeft: 7200,
+      timerLeft: testDuration,
       isExamMode: true
     };
   }
@@ -14730,6 +14811,8 @@ VIEWS["thi-thu"] = async () => {
   const curWrongPos = exam.wrongOnly ? wrongIdxList.indexOf(exam.curQuestionIdx) : -1;
   const curQ = curTest.questions[exam.curQuestionIdx] || curTest.questions[0];
   const qNum = curQ.qNum || (curQ.section === "listening" ? curQ.id : (curQ.id > 50 ? curQ.id - 50 : curQ.id));
+  // Daily set: show position in section (1–5) instead of the source question number
+  const qPosLabel = curTest.isDaily ? ((curQ.section === "listening" ? listeningQs : readingQs).indexOf(curQ) + 1) : qNum;
   if (curQ.section === "listening") tState.lastListenIdx = exam.curQuestionIdx;
   else tState.lastReadIdx = exam.curQuestionIdx;
 
@@ -14868,7 +14951,7 @@ VIEWS["thi-thu"] = async () => {
         ? "bg-cinnabar-subtle text-primary font-semibold"
         : (isCorrect ? "bg-jade-subtle text-secondary font-bold border border-secondary/30" : "bg-cinnabar-subtle text-primary font-bold border border-primary/30");
     }
-    const nLabel = q.qNum || (isListen ? q.id : (q.id > 50 ? q.id - 50 : q.id));
+    const nLabel = curTest.isDaily ? (qs.indexOf(q) + 1) : (q.qNum || (isListen ? q.id : (q.id > 50 ? q.id - 50 : q.id)));
     return `<button type="button" class="h-9 rounded-lg ${cls} font-code text-xs flex items-center justify-center relative transition-all cursor-pointer" data-jump-q="${idx}" title="${isListen ? 'Nghe' : 'Đọc'} câu ${nLabel}">${nLabel < 10 ? "0" + nLabel : nLabel}${isFlagged ? '<span class="w-1.5 h-1.5 rounded-full bg-tertiary absolute top-0.5 right-0.5"></span>' : ''}</button>`;
   }).join("");
 
@@ -14885,7 +14968,7 @@ VIEWS["thi-thu"] = async () => {
             <h1 class="font-display text-xl md:text-2xl font-bold text-on-surface font-serif m-0">Thi thử TOCFL</h1>
             <span class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary font-code text-xs font-bold">Band B · B1–B2</span>
             <span id="examTodayGoalPill" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-xs font-code font-semibold ${examTodayDone ? 'bg-jade-subtle border-secondary/30 text-secondary' : 'bg-paper-base border-border-subtle text-on-surface-variant'}" title="Nhiệm vụ Thi thử & Ôn lỗi hôm nay">
-              ${examTodayDone ? `✓ Xong mục tiêu ngày (${fmt(examTodayNow)}/${fmt(examTargetNow)})` : `Hôm nay: ${fmt(examTodayNow)}/${fmt(examTargetNow)} lượt`}
+              ${examTodayDone ? `✓ Xong mục tiêu ngày (${fmt(examTodayNow)}/${fmt(examTargetNow)})` : `Hôm nay: ${fmt(examTodayNow)}/${fmt(examTargetNow)} bộ`}
             </span>
             ${exam.subview === 'review' ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-subtle text-tertiary-container font-code text-xs font-semibold flex items-center gap-1">
               <span class="material-symbols-outlined text-[14px]">timer</span>
@@ -14911,6 +14994,7 @@ VIEWS["thi-thu"] = async () => {
         <div class="${exam.subview === 'review' ? 'flex' : 'hidden'} flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle">
           <div class="flex items-center gap-1.5 flex-wrap">
             <span class="text-xs font-semibold text-on-surface-variant mr-1">Band B:</span>
+            ${dailyTest ? `<button type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-code font-semibold transition-all cursor-pointer ${curTest.isDaily ? 'bg-secondary text-white shadow-sm' : 'bg-jade-subtle text-secondary hover:bg-secondary hover:text-white border border-secondary/30'}" data-quick-test="${esc(dailyTest.id)}">Hôm nay · 10 câu</button>` : ""}
             ${displayTests.map((t, i) => `
               <button type="button" class="min-h-[34px] px-3 py-1 rounded-full text-xs font-code font-semibold transition-all cursor-pointer ${t.id === curTest.id ? 'bg-primary-container text-on-primary shadow-sm' : 'bg-paper-base text-on-surface-variant hover:bg-surface-container border border-border-subtle'}" data-quick-test="${esc(t.id)}">
                 Đề ${i + 1}
@@ -14963,6 +15047,28 @@ VIEWS["thi-thu"] = async () => {
             ` : ""}
           </section>
         ` : ""}
+        ${dailyTest ? (() => {
+          const dState = (exam.byTest && exam.byTest[dailyTest.id]) || null;
+          const dAns = (dState && dState.answers) || {};
+          const dDone = dailyTest.questions.filter((q) => dAns[q.id] !== undefined).length;
+          const dSubmitted = Boolean(dState && dState.isExamMode === false && dDone > 0);
+          const dOk = dailyTest.questions.filter((q) => dAns[q.id] === q.ans).length;
+          return `
+          <section id="examDailyCard" class="bg-paper-card p-5 rounded-2xl border ${examTodayDone ? 'border-secondary/40' : 'border-primary/30'} shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3 min-w-0">
+              <span class="material-symbols-outlined text-[28px] ${examTodayDone ? 'text-secondary' : 'text-primary'} shrink-0" aria-hidden="true">${examTodayDone ? 'task_alt' : 'bolt'}</span>
+              <div class="min-w-0">
+                <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Luyện nhanh hôm nay · 10 câu</h2>
+                <p class="text-xs text-on-surface-variant m-0 mt-1">5 câu nghe + 5 câu đọc trích từ 5 đề chính thức, ưu tiên câu chưa gặp · khoảng 15 phút. Nộp bài là xong nhiệm vụ Thi thử của ngày.</p>
+                <p class="text-xs font-code font-semibold m-0 mt-1 ${dSubmitted ? 'text-secondary' : 'text-on-surface-variant'}">${dSubmitted ? `Đã nộp: đúng ${fmt(dOk)}/${fmt(dailyTest.questions.length)}` : (dDone ? `Đang làm: ${fmt(dDone)}/${fmt(dailyTest.questions.length)} câu` : `Hôm nay: ${fmt(examTodayNow)}/${fmt(examTargetNow)} bộ`)}</p>
+              </div>
+            </div>
+            <button type="button" data-start-daily="1" class="min-h-[44px] px-4 py-2 rounded-xl ${dSubmitted ? 'bg-jade-subtle text-secondary border border-secondary/30' : 'bg-primary-container text-on-primary hover:bg-primary'} text-sm font-bold cursor-pointer shrink-0 inline-flex items-center justify-center gap-1.5">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">${dSubmitted ? 'visibility' : 'play_arrow'}</span>
+              <span>${dSubmitted ? 'Xem lại bài' : (dDone ? 'Làm tiếp' : 'Bắt đầu 10 câu')}</span>
+            </button>
+          </section>`;
+        })() : ""}
         <div class="flex items-center justify-between">
           <span class="text-xs font-bold text-on-surface-variant uppercase tracking-wide flex items-center gap-1.5">
             <span class="w-1.5 h-4 rounded-full bg-primary-container inline-block"></span>
@@ -15020,8 +15126,9 @@ VIEWS["thi-thu"] = async () => {
                   <span class="font-headline-md text-sm font-bold text-on-surface ml-2">${esc(exam.lastResult.level)}</span>
                   <p class="text-xs text-on-surface-variant mt-1 mb-0">
                     Đúng <strong>${exam.lastResult.score}/${exam.lastResult.total}</strong> (${exam.lastResult.pct}%) ·
-                    Nghe: <strong>${exam.lastResult.listenScaled}/80</strong> (${exam.lastResult.listenCorrect}/${listeningQs.length}) ·
-                    Đọc: <strong>${exam.lastResult.readScaled}/80</strong> (${exam.lastResult.readCorrect}/${readingQs.length})
+                    ${curTest.isDaily ? `Nghe: <strong>${exam.lastResult.listenCorrect}/${listeningQs.length}</strong> ·
+                    Đọc: <strong>${exam.lastResult.readCorrect}/${readingQs.length}</strong>` : `Nghe: <strong>${exam.lastResult.listenScaled}/80</strong> (${exam.lastResult.listenCorrect}/${listeningQs.length}) ·
+                    Đọc: <strong>${exam.lastResult.readScaled}/80</strong> (${exam.lastResult.readCorrect}/${readingQs.length})`}
                   </p>
                 ` : `
                   <span class="px-2.5 py-0.5 rounded-full bg-jade-subtle text-secondary text-xs font-bold">PHÂN TÍCH ĐỀ THI</span>
@@ -15116,8 +15223,9 @@ VIEWS["thi-thu"] = async () => {
               <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-border-subtle">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="px-2.5 py-0.5 rounded-full ${curQ.section === 'listening' ? 'bg-cinnabar-subtle text-primary' : 'bg-jade-subtle text-secondary'} font-code text-xs font-bold">
-                    ${curQ.section === 'listening' ? 'NGHE' : 'ĐỌC'} CÂU ${qNum} / ${secTotal}
+                    ${curQ.section === 'listening' ? 'NGHE' : 'ĐỌC'} CÂU ${qPosLabel} / ${secTotal}
                   </span>
+                  ${curQ.srcLabel ? `<span class="px-2 py-0.5 rounded-full bg-amber-subtle text-tertiary-container font-code text-[11px] font-semibold">${esc(curQ.srcLabel)}</span>` : ""}
                   <span class="text-xs text-on-surface-variant">${esc(curQ.part)}</span>
                 </div>
                 <button type="button" id="btnToggleRevealQ" class="min-h-[36px] px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer flex items-center gap-1 ${showAnswerBox ? 'bg-jade-subtle border-secondary text-secondary' : 'bg-paper-base border-border-subtle text-on-surface-variant hover:text-on-surface'}">
@@ -15329,8 +15437,17 @@ VIEWS["thi-thu"] = async () => {
     </div>
   `);
 
-  // Strictly click-speaker-only: sync DOM bar state without auto-playing
   updateAudioPlayerDOM();
+  // Auto-play the new listening question once when the learner moves to it (old audio was stopped above).
+  if (exam.subview === "review" && curQ.section === "listening" && window._examAutoKey !== curAudioKey) {
+    window._examAutoKey = curAudioKey;
+    const stNow = window._examAudioState || {};
+    if (!(stNow.key === curAudioKey && stNow.playing)) setTimeout(() => {
+      if (location.hash.startsWith("#thi-thu/") && window._examAutoKey === curAudioKey) playExamAudio();
+    }, 250);
+  } else if (curQ.section !== "listening") {
+    window._examAutoKey = curAudioKey;
+  }
 
   const btnPlayEx = $("#btn-play-exam-audio");
   if (btnPlayEx) btnPlayEx.onclick = () => playExamAudio();
@@ -15550,6 +15667,19 @@ VIEWS["thi-thu"] = async () => {
 
   if ($("#tabOverviewBtn")) $("#tabOverviewBtn").onclick = () => { stopExamAudio(); location.hash = "#thi-thu"; };
 
+  document.querySelectorAll("[data-start-daily]").forEach((btn) => {
+    btn.onclick = () => {
+      if (!dailyTest) return;
+      stopExamAudio();
+      exam.testId = dailyTest.id;
+      exam.wrongOnly = false;
+      exam.sheetSection = "auto";
+      exam.curQuestionIdx = 0;
+      examGo(true);
+      VIEWS["thi-thu"]();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+  });
   document.querySelectorAll("[data-start-exam]").forEach((btn) => {
     btn.onclick = () => {
       stopExamAudio();
@@ -15617,6 +15747,7 @@ VIEWS["thi-thu"] = async () => {
       if (listenScaled >= 61 && readScaled >= 64) level = "Đạt TOCFL B2 (高階級 • Cấp 4)";
       else if (listenScaled >= 46 && readScaled >= 48) level = "Đạt TOCFL B1 (進階級 • Cấp 3)";
       else if (listenScaled >= 46 || readScaled >= 48) level = `Đạt 1 kỹ năng (Nghe: ${listenBand} • Đọc: ${readBand})`;
+      if (curTest.isDaily) level = `Luyện nhanh 10 câu: đúng ${correct}/${total}`;
 
       const attempt = {
         testId: curTest.id,
@@ -15631,7 +15762,9 @@ VIEWS["thi-thu"] = async () => {
         readScaled,
         listenBand,
         readBand,
-        detail: `Nghe ${listenScaled}/80 (${listenCorrect}/${listeningQs.length}) • Đọc ${readScaled}/80 (${readCorrect}/${readingQs.length})`,
+        detail: curTest.isDaily
+          ? `Nghe ${listenCorrect}/${listeningQs.length} • Đọc ${readCorrect}/${readingQs.length}`
+          : `Nghe ${listenScaled}/80 (${listenCorrect}/${listeningQs.length}) • Đọc ${readScaled}/80 (${readCorrect}/${readingQs.length})`,
         level
       };
 
@@ -15642,6 +15775,12 @@ VIEWS["thi-thu"] = async () => {
       tState.isExamMode = false;
       exam.wrongOnly = false;
       try { await Store.put("kv", "tocfl_history", exam.history); } catch (e) {}
+      if (curTest.isDaily && window.ExamAnalytics && typeof window.ExamAnalytics.markDailySeen === "function") {
+        try {
+          const prevSeen = await Store.get("kv", "tocfl_daily_seen");
+          await Store.put("kv", "tocfl_daily_seen", window.ExamAnalytics.markDailySeen(prevSeen, curTest, curTest.dayKey));
+        } catch (e) {}
+      }
       if (window.ExamAnalytics && typeof window.ExamAnalytics.analyzeExamAttempt === "function") {
         const subAnalysis = window.ExamAnalytics.analyzeExamAttempt(curTest, exam.answers);
         const subWeak = window.ExamAnalytics.extractWeakVocabFromMistakes(subAnalysis.wrongQuestions, S.tocfl, S.vi, 15);
@@ -15668,7 +15807,7 @@ VIEWS["thi-thu"] = async () => {
     tState.answers = exam.answers = {};
     tState.flagged = exam.flagged = {};
     tState.revealedQs = exam.revealedQs = {};
-    tState.timerLeft = exam.timerLeft = 7200;
+    tState.timerLeft = exam.timerLeft = testDuration;
     exam.lastResult = null;
     VIEWS["thi-thu"]();
   };
@@ -16755,10 +16894,10 @@ VIEWS["cai-dat"] = () => {
             </p>
           </div>
           <div class="flex flex-col gap-space-xs bg-surface-container-low p-space-md rounded-xl border border-border-subtle">
-            <label class="font-label-md text-label-md text-on-surface font-semibold" for="setExamPerDay">Lượt thi thử / ôn lỗi mỗi ngày (1–5)</label>
+            <label class="font-label-md text-label-md text-on-surface font-semibold" for="setExamPerDay">Bộ thi thử nhanh mỗi ngày (1–5)</label>
             <input type="number" id="setExamPerDay" min="1" max="5" value="${dailyExamTarget()}" class="w-full bg-paper-card border border-border-subtle text-on-surface font-code font-bold text-base py-2 px-space-md rounded-lg focus:outline-none">
             <p class="font-body-sm text-xs text-on-surface-variant pt-1 m-0">
-              Số lượt nộp đề thi thử TOCFL hoặc tạo bộ ôn yếu 1 chạm mỗi ngày.
+              Mỗi bộ gồm 10 câu (5 nghe + 5 đọc) trích từ đề thi thử; nộp một đề đầy đủ hoặc tạo bộ ôn yếu cũng được tính.
             </p>
           </div>
         </div>

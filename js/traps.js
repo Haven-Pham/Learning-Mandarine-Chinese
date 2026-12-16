@@ -71,15 +71,18 @@
           shownPy: showWrong ? (g.wrong.py || "") : (ex.py || ""),
           isCorrectSentence: !showWrong,
           correctZh: ex.zh,
+          correctPy: ex.py || "",
           correctVn: ex.vn || "",
           wrongZh: g.wrong.zh,
+          wrongPy: g.wrong.py || "",
+          moreExamples: g.examples.filter((e) => e && e.zh && e !== ex).slice(0, 2).map((e) => ({ zh: e.zh, py: e.py || "", vn: e.vn || "" })),
           reason: g.wrong.reason || "",
           okCount: Number(okMap[g.id] || 0),
         });
       } else {
         const opts = wrongFirst
-          ? [{ zh: g.wrong.zh, ok: false }, { zh: ex.zh, ok: true }]
-          : [{ zh: ex.zh, ok: true }, { zh: g.wrong.zh, ok: false }];
+          ? [{ zh: g.wrong.zh, py: g.wrong.py || "", ok: false }, { zh: ex.zh, py: ex.py || "", ok: true }]
+          : [{ zh: ex.zh, py: ex.py || "", ok: true }, { zh: g.wrong.zh, py: g.wrong.py || "", ok: false }];
         out.push({
           id: g.id,
           band: g.band || "",
@@ -89,8 +92,11 @@
           options: opts,
           correctIdx: wrongFirst ? 1 : 0,
           correctZh: ex.zh,
+          correctPy: ex.py || "",
           correctVn: ex.vn || "",
           wrongZh: g.wrong.zh,
+          wrongPy: g.wrong.py || "",
+          moreExamples: g.examples.filter((e) => e && e.zh && e !== ex).slice(0, 2).map((e) => ({ zh: e.zh, py: e.py || "", vn: e.vn || "" })),
           reason: g.wrong.reason || "",
           okCount: Number(okMap[g.id] || 0),
         });
@@ -122,6 +128,27 @@
     const shuffled = shuffleDet(out, seed);
     if (preferWeak) shuffled.sort((a, b) => a.okCount - b.okCount);
     return shuffled;
+  }
+
+  // "Đã làm" tracking: every answered question gets a key in saved.done so it is not served again.
+  function doneKeyOf(tab, q) {
+    if (!q) return "";
+    if (tab === "grammar") return `g:${q.id}`;
+    return `${tab === "hanzi" ? "h" : "w"}:${q.key}`;
+  }
+  function splitByDone(list, tab, doneMap) {
+    const done = isPlainObj(doneMap) ? doneMap : {};
+    const todo = [], did = [];
+    for (const q of Array.isArray(list) ? list : []) (done[doneKeyOf(tab, q)] ? did : todo).push(q);
+    return { todo, did };
+  }
+  function markDone(doneMap, key, now = Date.now(), cap = 1000) {
+    const out = isPlainObj(doneMap) ? doneMap : {};
+    if (!key) return out;
+    if (!out[key]) out[key] = now;
+    const keys = Object.keys(out);
+    if (keys.length > cap) keys.sort((a, b) => out[a] - out[b]).slice(0, keys.length - cap).forEach((k) => delete out[k]);
+    return out;
   }
 
   function computeTrapsSummary(saved) {
@@ -200,6 +227,7 @@
     if (!isPlainObj(t.grammarErrOk)) t.grammarErrOk = {};
     if (!isPlainObj(t.hanziOk)) t.hanziOk = {};
     if (!isPlainObj(t.dailyDone)) t.dailyDone = {};
+    if (!isPlainObj(t.done)) t.done = {};
     if (typeof t.bestStreak !== "number" || !Number.isFinite(t.bestStreak)) t.bestStreak = 0;
     if (typeof t.totalOk !== "number" || !Number.isFinite(t.totalOk)) t.totalOk = 0;
     if (typeof t.totalAttempts !== "number" || !Number.isFinite(t.totalAttempts)) t.totalAttempts = 0;
@@ -229,6 +257,7 @@
       };
     }
     const ui = S.trapsUI;
+    if (!isPlainObj(ui.reviewDone)) ui.reviewDone = { words: false, grammar: false, hanzi: false };
 
     const prevTab = ui.tab;
     const rawArg = String(arg || "").trim();
@@ -326,8 +355,9 @@
     const body = document.getElementById("trapsBody");
     if (!body) return;
 
-    const recordAnswer = (bucketName, itemId, isOk) => {
+    const recordAnswer = (bucketName, itemId, isOk, doneKey) => {
       saved.totalAttempts = (saved.totalAttempts || 0) + 1;
+      if (doneKey) saved.done = markDone(saved.done, doneKey);
       const dk = localDayKey();
       saved.dailyDone[dk] = (Number(saved.dailyDone[dk]) || 0) + 1;
       saved.dailyDone = pruneDailyMap(saved.dailyDone, 60);
@@ -365,19 +395,90 @@
     }
   }
 
+  function stopTrapAudio() {
+    try { if (typeof window._stopListenPlayback === "function") window._stopListenPlayback(); } catch (e) {}
+    try { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  // Queue of not-yet-done questions (or only done ones in "ôn lại" mode) + counts for the progress chip.
+  function prepareTabQueue(tab, full, ui, saved) {
+    const sp = splitByDone(full, tab, saved.done);
+    return { queue: ui.reviewDone[tab] ? sp.did : sp.todo, doneCount: sp.did.length, poolCount: full.length };
+  }
+
+  function doneBarHTML(tab, ui, info, esc) {
+    const rv = ui.reviewDone[tab];
+    return `<div class="flex items-center gap-2 flex-wrap">
+      <span class="px-2.5 py-1 rounded-full bg-jade-subtle text-secondary border border-secondary/25 text-xs font-code font-semibold" title="Câu đã làm sẽ không lặp lại">Đã làm ${info.doneCount}/${info.poolCount}</span>
+      ${info.doneCount > 0 ? `<button type="button" data-tr-review="${rv ? "0" : "1"}" aria-pressed="${rv ? "true" : "false"}" class="min-h-[44px] px-3 py-2 rounded-xl text-xs font-semibold border ${rv ? "bg-amber-subtle border-tertiary/30 text-tertiary" : "bg-paper-base border-border-subtle text-on-surface-variant hover:text-on-surface"}">${rv ? "← Về câu mới" : `Ôn lại câu đã làm (${info.doneCount})`}</button>` : ""}
+    </div>`;
+  }
+
+  function finishedHTML(tab, ui, info, esc) {
+    if (!info.poolCount) return `<div class="bg-paper-card rounded-2xl p-8 border border-border-subtle text-center text-sm text-on-surface-variant">Không có câu hỏi nào trong bộ lọc này.</div>`;
+    const rv = ui.reviewDone[tab];
+    return `<div class="bg-paper-card rounded-2xl p-8 border border-secondary/30 text-center flex flex-col items-center gap-3">
+      <span class="material-symbols-outlined text-[40px] text-secondary" aria-hidden="true">task_alt</span>
+      <h3 class="font-headline-md text-lg font-bold text-on-surface m-0">${rv ? "Đã ôn hết các câu đã làm" : `Bạn đã làm hết ${info.poolCount} câu trong bộ lọc này`}</h3>
+      <p class="text-sm text-on-surface-variant m-0">Các câu đã làm được đánh dấu và không lặp lại. Chọn band khác, hoặc ôn lại những câu đã làm.</p>
+      <div class="flex items-center gap-2 flex-wrap justify-center">
+        ${rv ? `<button type="button" data-tr-review="0" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold">← Về câu mới</button>`
+          : `<button type="button" data-tr-review="1" class="min-h-[44px] px-4 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold">Ôn lại ${info.doneCount} câu đã làm</button>`}
+      </div>
+    </div>`;
+  }
+
+  function wireReviewButtons(host, tab, ui, rerender) {
+    host.querySelectorAll("[data-tr-review]").forEach((b) => {
+      b.addEventListener("click", () => {
+        ui.reviewDone[tab] = b.dataset.trReview === "1";
+        ui.answered = null;
+        stopTrapAudio();
+        rerender();
+      });
+    });
+  }
+
+  const pyLine = (esc, py, cls = "") => (py ? `<div class="font-code text-sm text-on-surface-variant leading-relaxed ${cls}">${esc(py)}</div>` : "");
+
+  function wordInfoCardsHTML(esc, words, info, answer) {
+    return words.map((w) => {
+      const it = info[w] || {};
+      return `<div class="p-3 rounded-xl bg-paper-card border ${w === answer ? "border-secondary/40" : "border-border-subtle"} flex flex-col gap-1.5 text-xs">
+        <div class="flex items-baseline gap-2 flex-wrap">
+          <span class="font-serif text-2xl font-bold ${w === answer ? "text-secondary" : "text-on-surface"}" lang="zh-Hant">${esc(w)}</span>
+          ${it.py ? `<span class="font-code text-sm text-primary">${esc(it.py)}</span>` : ""}
+          ${it.hv ? `<span class="text-on-surface-variant uppercase tracking-wide">${esc(it.hv)}</span>` : ""}
+        </div>
+        ${it.vn ? `<div class="text-sm text-on-surface"><strong>Nghĩa:</strong> ${esc(it.vn)}</div>` : ""}
+        ${it.ng && it.ng.length ? `<div class="text-on-surface-variant">${esc(it.ng[0])}</div>` : ""}
+        ${it.us ? `<div class="text-on-surface"><strong>Cách dùng:</strong> ${esc(it.us)}</div>` : ""}
+        ${it.ex ? `<div class="mt-1 pl-2 border-l-2 border-primary/30 flex flex-col gap-0.5">
+          <span class="font-serif text-base text-on-surface" lang="zh-Hant">${esc(it.ex.zh)}</span>
+          ${it.ex.py ? `<span class="font-code text-on-surface-variant">${esc(it.ex.py)}</span>` : ""}
+          ${it.ex.vn ? `<span class="text-on-surface-variant italic">${esc(it.ex.vn)}</span>` : ""}
+        </div>` : ""}
+      </div>`;
+    }).join("");
+  }
+
   function renderWordsTrapTab(host, sets, ui, saved, ctx, recordAnswer) {
     const { esc, speak } = ctx;
-    const qKey = `${ui.wordBand}|${ui.preferWeak}|${ui.seed}`;
+    const rerender = () => renderWordsTrapTab(host, sets, ui, saved, ctx, recordAnswer);
+    const qKey = `${ui.wordBand}|${ui.preferWeak}|${ui.seed}|${ui.reviewDone.words}`;
+    const fullW = buildConfusableQueue(sets, ui.wordBand, saved.confusableOk, ui.preferWeak, ui.seed);
+    const infoW = prepareTabQueue("words", fullW, ui, saved);
     if (!Array.isArray(ui.queues.words) || ui.qKeys.words !== qKey) {
-      ui.queues.words = buildConfusableQueue(sets, ui.wordBand, saved.confusableOk, ui.preferWeak, ui.seed);
+      ui.queues.words = infoW.queue;
       ui.qKeys.words = qKey;
       ui.idx.words = 0;
       ui.answered = null;
     }
     const qList = ui.queues.words;
-    if (ui.idx.words >= qList.length) ui.idx.words = 0;
     const q = qList[ui.idx.words] || null;
     const ans = ui.answered;
+    const sentPy = (q && ans && typeof ctx.sentencePinyin === "function") ? ctx.sentencePinyin(q.sentence.replace("______", q.answer)) : "";
+    const siblings = q ? ((sets.find((s) => s && s.id === q.setId) || {}).questions || []).filter((sq) => sq && sq.sentence && sq.sentence !== q.sentence) : [];
 
     const chip = (val, label) => {
       const act = ui.wordBand === val;
@@ -401,6 +502,7 @@
             ${chip("B2", "Band B2")}
           </div>
           <div class="flex items-center gap-2 flex-wrap">
+            ${doneBarHTML("words", ui, infoW, esc)}
             <button type="button" id="trToggleVn" aria-pressed="${ui.showVnHint ? "true" : "false"}" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface-variant hover:text-on-surface">
               ${ui.showVnHint ? "Ẩn nghĩa Việt" : "Hiện nghĩa Việt"}
             </button>
@@ -417,12 +519,14 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code text-xs font-bold">Band ${esc(q.band)}</span>
                 <span class="px-2.5 py-0.5 rounded-full bg-paper-muted text-on-surface-variant font-serif text-xs font-semibold" lang="zh-Hant">${esc(q.words.join(" vs "))}</span>
+                ${ui.reviewDone.words ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-subtle text-tertiary text-xs font-semibold">Đã làm · ôn lại</span>` : ""}
               </div>
               <span class="font-code text-xs text-on-surface-variant">Câu ${ui.idx.words + 1} / ${qList.length} · Phím 1–${q.words.length}, Enter câu kế</span>
             </div>
 
             <div class="p-5 rounded-2xl bg-paper-base border border-border-subtle flex flex-col gap-2">
               <div class="font-serif text-2xl md:text-[26px] leading-relaxed text-on-surface font-medium" lang="zh-Hant">${displaySentence}</div>
+              ${ans ? pyLine(esc, sentPy) : ""}
               ${ui.showVnHint || ans ? `<p class="text-sm text-on-surface-variant m-0">${esc(q.vn)}</p>` : ""}
             </div>
 
@@ -433,9 +537,11 @@
                   if (w === q.answer) cls += " is-correct";
                   else if (ans.choice === w) cls += " is-wrong";
                 }
+                const wPy = ans && typeof ctx.sentencePinyin === "function" ? ctx.sentencePinyin(w) : "";
                 return `<button type="button" data-tr-wopt="${esc(w)}" ${ans ? "disabled" : ""} class="${cls}">
                   <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded">${i + 1}</span>
                   <span class="font-serif text-xl font-bold" lang="zh-Hant">${esc(w)}</span>
+                  ${wPy ? `<span class="font-code text-xs opacity-80">${esc(wPy)}</span>` : ""}
                 </button>`;
               }).join("")}
             </div>
@@ -452,16 +558,40 @@
                     <a href="#tu/${encodeURIComponent(q.answer)}" class="min-h-[44px] px-3.5 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center gap-1">Tra「${esc(q.answer)}」→</a>
                   </div>
                 </div>
-                <p class="text-sm text-on-surface m-0 leading-relaxed">${esc(q.diff)}</p>
+                <div class="text-sm text-on-surface leading-relaxed"><strong>Phân biệt:</strong> ${esc(q.diff)}</div>
+                <div id="trWordInfo" data-key="${esc(q.key)}" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  ${wordInfoCardsHTML(esc, q.words, {}, q.answer)}
+                </div>
+                ${siblings.length ? `<div class="flex flex-col gap-1.5">
+                  <div class="text-xs font-semibold text-on-surface-variant">Câu đối chiếu trong cùng bộ:</div>
+                  ${siblings.map((sq) => {
+                    const fz = sq.sentence.replace("______", sq.answer);
+                    const fpy = typeof ctx.sentencePinyin === "function" ? ctx.sentencePinyin(fz) : "";
+                    return `<div class="p-3 rounded-xl bg-paper-card border border-border-subtle flex flex-col gap-0.5 text-xs">
+                      <span class="font-serif text-base text-on-surface" lang="zh-Hant">${esc(sq.sentence).replace("______", `<strong class="text-secondary">${esc(sq.answer)}</strong>`)}</span>
+                      ${fpy ? `<span class="font-code text-on-surface-variant">${esc(fpy)}</span>` : ""}
+                      ${sq.vn ? `<span class="text-on-surface-variant italic">${esc(sq.vn)}</span>` : ""}
+                      <span class="text-on-surface-variant">→ Dùng <strong class="font-serif text-secondary" lang="zh-Hant">${esc(sq.answer)}</strong></span>
+                    </div>`;
+                  }).join("")}
+                </div>` : ""}
                 <div class="flex justify-end">
                   <button type="button" id="trNextW" class="min-h-[44px] px-5 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold hover:bg-primary transition-colors">Câu tiếp theo →</button>
                 </div>
               </div>
             ` : ""}
           </section>
-        ` : `<div class="bg-paper-card rounded-2xl p-8 border border-border-subtle text-center text-sm text-on-surface-variant">Không có câu hỏi nào trong bộ lọc này.</div>`}
+        ` : finishedHTML("words", ui, infoW, esc)}
       </div>
     `;
+    wireReviewButtons(host, "words", ui, rerender);
+
+    if (q && ans && typeof ctx.practiceWordInfo === "function") {
+      ctx.practiceWordInfo(q.words, q.sentence.replace("______", q.answer)).then((info) => {
+        const box = host.querySelector("#trWordInfo");
+        if (box && box.dataset.key === q.key) box.innerHTML = wordInfoCardsHTML(esc, q.words, info || {}, q.answer);
+      }).catch(() => {});
+    }
 
     host.querySelectorAll("[data-tr-wb]").forEach((b) => {
       b.addEventListener("click", () => {
@@ -481,7 +611,7 @@
       if (ui.answered) return;
       const ok = choice === q.answer;
       ui.answered = { choice, ok };
-      recordAnswer("confusableOk", q.setId, ok);
+      recordAnswer("confusableOk", q.setId, ok, doneKeyOf("words", q));
       if (typeof speak === "function") speak(filledSentence);
       renderWordsTrapTab(host, sets, ui, saved, ctx, recordAnswer);
     };
@@ -493,7 +623,8 @@
     if (spk && typeof speak === "function") spk.addEventListener("click", () => speak(filledSentence));
     const nxt = host.querySelector("#trNextW");
     const goNext = () => {
-      ui.idx.words = (ui.idx.words + 1) % qList.length;
+      stopTrapAudio();
+      ui.idx.words += 1;
       ui.answered = null;
       renderWordsTrapTab(host, sets, ui, saved, ctx, recordAnswer);
     };
@@ -515,16 +646,19 @@
 
   function renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer) {
     const { esc, speak } = ctx;
-    const qKey = `${ui.grammarBand}|${ui.grammarMode}|${ui.seed}`;
+    const rerender = () => renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer);
+    const qKey = `${ui.grammarBand}|${ui.grammarMode}|${ui.seed}|${ui.reviewDone.grammar}`;
+    const fullG = buildGrammarErrQuestions(grammarItems, ui.grammarBand, saved.grammarErrOk, ui.grammarMode, ui.seed);
+    const infoG = prepareTabQueue("grammar", fullG, ui, saved);
     if (!Array.isArray(ui.queues.grammar) || ui.qKeys.grammar !== qKey) {
-      ui.queues.grammar = buildGrammarErrQuestions(grammarItems, ui.grammarBand, saved.grammarErrOk, ui.grammarMode, ui.seed);
+      ui.queues.grammar = infoG.queue;
       ui.qKeys.grammar = qKey;
       ui.idx.grammar = 0;
       ui.answered = null;
     }
     const qList = ui.queues.grammar;
-    if (ui.idx.grammar >= qList.length) ui.idx.grammar = 0;
     const q = qList[ui.idx.grammar] || null;
+    const spy = (zh, given) => given || (typeof ctx.sentencePinyin === "function" ? ctx.sentencePinyin(zh) : "");
     const ans = ui.answered;
 
     const totalGramCount = buildGrammarErrQuestions(grammarItems, "all", {}, "pick_correct", 1).length;
@@ -550,6 +684,7 @@
               </button>
             </div>
           </div>
+          ${doneBarHTML("grammar", ui, infoG, esc)}
         </section>
 
         ${q ? `
@@ -558,6 +693,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code text-xs font-bold">${esc(q.band)}</span>
                 <span class="text-xs font-semibold text-on-surface-variant">Mẫu: ${esc(q.name)}</span>
+                ${ui.reviewDone.grammar ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-subtle text-tertiary text-xs font-semibold">Đã làm · ôn lại</span>` : ""}
               </div>
               <span class="font-code text-xs text-on-surface-variant">Mẫu ${ui.idx.grammar + 1} / ${qList.length}</span>
             </div>
@@ -573,7 +709,10 @@
                   }
                   return `<button type="button" data-tr-gpick="${i}" ${ans ? "disabled" : ""} class="${cls}">
                     <span class="trap-key-badge font-code text-xs px-2 py-0.5 rounded shrink-0">${i + 1}</span>
-                    <span class="font-serif text-xl font-medium" lang="zh-Hant">${esc(opt.zh)}</span>
+                    <span class="flex flex-col gap-0.5 min-w-0">
+                      <span class="font-serif text-xl font-medium" lang="zh-Hant">${esc(opt.zh)}</span>
+                      ${ans ? `<span class="font-code text-xs opacity-80">${esc(spy(opt.zh, opt.py))}</span>` : ""}
+                    </span>
                   </button>`;
                 }).join("")}
               </div>
@@ -608,17 +747,34 @@
                   </div>
                 </div>
                 <div class="text-xs font-code text-tertiary bg-amber-subtle px-3 py-1.5 rounded-lg border border-tertiary/20">Công thức: ${esc(q.formula)}</div>
-                <div class="text-sm text-on-surface"><strong>Lỗi hay gặp:</strong> <span class="font-serif line-through text-primary" lang="zh-Hant">${esc(q.wrongZh)}</span> — ${esc(q.reason)}</div>
-                <div class="text-sm text-on-surface"><strong>Câu chuẩn:</strong> <span class="font-serif text-secondary font-semibold" lang="zh-Hant">${esc(q.correctZh)}</span> <span class="text-xs text-on-surface-variant">(${esc(q.correctVn)})</span></div>
+                <div class="p-3 rounded-xl bg-paper-card border border-primary/20 flex flex-col gap-1 text-sm">
+                  <div><strong>✕ Câu sai hay gặp:</strong> <span class="font-serif line-through text-primary" lang="zh-Hant">${esc(q.wrongZh)}</span></div>
+                  ${pyLine(esc, spy(q.wrongZh, q.wrongPy), "text-xs")}
+                  <div class="text-on-surface"><strong>Vì sao sai:</strong> ${esc(q.reason)}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-paper-card border border-secondary/30 flex flex-col gap-1 text-sm">
+                  <div><strong>✓ Câu chuẩn:</strong> <span class="font-serif text-secondary font-semibold" lang="zh-Hant">${esc(q.correctZh)}</span></div>
+                  ${pyLine(esc, spy(q.correctZh, q.correctPy), "text-xs")}
+                  ${q.correctVn ? `<div class="text-xs text-on-surface-variant italic">${esc(q.correctVn)}</div>` : ""}
+                </div>
+                ${q.moreExamples && q.moreExamples.length ? `<div class="flex flex-col gap-1.5">
+                  <div class="text-xs font-semibold text-on-surface-variant">Thêm ví dụ đúng với mẫu「${esc(q.name)}」:</div>
+                  ${q.moreExamples.map((e) => `<div class="p-2.5 rounded-lg bg-paper-card border border-border-subtle flex flex-col gap-0.5 text-xs">
+                    <span class="font-serif text-base text-on-surface" lang="zh-Hant">${esc(e.zh)}</span>
+                    ${(e.py || spy(e.zh, "")) ? `<span class="font-code text-on-surface-variant">${esc(spy(e.zh, e.py))}</span>` : ""}
+                    ${e.vn ? `<span class="text-on-surface-variant italic">${esc(e.vn)}</span>` : ""}
+                  </div>`).join("")}
+                </div>` : ""}
                 <div class="flex justify-end pt-1">
                   <button type="button" id="trNextG" class="min-h-[44px] px-5 py-2 rounded-xl bg-primary-container text-on-primary text-sm font-semibold hover:bg-primary">Mẫu tiếp theo →</button>
                 </div>
               </div>
             ` : ""}
           </section>
-        ` : `<div class="bg-paper-card rounded-2xl p-8 border border-border-subtle text-center text-sm text-on-surface-variant">Không có mẫu ngữ pháp nào trong bộ lọc này.</div>`}
+        ` : finishedHTML("grammar", ui, infoG, esc)}
       </div>
     `;
+    wireReviewButtons(host, "grammar", ui, rerender);
 
     host.querySelectorAll("[data-tr-gb]").forEach((b) => {
       b.addEventListener("click", () => { ui.grammarBand = b.dataset.trGb; ui.answered = null; renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer); });
@@ -635,7 +791,7 @@
       if (ui.answered) return;
       const ok = idx === q.correctIdx;
       ui.answered = { choice: idx, ok };
-      recordAnswer("grammarErrOk", q.id, ok);
+      recordAnswer("grammarErrOk", q.id, ok, doneKeyOf("grammar", q));
       if (typeof speak === "function") speak(q.correctZh);
       renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer);
     };
@@ -643,7 +799,7 @@
       if (ui.answered) return;
       const ok = val === q.isCorrectSentence;
       ui.answered = { choice: val, ok };
-      recordAnswer("grammarErrOk", q.id, ok);
+      recordAnswer("grammarErrOk", q.id, ok, doneKeyOf("grammar", q));
       if (typeof speak === "function") speak(q.correctZh);
       renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer);
     };
@@ -653,7 +809,8 @@
     const spk = host.querySelector("#trSpeakG");
     if (spk && typeof speak === "function") spk.addEventListener("click", () => speak(q.correctZh));
     const goNext = () => {
-      ui.idx.grammar = (ui.idx.grammar + 1) % qList.length;
+      stopTrapAudio();
+      ui.idx.grammar += 1;
       ui.answered = null;
       renderGrammarTrapTab(host, grammarItems, ui, saved, ctx, recordAnswer);
     };
@@ -677,17 +834,20 @@
 
   function renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer) {
     const { esc, speak } = ctx;
-    const qKey = `${ui.hanziBand}|${ui.preferWeak}|${ui.seed}`;
+    const rerender = () => renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer);
+    const qKey = `${ui.hanziBand}|${ui.preferWeak}|${ui.seed}|${ui.reviewDone.hanzi}`;
+    const fullH = buildHanziTrapQueue(groups, ui.hanziBand, saved.hanziOk, ui.preferWeak, ui.seed);
+    const infoH = prepareTabQueue("hanzi", fullH, ui, saved);
     if (!Array.isArray(ui.queues.hanzi) || ui.qKeys.hanzi !== qKey) {
-      ui.queues.hanzi = buildHanziTrapQueue(groups, ui.hanziBand, saved.hanziOk, ui.preferWeak, ui.seed);
+      ui.queues.hanzi = infoH.queue;
       ui.qKeys.hanzi = qKey;
       ui.idx.hanzi = 0;
       ui.answered = null;
     }
     const qList = ui.queues.hanzi;
-    if (ui.idx.hanzi >= qList.length) ui.idx.hanzi = 0;
     const q = qList[ui.idx.hanzi] || null;
     const ans = ui.answered;
+    const sentPyH = (q && ans && typeof ctx.sentencePinyin === "function") ? ctx.sentencePinyin(q.sentence.replace("______", q.answer)) : "";
 
     const chip = (val, label) => {
       const act = ui.hanziBand === val;
@@ -712,6 +872,7 @@
             ${chip("B1", "Band B1")}
             ${chip("B2", "Band B2")}
           </div>
+          ${doneBarHTML("hanzi", ui, infoH, esc)}
           <button type="button" id="trShuffleH" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface hover:bg-surface-container-high inline-flex items-center gap-1">
             <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shuffle</span>
             <span>Xáo nhóm chữ</span>
@@ -724,12 +885,14 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code text-xs font-bold">Band ${esc(q.band)} · 形近字</span>
                 <span class="font-serif text-sm font-bold text-on-surface-variant" lang="zh-Hant">${esc(q.chars.map((c) => c.ch).join(" / "))}</span>
+                ${ui.reviewDone.hanzi ? `<span class="px-2.5 py-0.5 rounded-full bg-amber-subtle text-tertiary text-xs font-semibold">Đã làm · ôn lại</span>` : ""}
               </div>
               <span class="font-code text-xs text-on-surface-variant">Câu ${ui.idx.hanzi + 1} / ${qList.length}</span>
             </div>
 
             <div class="p-5 rounded-2xl bg-paper-base border border-border-subtle flex flex-col gap-2">
               <div class="font-serif text-2xl md:text-[26px] leading-relaxed text-on-surface" lang="zh-Hant">${dispSent}</div>
+              ${ans ? pyLine(esc, sentPyH) : ""}
               ${ui.showVnHint || ans ? `<p class="text-sm text-on-surface-variant m-0">${esc(q.vn)}</p>` : ""}
             </div>
 
@@ -743,6 +906,7 @@
                 return `<button type="button" data-tr-hopt="${esc(c.ch)}" ${ans ? "disabled" : ""} class="${cls}">
                   <span class="font-code text-xs text-on-surface-variant">${i + 1}</span>
                   <span class="font-serif text-3xl font-bold" lang="zh-Hant">${esc(c.ch)}</span>
+                  ${ans && c.py ? `<span class="font-code text-xs opacity-80">${esc(c.py)}</span>` : ""}
                 </button>`;
               }).join("")}
             </div>
@@ -779,9 +943,10 @@
               </div>
             ` : ""}
           </section>
-        ` : `<div class="bg-paper-card rounded-2xl p-8 border border-border-subtle text-center text-sm text-on-surface-variant">Không có nhóm chữ nào trong bộ lọc này.</div>`}
+        ` : finishedHTML("hanzi", ui, infoH, esc)}
       </div>
     `;
+    wireReviewButtons(host, "hanzi", ui, rerender);
 
     host.querySelectorAll("[data-tr-hb]").forEach((b) => {
       b.addEventListener("click", () => { ui.hanziBand = b.dataset.trHb; ui.answered = null; renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer); });
@@ -795,7 +960,7 @@
       if (ui.answered) return;
       const ok = ch === q.answer;
       ui.answered = { choice: ch, ok };
-      recordAnswer("hanziOk", q.groupId, ok);
+      recordAnswer("hanziOk", q.groupId, ok, doneKeyOf("hanzi", q));
       if (typeof speak === "function") speak(filled);
       renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer);
     };
@@ -803,7 +968,8 @@
     const spk = host.querySelector("#trSpeakH");
     if (spk && typeof speak === "function") spk.addEventListener("click", () => speak(filled));
     const goNext = () => {
-      ui.idx.hanzi = (ui.idx.hanzi + 1) % qList.length;
+      stopTrapAudio();
+      ui.idx.hanzi += 1;
       ui.answered = null;
       renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer);
     };
@@ -826,6 +992,9 @@
 
   const api = {
     render,
+    doneKeyOf,
+    splitByDone,
+    markDone,
     buildConfusableQueue,
     buildGrammarErrQuestions,
     buildHanziTrapQueue,

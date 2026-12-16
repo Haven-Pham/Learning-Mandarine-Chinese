@@ -444,6 +444,19 @@ const Store = (() => {
       if (tA.grammarErrOk || tB.grammarErrOk) nextTraps.grammarErrOk = mergeCappedMaxMap(tA.grammarErrOk, tB.grammarErrOk, 10000, 200);
       if (tA.hanziOk || tB.hanziOk) nextTraps.hanziOk = mergeCappedMaxMap(tA.hanziOk, tB.hanziOk, 10000, 150);
       if (tA.dailyDone || tB.dailyDone) nextTraps.dailyDone = mergeDailyCountMap(tA.dailyDone, tB.dailyDone, 10000, 60);
+      if (tA.done || tB.done) {   // questions already answered ("w:"/"g:"/"h:" + id -> first-done timestamp, newest kept)
+        const dA = isPlainObj(tA.done) ? tA.done : {}, dB = isPlainObj(tB.done) ? tB.done : {};
+        const rows = [];
+        for (const k of new Set([...Object.keys(dA), ...Object.keys(dB)])) {
+          if (!/^[wgh]:[A-Za-z0-9_\-]{1,100}$/.test(k)) continue;
+          const v = Math.max(posNum(dA[k]), posNum(dB[k]));
+          if (v > 0) rows.push([k, Math.round(v)]);
+        }
+        rows.sort((x, y) => (y[1] - x[1]) || (x[0] < y[0] ? -1 : 1));
+        const nextDone = {};
+        for (const [k, v] of rows.slice(0, 1000)) nextDone[k] = v;
+        nextTraps.done = nextDone;
+      }
       const bestStreak = Math.min(10000, Math.max(count(tA.bestStreak), count(tB.bestStreak)));
       const totalOk = Math.min(1000000, Math.max(count(tA.totalOk), count(tB.totalOk)));
       const totalAttempts = Math.min(1000000, Math.max(count(tA.totalAttempts), count(tB.totalAttempts), totalOk));

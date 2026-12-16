@@ -299,7 +299,95 @@
     return target;
   }
 
+  // Daily mini set: 5 listening + 5 reading questions sampled from the loaded tests.
+  // Deterministic per dayKey; questions in seenMap ("testId:qid" -> dayKey) are used last.
+  const DAILY_PLAN = { listen_dialogue: 3, listen_passage: 2, read_cloze: 2, read_comp: 3 };
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
+    return h >>> 0;
+  }
+  function buildDailyMiniTest(tests, dayKey, seenMap) {
+    const list = Array.isArray(tests) ? tests.filter((t) => t && t.id && Array.isArray(t.questions)) : [];
+    const seen = isPlainObj(seenMap) ? seenMap : {};
+    const dk = String(dayKey || localDayKey());
+    const pools = { listen_dialogue: [], listen_passage: [], read_cloze: [], read_comp: [] };
+    list.forEach((t, ti) => {
+      for (const q of t.questions) {
+        if (!q || !Array.isArray(q.options) || q.ans === undefined) continue;
+        if (q.section === "listening" && !(Array.isArray(q.audioFiles) && q.audioFiles.length) && !q.dialogue && !q.audio) continue;
+        const pk = classifyQuestionPart(q);
+        const key = `${t.id}:${q.id}`;
+        pools[pk].push({ t, ti, q, key, seen: hasOwn(seen, key) ? 1 : 0, h: hashStr(dk + "|" + key) });
+      }
+    });
+    const pickFrom = (pk, n, taken) => {
+      const pool = pools[pk].filter((c) => !taken.has(c.key)).sort((a, b) => (a.seen - b.seen) || (a.h - b.h));
+      const out = [];
+      const usedGroups = new Set();
+      for (const c of pool) {
+        if (out.length >= n) break;
+        const gk = c.q.section === "listening" && Array.isArray(c.q.group) ? `${c.t.id}:${c.q.group.join(",")}` : "";
+        if (gk && usedGroups.has(gk)) continue;
+        if (gk) usedGroups.add(gk);
+        out.push(c);
+      }
+      out.forEach((c) => taken.add(c.key));
+      return out;
+    };
+    const fill = (keys, total) => {
+      const taken = new Set();
+      let got = [];
+      keys.forEach((k) => { got = got.concat(pickFrom(k, DAILY_PLAN[k], taken)); });
+      for (const k of keys) { if (got.length >= total) break; got = got.concat(pickFrom(k, total - got.length, taken)); }
+      return got.slice(0, total);
+    };
+    const listenPicked = fill(["listen_dialogue", "listen_passage"], 5);
+    const readPicked = fill(["read_cloze", "read_comp"], 5);
+    const clone = (c, id) => {
+      const q = c.q;
+      const nq = Object.assign({}, q, {
+        id,
+        srcTestId: c.t.id,
+        srcId: q.id,
+        srcKey: c.key,
+        srcLabel: `Đề ${c.ti + 1} · ${q.section === "listening" ? "Nghe" : "Đọc"} câu ${q.qNum || q.id}`,
+      });
+      if (q.section === "listening") {
+        delete nq.group;
+        nq.context = `Trích từ ${nq.srcLabel} • Nhấn nút Loa để nghe.`;
+      }
+      return nq;
+    };
+    const questions = listenPicked.map((c, i) => clone(c, 1001 + i)).concat(readPicked.map((c, i) => clone(c, 2001 + i)));
+    return {
+      id: `daily_${dk}`,
+      isDaily: true,
+      dayKey: dk,
+      title: `Luyện nhanh hôm nay · ${questions.length} câu`,
+      shortTitle: "Luyện nhanh",
+      band: "Band B",
+      totalQ: questions.length,
+      listeningCount: listenPicked.length,
+      readingCount: readPicked.length,
+      durationSec: 15 * 60,
+      questions,
+    };
+  }
+  function markDailySeen(seenMap, test, dayKey, cap = 2000) {
+    const out = isPlainObj(seenMap) ? Object.assign({}, seenMap) : {};
+    const dk = String(dayKey || localDayKey());
+    const qs = test && Array.isArray(test.questions) ? test.questions : [];
+    for (const q of qs) if (q && q.srcKey) out[q.srcKey] = dk;
+    const keys = Object.keys(out);
+    if (keys.length > cap) keys.sort((a, b) => String(out[a]).localeCompare(String(out[b]))).slice(0, keys.length - cap).forEach((k) => delete out[k]);
+    return out;
+  }
+
   const api = {
+    buildDailyMiniTest,
+    markDailySeen,
     PART_ORDER,
     PART_META,
     localDayKey,

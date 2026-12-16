@@ -301,6 +301,84 @@
     };
   }
 
+  // Character anatomy (hanzi_dict) + TOCFL words that contain the character — synchronous part of the explanation.
+  const HANZI_TYPE_VI = { pictophonetic: "Hình thanh (một phần chỉ nghĩa, một phần gợi âm)", ideographic: "Hội ý (ghép các phần mang nghĩa)", pictographic: "Tượng hình (vẽ lại hình sự vật)" };
+  function charAnatomy(ch, ctx) {
+    const { S } = ctx;
+    const hd = typeof ctx.hanziInfo === "function" ? ctx.hanziInfo(ch) : (S.hanziDict && S.hanziDict[ch]) || null;
+    const hvOf = (c) => {
+      const r = c && S.vi ? S.vi.get(c) : null;
+      return r ? extractViString(r, "hv") : "";
+    };
+    const out = { type: "", decomp: "", semantic: "", semanticHv: "", phonetic: "", phoneticHv: "", hint: "" };
+    if (hd) {
+      out.type = HANZI_TYPE_VI[hd.t] || "";
+      out.decomp = hd.d && hd.d !== "？" ? hd.d : "";
+      out.semantic = hd.s || "";
+      out.semanticHv = hvOf(hd.s);
+      out.phonetic = hd.p || "";
+      out.phoneticHv = hvOf(hd.p);
+      out.hint = hd.h || "";
+    }
+    return out;
+  }
+  function tocflWordsWithChar(ch, exclude, ctx, limit = 6) {
+    const { S } = ctx;
+    const rows = Array.isArray(S.tocfl) ? S.tocfl : [];
+    const out = [];
+    for (const r of rows) {
+      const w = Array.isArray(r) ? r[0] : (r && r.w);
+      if (!w || w === exclude || w === ch || !String(w).includes(ch) || [...w].length > 4) continue;
+      const v = S.vi ? S.vi.get(w) : null;
+      out.push({ w, py: (Array.isArray(r) ? r[1] : r.py) || "", band: (Array.isArray(r) ? r[2] : r.band) || "", vn: v ? extractViString(v, "vn") : "" });
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+  function wordExplainHTML(info, ctx, rich) {
+    const { esc } = ctx;
+    const an = charAnatomy(info.ch, ctx);
+    const related = tocflWordsWithChar(info.ch, info.word, ctx);
+    const r = rich || null;
+    const parts = [];
+    if (r && (r.ng.length || r.us || r.ex)) {
+      parts.push(`<div class="flex flex-col gap-1">
+        <div class="text-xs font-semibold text-on-surface-variant">Giải thích từ「<span lang="zh-Hant">${esc(info.word)}</span>」</div>
+        ${r.ng.map((g) => `<div class="text-sm text-on-surface">• ${esc(g)}</div>`).join("")}
+        ${r.us ? `<div class="text-xs text-on-surface"><strong>Cách dùng:</strong> ${esc(r.us)}</div>` : ""}
+        ${r.ex ? `<div class="mt-1 pl-2 border-l-2 border-primary/30 flex flex-col gap-0.5 text-xs">
+          <span class="font-serif text-base text-on-surface" lang="zh-Hant">${esc(r.ex.zh)}</span>
+          ${r.ex.py ? `<span class="font-code text-on-surface-variant">${esc(r.ex.py)}</span>` : ""}
+          ${r.ex.vn ? `<span class="text-on-surface-variant italic">${esc(r.ex.vn)}</span>` : ""}
+        </div>` : ""}
+      </div>`);
+    } else if (!r) {
+      parts.push(`<div class="text-xs text-on-surface-variant">Đang tải giải thích từ…</div>`);
+    }
+    if (an.type || an.decomp || an.semantic) {
+      parts.push(`<div class="flex flex-col gap-1 text-xs">
+        <div class="font-semibold text-on-surface-variant">Cấu tạo chữ <span class="font-serif text-sm text-on-surface" lang="zh-Hant">${esc(info.ch)}</span></div>
+        ${an.type ? `<div class="text-on-surface">${esc(an.type)}</div>` : ""}
+        ${an.decomp ? `<div class="text-on-surface-variant">Ghép từ: <span class="font-serif text-sm" lang="zh-Hant">${esc(an.decomp)}</span></div>` : ""}
+        ${an.semantic ? `<div class="text-on-surface">Phần chỉ nghĩa: <span class="font-serif text-sm font-bold" lang="zh-Hant">${esc(an.semantic)}</span>${an.semanticHv ? ` (${esc(an.semanticHv)})` : ""}${an.phonetic ? ` · Phần gợi âm: <span class="font-serif text-sm font-bold" lang="zh-Hant">${esc(an.phonetic)}</span>${an.phoneticHv ? ` (${esc(an.phoneticHv)})` : ""}` : ""}</div>` : ""}
+        ${an.hint ? `<div class="text-on-surface-variant italic">${esc(an.hint)}</div>` : ""}
+      </div>`);
+    }
+    if (related.length) {
+      parts.push(`<div class="flex flex-col gap-1 text-xs">
+        <div class="font-semibold text-on-surface-variant">Từ TOCFL khác có chữ <span class="font-serif text-sm text-on-surface" lang="zh-Hant">${esc(info.ch)}</span></div>
+        <div class="flex flex-wrap gap-1.5">
+          ${related.map((x) => `<a href="#tu/${encodeURIComponent(x.w)}" class="px-2.5 py-1 rounded-lg bg-paper-card border border-border-subtle no-underline text-on-surface hover:border-primary/40 inline-flex items-baseline gap-1.5" title="${esc(x.vn)}">
+            <span class="font-serif text-sm font-semibold" lang="zh-Hant">${esc(x.w)}</span>
+            <span class="font-code text-[11px] text-on-surface-variant">${esc(x.py)}</span>
+            ${x.vn ? `<span class="text-[11px] text-on-surface-variant truncate max-w-[9rem]">${esc(x.vn.split(/[;；]/)[0])}</span>` : ""}
+          </a>`).join("")}
+        </div>
+      </div>`);
+    }
+    return parts.join("");
+  }
+
   function cleanupPageHideFlush() {
     if (window._writePageHideHandler) {
       window.removeEventListener("pagehide", window._writePageHideHandler);
@@ -685,7 +763,9 @@
 
     host.querySelectorAll("[data-wr-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        ui.idx = Number(btn.dataset.wrIdx) || 0;
+        const nextIdx = Number(btn.dataset.wrIdx) || 0;
+        if (nextIdx !== ui.idx) ui._autoSpeak = true;
+        ui.idx = nextIdx;
         renderHanziLab(host, ui, saved, ctx, persistWriting);
       });
     });
@@ -695,13 +775,29 @@
     if (speakBtn && typeof speak === "function") {
       speakBtn.addEventListener("click", () => speak(info.word || info.ch));
     }
+    // Moving to a new character: stop the old audio and read the new word right away.
+    if (ui._autoSpeak) {
+      ui._autoSpeak = false;
+      if (typeof speak === "function") speak(info.word || info.ch);
+    }
+    const explainBox = host.querySelector("#wrWordExplain");
+    if (explainBox && typeof ctx.practiceWordInfo === "function") {
+      ctx.practiceWordInfo([info.word]).then((map) => {
+        const box = host.querySelector("#wrWordExplain");
+        if (!box || box.dataset.ch !== info.ch || box.dataset.word !== info.word) return;
+        const r = (map && map[info.word]) || { ng: [], us: "", ex: null };
+        box.innerHTML = wordExplainHTML(info, ctx, r);
+      }).catch(() => {});
+    }
 
     const goNext = () => {
       ui.idx = (ui.idx + 1) % queue.length;
+      ui._autoSpeak = true;
       renderHanziLab(host, ui, saved, ctx, persistWriting);
     };
     const goPrev = () => {
       ui.idx = (ui.idx - 1 + queue.length) % queue.length;
+      ui._autoSpeak = true;
       renderHanziLab(host, ui, saved, ctx, persistWriting);
     };
     const btnPrev = host.querySelector("#wrBtnPrev");
@@ -1058,6 +1154,8 @@
             ` : ""}
             <p class="font-body-md text-sm text-on-surface m-0">${info.vn ? esc(info.vn) : "Từ chưa có nghĩa tiếng Việt ngắn — bấm Tra chi tiết để xem từ điển."}</p>
           </div>
+
+          ${hideTargetChar ? "" : `<div id="wrWordExplain" data-ch="${esc(info.ch)}" data-word="${esc(info.word)}" class="p-3.5 rounded-xl bg-paper-base border border-border-subtle flex flex-col gap-3">${wordExplainHTML(info, ctx, null)}</div>`}
 
           <div class="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-border-subtle text-xs text-on-surface-variant">
             <span id="wrCharStatLine" class="font-code">Đúng: ${fmt(st.ok || 0)} · Nhớ không mẫu: ${fmt(st.blindOk || 0)} · Sai: ${fmt(st.miss || 0)}</span>

@@ -540,6 +540,7 @@
       const playBtn = host.querySelector("#lsPlayMatrix");
       const doPlay = () => speakText(item.w, ui.rate, speak);
       if (playBtn) playBtn.addEventListener("click", doPlay);
+      if (ui._autoPlay && !ui.answered) { ui._autoPlay = false; doPlay(); }
       host.querySelectorAll("[data-ls-mpair]").forEach((b) => {
         b.addEventListener("click", () => {
           if (ui.answered) return;
@@ -551,7 +552,7 @@
         });
       });
       const nxt = host.querySelector("#lsNextMatrix");
-      const goNext = () => { stopPlayback(); ui.matrixIdx = (ui.matrixIdx + 1) % list.length; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); };
+      const goNext = () => { stopPlayback(); ui.matrixIdx = (ui.matrixIdx + 1) % list.length; ui.answered = null; ui._autoPlay = true; renderToneLab(host, pairs, ui, saved, ctx, persist); };
       if (nxt) nxt.addEventListener("click", goNext);
 
       window.onkeydown = (ev) => {
@@ -646,6 +647,7 @@
     const playTarget = () => speakText(cur.target.zh, ui.rate, speak);
     const pt = host.querySelector("#lsPlayTarget");
     if (pt) pt.addEventListener("click", playTarget);
+    if (ui._autoPlay && !ui.answered) { ui._autoPlay = false; playTarget(); }
 
     const pickSide = (side) => {
       if (ui.answered) return;
@@ -662,7 +664,7 @@
         playTurnsSequentially([{ zh: cur.a.zh }, { zh: cur.b.zh }], ui.rate, null, null, speak);
       });
     }
-    const goNext = () => { stopPlayback(); ui.toneIdx = (ui.toneIdx + 1) % list.length; ui.answered = null; renderToneLab(host, pairs, ui, saved, ctx, persist); };
+    const goNext = () => { stopPlayback(); ui.toneIdx = (ui.toneIdx + 1) % list.length; ui.answered = null; ui._autoPlay = true; renderToneLab(host, pairs, ui, saved, ctx, persist); };
     const nxt = host.querySelector("#lsNextTone");
     if (nxt) nxt.addEventListener("click", goNext);
 
@@ -773,8 +775,8 @@
             <span>Kho bài nghe hiểu</span>
           </a>
           <div class="flex items-center gap-2">
-            ${prevD ? `<a href="#luyen-nghe/bai/${encodeURIComponent(prevD.id)}" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant no-underline inline-flex items-center">← Bài trước</a>` : ""}
-            ${nextD ? `<a href="#luyen-nghe/bai/${encodeURIComponent(nextD.id)}" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center">Bài tiếp →</a>` : ""}
+            ${prevD ? `<a href="#luyen-nghe/bai/${encodeURIComponent(prevD.id)}" data-ls-navdrill="${esc(prevD.id)}" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-on-surface-variant no-underline inline-flex items-center">← Bài trước</a>` : ""}
+            ${nextD ? `<a href="#luyen-nghe/bai/${encodeURIComponent(nextD.id)}" data-ls-navdrill="${esc(nextD.id)}" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-card border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center">Bài tiếp →</a>` : ""}
           </div>
         </div>
 
@@ -900,6 +902,12 @@
           speak
         );
       });
+    }
+    // Arrived from "Bài trước / Bài tiếp": play the new passage right away (route already stopped the old one).
+    document.querySelectorAll("[data-ls-navdrill]").forEach((a) => a.addEventListener("click", () => { ui._autoPlayDrill = a.dataset.lsNavdrill; }));
+    if (playAll && ui._autoPlayDrill === id && !isSub) {
+      ui._autoPlayDrill = null;
+      setTimeout(() => { if (document.getElementById("lsPlayAll") === playAll) playAll.click(); }, 200);
     }
     const stopBtn = document.getElementById("lsStopAll");
     if (stopBtn) stopBtn.addEventListener("click", () => { stopPlayback(); setPlayStatus(`Đã dừng · Đã nghe ${ui.listenCount[id] || 0} lần`); });
