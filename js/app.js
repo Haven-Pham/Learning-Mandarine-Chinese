@@ -16107,7 +16107,7 @@ VIEWS["lo-trinh"] = async () => {
         <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
           <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Từ vựng theo band (đã bắt đầu học / tổng)</h2>
           ${bandRows}
-          <p class="text-xs text-on-surface-variant m-0">Còn <strong>${fmt(ready.vocab.B1.remaining)}</strong> từ để phủ hết B1${phase.key === "p1" || phase.key === "p2" ? ` → gợi ý <strong>${fmt(snap.suggested ? snap.suggested.newPerDay : 0)} từ mới/ngày</strong> đến 7/2` : ""}. Từ B2 còn ${fmt(ready.vocab.B2.remaining)} — GĐ 3 ưu tiên từ yếu rút ra từ câu sai trong đề.</p>
+          <p class="text-xs text-on-surface-variant m-0">Còn <strong>${fmt(ready.vocab.B1.remaining)}</strong> từ để phủ hết B1${(phase.key === "p1" || phase.key === "p2") && snap.suggested ? ` → gợi ý <strong>${fmt(snap.suggested.newPerDay)} từ mới/ngày</strong>, hết B1 trước ${phase.key === "p1" ? "10/1" : "7/2"} rồi chuyển sang B2` : ""}. Từ B2 còn ${fmt(ready.vocab.B2.remaining)} — nhớ bật band B2 khi xong B1; GĐ 3 ưu tiên từ yếu rút ra từ câu sai trong đề.</p>
           <div class="flex flex-col gap-1.5 pt-2 border-t border-border-subtle text-xs">
             <div class="flex justify-between"><span class="font-semibold">Ngữ pháp B1</span><span class="font-code">${gB1.done}/${gB1.total}</span></div>${planBar(gB1.total ? (gB1.done / gB1.total) * 100 : 0, "bg-secondary")}
             <div class="flex justify-between"><span class="font-semibold">Ngữ pháp B2</span><span class="font-code">${gB2.done}/${gB2.total}</span></div>${planBar(gB2.total ? (gB2.done / gB2.total) * 100 : 0, "bg-primary-container")}

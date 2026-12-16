@@ -42,9 +42,11 @@ test("suggested goals stay inside applyDailyGoals limits and follow remaining B1
     const g = P.suggestedGoals(P.phaseFor(dk), { today: dk, remainingB1: 1200, remainingB2: 2000 });
     for (const [k, [lo, hi]] of Object.entries(P.GOAL_LIMITS)) assert.ok(g[k] >= lo && g[k] <= hi, `${dk} ${k}=${g[k]}`);
   }
-  // 1200 words over 54 days (16/12 → 7/2 inclusive) ≈ 23/day
-  assert.equal(P.suggestedGoals(P.phaseFor("2026-12-16"), { today: "2026-12-16", remainingB1: 1200 }).newPerDay, 23);
+  // Near-B1 learner: missing B1 words are finished inside phase 1 (16/12 → 10/1 = 26 days), never below 30/day
+  assert.equal(P.suggestedGoals(P.phaseFor("2026-12-16"), { today: "2026-12-16", remainingB1: 300 }).newPerDay, 30);
+  assert.equal(P.suggestedGoals(P.phaseFor("2026-12-16"), { today: "2026-12-16", remainingB1: 910 }).newPerDay, 35);
   assert.equal(P.suggestedGoals(P.phaseFor("2026-12-16"), { today: "2026-12-16", remainingB1: 5000 }).newPerDay, 40);
+  assert.equal(P.suggestedGoals(P.phaseFor("2027-01-20"), { today: "2027-01-20", remainingB1: 0 }).newPerDay, 30);
   assert.equal(P.suggestedGoals(P.phaseFor("2027-03-06"), {}), null);
 });
 

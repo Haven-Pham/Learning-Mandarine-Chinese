@@ -17,20 +17,20 @@
     phases: [
       {
         key: "p1", n: 1, name: "Nền tảng", start: "2026-12-16", end: "2027-01-10",
-        focus: "Lấp chỗ hổng A1–A2, bắt đầu từ B1, ngữ pháp A2–B1.",
-        goals: { newPerDay: 25, reviewPerDay: 150, grammarPerDay: 2, dictPerDay: 1, writePerDay: 3, trapsPerDay: 15, listenPerDay: 15, examPerDay: 1 },
+        focus: "Đã vững A2: học nhanh hết từ B1 còn thiếu và 30 mẫu ngữ pháp B1, ôn lại từ A2 hay quên.",
+        goals: { newPerDay: 30, reviewPerDay: 150, grammarPerDay: 2, dictPerDay: 1, writePerDay: 3, trapsPerDay: 15, listenPerDay: 15, examPerDay: 1 },
         mockWeekdays: [],
       },
       {
         key: "p2", n: 2, name: "Chắc B1", start: "2027-01-11", end: "2027-02-07",
-        focus: "Học hết từ B1 và 30 mẫu ngữ pháp B1. Đăng ký thi 18–29/1. Chủ nhật làm 1 đề đầy đủ.",
-        goals: { newPerDay: 25, reviewPerDay: 180, grammarPerDay: 2, dictPerDay: 1, writePerDay: 3, trapsPerDay: 15, listenPerDay: 20, examPerDay: 1 },
+        focus: "Chốt B1, chuyển sang từ B2 hay gặp và ngữ pháp B2. Đăng ký thi 18–29/1. Chủ nhật làm 1 đề đầy đủ.",
+        goals: { newPerDay: 30, reviewPerDay: 180, grammarPerDay: 2, dictPerDay: 1, writePerDay: 3, trapsPerDay: 15, listenPerDay: 20, examPerDay: 1 },
         mockWeekdays: [0],
       },
       {
         key: "p3", n: 3, name: "Lên B2 + luyện đề", start: "2027-02-08", end: "2027-02-27",
-        focus: "Từ B2 hay gặp (ưu tiên từ yếu từ câu sai), 25 mẫu ngữ pháp B2. Thứ Tư và Chủ nhật làm đề đầy đủ rồi làm lại câu sai.",
-        goals: { newPerDay: 20, reviewPerDay: 200, grammarPerDay: 2, dictPerDay: 1, writePerDay: 3, trapsPerDay: 20, listenPerDay: 20, examPerDay: 1 },
+        focus: "Đẩy B2: từ yếu rút ra từ câu sai, hết 25 mẫu ngữ pháp B2. Thứ Tư và Chủ nhật làm đề đầy đủ rồi làm lại câu sai.",
+        goals: { newPerDay: 25, reviewPerDay: 200, grammarPerDay: 2, dictPerDay: 1, writePerDay: 3, trapsPerDay: 20, listenPerDay: 20, examPerDay: 1 },
         mockWeekdays: [0, 3],
       },
       {
@@ -119,18 +119,19 @@
     return out;
   }
 
-  // Phase goals, with new words recomputed from what is actually left for B1 (phases 1–2) or B2 (phase 3).
+  // Phase goals. Learner is already near B1: the B1 words still missing should be finished inside the current
+  // phase (by 10/1 in phase 1), then the same pace continues on B2 words. Never below the phase base pace.
   function suggestedGoals(phase, opts = {}, plan = PLAN_2027_03) {
     if (!phase || phase.status !== "phase") return null;
     const g = Object.assign({}, phase.goals);
     const today = opts.today;
     const remB1 = Number(opts.remainingB1);
     const remB2 = Number(opts.remainingB2);
-    if (today && (phase.key === "p1" || phase.key === "p2") && Number.isFinite(remB1)) {
-      const days = Math.max(1, daysUntil(today, plan.phases[1].end) + 1);
-      g.newPerDay = remB1 <= 0 ? 15 : Math.max(15, Math.min(40, Math.ceil(remB1 / days)));
-    } else if (today && phase.key === "p3" && Number.isFinite(remB2)) {
-      g.newPerDay = remB2 <= 0 ? 10 : Math.max(10, Math.min(30, phase.goals.newPerDay));
+    if (today && (phase.key === "p1" || phase.key === "p2") && Number.isFinite(remB1) && remB1 > 0) {
+      const days = Math.max(1, daysUntil(today, phase.end) + 1);
+      g.newPerDay = Math.max(phase.goals.newPerDay, Math.min(40, Math.ceil(remB1 / days)));
+    } else if (phase.key === "p3" && Number.isFinite(remB2) && remB2 <= 0) {
+      g.newPerDay = 10;
     }
     return clampGoals(g);
   }
