@@ -2323,14 +2323,12 @@ VIEWS["trang-chu"] = () => {
         <div class="home-search-wrap" id="homeQuickSearchWrap">
           <form class="home-search-box" id="homeQuickSearchForm" autocomplete="off">
             <span class="material-symbols-outlined text-outline text-[20px]" aria-hidden="true">search</span>
-            <input type="search" id="homeQuickSearch" class="home-search-input" placeholder="Tra nhanh chữ Hán, Pinyin hoặc nghĩa Việt..." aria-label="Tra nhanh từ vựng">
+            <input type="search" id="homeQuickSearch" class="home-search-input" placeholder="Chữ Hán, pinyin, nghĩa Việt" aria-label="Tra nhanh từ vựng">
             <button type="submit" class="home-search-btn">Tra từ</button>
           </form>
           <div class="home-search-dropdown" id="homeQuickResults" hidden></div>
         </div>
       </section>
-
-      ${examPlanHomeCardHTML(planSnap)}
 
       <!-- 1. Hero Bento Overview: Primary Study Launch + Daily Quote/Idiom -->
       <div class="home-overview">
@@ -2368,7 +2366,7 @@ VIEWS["trang-chu"] = () => {
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm flex-wrap">
+          <div class="home-launch flex flex-col sm:flex-row items-stretch sm:items-center gap-space-sm flex-wrap">
             ${(() => {
               const dueMatchCnt = typeof countDueMatchWords === "function" ? countDueMatchWords(c.q) : c.due;
               if (dueMatchCnt > 0) {
@@ -2389,7 +2387,7 @@ VIEWS["trang-chu"] = () => {
               </button>
               <button type="button" class="w-full sm:w-auto min-h-[48px] px-space-md py-3 rounded-xl bg-jade-subtle border border-secondary/30 text-secondary font-label-md text-sm font-semibold hover:bg-secondary hover:text-white transition-colors flex items-center justify-center gap-space-xs whitespace-nowrap" id="btn-start-match" title="Ôn ghép cặp nhanh 20 từ có âm thanh">
                 <span class="material-symbols-outlined text-[19px]">style</span>
-                <span>Ghép cặp 20 từ</span>
+                <span>Ghép cặp nhanh</span>
               </button>`;
             })()}
             <button type="button" class="w-full sm:w-auto min-h-[48px] px-space-md py-3 rounded-xl bg-paper-muted border border-border-subtle text-on-surface font-label-md text-label-md font-medium hover:bg-surface-container-high transition-colors flex items-center justify-center gap-space-xs" id="btnToggleGoalEdit" aria-expanded="false" aria-controls="goalEditBox">
@@ -2486,7 +2484,9 @@ VIEWS["trang-chu"] = () => {
           </div>
 
           <!-- 5 Daily Missions (3 Flashcards + 2 Skills: Grammar & Dictation) -->
-          <div class="grid grid-cols-1 sm:grid-cols-6 gap-space-sm pt-2 border-t border-border-subtle" id="homeMissionsGrid">
+          <section aria-labelledby="missionHeading" class="home-tasks">
+          <h3 id="missionHeading">Nhiệm vụ hôm nay</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-6 gap-space-sm" id="homeMissionsGrid">
             <a href="#hoc" class="home-mission-card sm:col-span-2 ${task1Done ? 'is-done' : ''}" data-mission="streak" title="Trả lời ít nhất 1 thẻ flashcard để giữ chuỗi">
               <div class="flex items-center justify-between text-xs gap-1">
                 <span class="font-semibold text-on-surface truncate">${task1Done ? '✓ ' : ''}Giữ chuỗi</span>
@@ -2594,9 +2594,11 @@ VIEWS["trang-chu"] = () => {
               </div>
             </a>
           </div>
+          </section>
         </section>
 
-        <!-- Unified Daily Quote & Idiom Card -->
+        <div class="home-companion">
+        ${examPlanHomeCardHTML(planSnap)}
         <section class="home-daily-card" aria-label="Câu hay và thành ngữ mỗi ngày">
           <div class="home-daily-banner">
             <img alt="Thư viện cổ Đài Loan" src="img/trang-chu-dai-loan.jpg" onerror="this.style.display='none'">
@@ -2630,12 +2632,13 @@ VIEWS["trang-chu"] = () => {
             <div class="flex items-center justify-between pt-3 border-t border-border-subtle gap-2 flex-wrap">
               <span class="text-xs text-outline font-code" id="homeQuoteIndex">Câu ${quoteIdx + 1}/${HOME_DAILY_QUOTES.length}</span>
               <a href="${dailyLookupHref}" id="homeQuoteLookup" class="text-xs font-semibold text-primary hover:underline no-underline inline-flex items-center gap-1">
-                <span>Tra chi tiết từ này</span>
+                <span>Tra cứu chi tiết</span>
                 <span class="material-symbols-outlined text-[16px]">arrow_forward</span>
               </a>
             </div>
           </div>
         </section>
+        </div>
       </div>
 
       <!-- 2. Key Metrics Bento Row (4 Cards) -->
@@ -3404,7 +3407,10 @@ VIEWS["trang-chu"] = () => {
       const card = $("#homeExamPlanCard");
       if (!card || !(location.hash === "" || location.hash === "#" || location.hash === "#trang-chu")) return;
       const fresh = examPlanSnapshot();
+      const expanded = card.querySelector(".plan-progress")?.open;
       card.outerHTML = examPlanHomeCardHTML(fresh);
+      const progress = $("#homeExamPlanCard .plan-progress");
+      if (expanded && progress) progress.open = true;
       wireExamPlanGoalsButton(() => VIEWS["trang-chu"]());
     });
   }
@@ -4751,29 +4757,29 @@ VIEWS["hoc"] = (arg) => {
     const targetRev = Math.max(5, Math.round(Number(S.settings.reviewPerDay) || 30));
 
     setView(`
-      <div class="max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-xl flex flex-col gap-space-lg">
+      <div class="session-picker max-w-4xl mx-auto px-margin-mobile md:px-margin py-space-xl flex flex-col gap-space-lg">
         <section class="bg-paper-card rounded-2xl p-space-lg md:p-space-xl border border-border-subtle shadow-sm flex flex-col gap-space-md">
           <div class="flex items-center gap-2">
             <span class="w-1.5 h-5 rounded-full bg-primary-container"></span>
-            <h1 class="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface">Phiên học &amp; Ôn tập hôm nay</h1>
+            <h1 class="font-headline-lg text-2xl md:text-3xl font-bold text-on-surface">Chọn cách học</h1>
           </div>
           <p class="font-body-md text-sm text-on-surface-variant">
-            Chọn <strong>Ghép cặp nhanh 20 từ</strong> (4 bàn × 5 cặp có phát âm Đài Loan) để ôn tốc độ cao và tự động cập nhật lịch SRS, hoặc dùng <strong>Flashcard chi tiết</strong> khi học từ mới &amp; tập viết nét.
+            <strong>Ghép cặp</strong> để ôn nhanh có âm thanh. Chọn <strong>Flashcard</strong> để xem ví dụ và tập viết từng nét.
           </p>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-space-md my-space-sm">
+          <div class="session-counts grid grid-cols-3 gap-space-sm">
             <div class="p-space-md rounded-2xl bg-amber-subtle border border-tertiary/30 flex flex-col">
-              <span class="text-xs font-semibold text-tertiary uppercase">Đến hạn ôn</span>
+              <span class="text-xs font-semibold text-tertiary uppercase">Cần ôn</span>
               <span class="font-headline-lg text-2xl font-bold text-tertiary mt-1">${fmt(c.due)} <small class="text-xs font-normal">thẻ</small></span>
               <span class="text-xs text-on-surface-variant mt-0.5">Mục tiêu: ${fmt(targetRev)} thẻ</span>
             </div>
             <div class="p-space-md rounded-2xl bg-cinnabar-subtle border border-primary/20 flex flex-col">
-              <span class="text-xs font-semibold text-primary uppercase">Thẻ mới hôm nay</span>
+              <span class="text-xs font-semibold text-primary uppercase">Thẻ mới</span>
               <span class="font-headline-lg text-2xl font-bold text-primary mt-1">${fmt(c.fresh)} <small class="text-xs font-normal">thẻ</small></span>
               <span class="text-xs text-on-surface-variant mt-0.5">Mục tiêu: ${fmt(targetNew)} thẻ</span>
             </div>
             <div class="p-space-md rounded-2xl bg-jade-subtle border border-secondary/20 flex flex-col">
-              <span class="text-xs font-semibold text-secondary uppercase">Đã trả lời hôm nay</span>
+              <span class="text-xs font-semibold text-secondary uppercase">Đã học</span>
               <span class="font-headline-lg text-2xl font-bold text-secondary mt-1">${fmt(st.reviews)} <small class="text-xs font-normal">lượt</small></span>
               <span class="text-xs text-on-surface-variant mt-0.5">Tính vào mục tiêu</span>
             </div>
@@ -4797,7 +4803,7 @@ VIEWS["hoc"] = (arg) => {
             ${c.fresh > 0 ? `
               <button type="button" class="w-full sm:w-auto sm:flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-secondary text-white font-semibold hover:opacity-95 transition-all shadow-sm flex items-center justify-center gap-2 text-sm" id="startNew">
                 <span class="material-symbols-outlined text-[20px]">auto_awesome</span>
-                <span>Học từ mới Flashcard (${fmt(c.fresh)} thẻ)</span>
+                <span>Flashcard từ mới (${fmt(c.fresh)} thẻ)</span>
               </button>
             ` : (c.q.freshTotal > 0 ? `
               <button type="button" class="w-full sm:w-auto min-h-[48px] py-3 px-5 rounded-xl bg-jade-subtle text-secondary border border-secondary/30 font-semibold hover:bg-secondary hover:text-white transition-all flex items-center justify-center gap-2 text-sm" id="btnAddMoreNew">
@@ -5194,7 +5200,7 @@ function renderCard() {
             </div>
             <button type="button" class="min-h-[40px] px-3 py-1 rounded-lg bg-jade-subtle text-secondary hover:bg-secondary hover:text-white border border-secondary/20 text-xs font-semibold inline-flex items-center gap-1 transition-colors" id="btnSwitchToMatch" title="Chuyển sang chế độ Ghép cặp nhanh 20 từ có âm thanh">
               <span class="material-symbols-outlined text-[15px]" aria-hidden="true">style</span>
-              <span>Ghép cặp 20 từ</span>
+              <span>Ghép cặp nhanh</span>
             </button>
             <button type="button" class="text-xs text-secondary hover:text-primary transition-colors font-semibold underline ml-1" id="btnNextWord" title="Chuyển sang từ tiếp theo">
               Từ tiếp →
@@ -5211,7 +5217,7 @@ function renderCard() {
       </section>
 
       <!-- Main Study Flashcard Shell -->
-      <div class="relative w-full">
+      <div class="study-shell relative w-full">
         <!-- Ambient Seal Watermark (front side only: on the answer side it would sit under the text) -->
         <div class="${ss.shown ? "hidden " : ""}absolute top-6 right-8 select-none pointer-events-none opacity-5 font-serif text-[120px] text-primary leading-none">
           ${chars[0] || '學'}
@@ -5219,7 +5225,7 @@ function renderCard() {
 
         <div class="bg-paper-card rounded-2xl p-space-lg md:p-space-xl border border-border-subtle shadow-sm flex flex-col gap-space-lg transition-all duration-200">
           <!-- Card Utilities Bar -->
-          <div class="flex items-center justify-between gap-space-sm flex-wrap">
+          <div class="study-tools flex items-center justify-between gap-space-sm flex-wrap">
             <div class="flex items-center gap-space-xs flex-wrap">
               <span class="px-space-sm py-0.5 rounded-full bg-cinnabar-subtle text-primary font-label-sm text-xs font-semibold tracking-wider">TOCFL ${band}</span>
               ${ss.shown && it.pos ? `<span class="study-meta">Từ loại: <strong>${esc(it.pos)}</strong></span>` : ''}
@@ -5306,7 +5312,7 @@ function renderCard() {
                   <div class="flex items-center justify-between">
                     <span class="font-label-sm text-xs text-secondary font-semibold uppercase tracking-wider flex items-center gap-1">
                       <span class="material-symbols-outlined text-[16px]">format_quote</span>
-                      Ví dụ ngữ cảnh Đài Loan ${!own && exZh ? '(TBCL)' : ''}
+                      Ví dụ Đài Loan ${!own && exZh ? '(TBCL)' : ''}
                     </span>
                     ${exZh ? `<button type="button" class="text-secondary hover:text-primary p-1 transition-colors" data-say="${esc(exZh)}" title="Nghe câu ví dụ"><span class="material-symbols-outlined text-[20px]">volume_up</span></button>` : ''}
                   </div>
@@ -15993,6 +15999,7 @@ function examPlanHomeCardHTML(snap, opts = {}) {
           <span class="material-symbols-outlined text-[16px] shrink-0" aria-hidden="true">${reg.state === "registered" ? "task_alt" : "event"}</span>
           <span class="min-w-0 flex-1">${esc(reg.label)}${reg.state === "open" || reg.state === "soon" ? ` · <a href="${esc(snap.plan.regUrl)}" target="_blank" rel="noopener" class="underline whitespace-nowrap">Trang đăng ký TOCFL →</a>` : ""}</span>
         </div>
+        ${opts.onPlanPage ? "" : `<details class="plan-progress"><summary>Tiến độ B1, B2 và mục tiêu</summary><div class="flex flex-col gap-3">`}
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="flex flex-col gap-1">
             <div class="flex justify-between"><span class="font-semibold text-on-surface">Từ vựng đến B1</span><span class="font-code">${fmt(ready.vocab.B1.learned)}/${fmt(ready.vocab.B1.total)} · ${ready.vocab.B1.pct}%</span></div>
@@ -16009,6 +16016,7 @@ function examPlanHomeCardHTML(snap, opts = {}) {
             <span class="text-on-surface-variant">Mục tiêu gợi ý GĐ ${phase.n}: ${esc(planGoalsLine(snap.suggested, phase.key))}</span>
             <button type="button" id="btnApplyPlanGoals" class="min-h-[40px] px-3 py-1.5 rounded-lg bg-jade-subtle text-secondary border border-secondary/30 font-semibold ml-auto">Áp dụng mục tiêu GĐ ${phase.n}</button>
           </div>` : ""}
+        ${opts.onPlanPage ? "" : "</div></details>"}
       </section>`;
 }
 function wireExamPlanGoalsButton(rerender) {
