@@ -15052,6 +15052,21 @@ VIEWS["thi-thu"] = async () => {
   else tState.lastReadIdx = exam.curQuestionIdx;
 
   const curAudioKey = `${curTest.id}_${curQ.id}`;
+  // Practice speed (bộ 10 câu or reviewing): 1.0 / 0.85 / 0.7. A full test in progress always plays at real speed.
+  const rateAllowed = !exam.isExamMode || Boolean(curTest.isDaily);
+  const audioRate = rateAllowed ? (Number(exam.audioRate) || 1) : 1;
+  // Seconds spent per question while answering (pacing), at most 5 minutes per visit.
+  if (!isPlainObj(tState.qTime)) tState.qTime = {};
+  {
+    const tNow = Date.now();
+    const prevT = window._examQTimer;
+    if (prevT && prevT.testId === curTest.id && prevT.qid !== curQ.id && prevT.exam) {
+      tState.qTime[prevT.qid] = Math.round(((Number(tState.qTime[prevT.qid]) || 0) + Math.min(300, (tNow - prevT.t) / 1000)) * 10) / 10;
+    }
+    if (!prevT || prevT.qid !== curQ.id || prevT.testId !== curTest.id || prevT.exam !== exam.isExamMode) {
+      window._examQTimer = { testId: curTest.id, qid: curQ.id, t: tNow, exam: exam.isExamMode };
+    }
+  }
   if (window._examAudioState && window._examAudioState.key !== curAudioKey) {
     stopExamAudio();
   }
@@ -15115,7 +15130,7 @@ VIEWS["thi-thu"] = async () => {
       if (st.playing && !el.paused) {
         el.pause(); st.playing = false; st.pausedAt = el.currentTime || 0.1; updateAudioPlayerDOM(); return;
       } else if (!st.playing && st.pausedAt > 0 && !el.ended) {
-        st.playing = true; el.play().catch(() => {}); updateAudioPlayerDOM(); return;
+        st.playing = true; try { el.playbackRate = audioRate; } catch (e) {} el.play().catch(() => {}); updateAudioPlayerDOM(); return;
       }
     }
 
@@ -15133,6 +15148,7 @@ VIEWS["thi-thu"] = async () => {
       st.trackIdx = (mode === undefined) ? qIdx : startTrackIdx;
       el.src = queue[qIdx];
       el.currentTime = 0;
+      try { el.defaultPlaybackRate = audioRate; el.playbackRate = audioRate; } catch (e) {}
       el.ontimeupdate = () => updateAudioPlayerDOM();
       el.onloadedmetadata = () => updateAudioPlayerDOM();
       el.onended = () => {
@@ -15370,6 +15386,9 @@ VIEWS["thi-thu"] = async () => {
                     Đọc: <strong>${exam.lastResult.readCorrect}/${readingQs.length}</strong>` : `Nghe: <strong>${exam.lastResult.listenScaled}/80</strong> (${exam.lastResult.listenCorrect}/${listeningQs.length}) ·
                     Đọc: <strong>${exam.lastResult.readScaled}/80</strong> (${exam.lastResult.readCorrect}/${readingQs.length})`}
                   </p>
+                  ${exam.lastResult.readSec || exam.lastResult.listenSec ? `<p class="text-xs mt-1 mb-0 ${exam.lastResult.readSec && exam.lastResult.readSec > 72 ? 'text-primary' : 'text-on-surface-variant'}">
+                    Tốc độ: ${exam.lastResult.readSec ? `Đọc <strong>${fmt(exam.lastResult.readSec)} giây/câu</strong> (thi thật ≈ 72 giây/câu${exam.lastResult.readSec > 72 ? ' — cần đọc nhanh hơn' : ' — kịp giờ'})` : ""}${exam.lastResult.readSec && exam.lastResult.listenSec ? " · " : ""}${exam.lastResult.listenSec ? `Nghe ${fmt(exam.lastResult.listenSec)} giây/câu (gồm thời gian nghe)` : ""}
+                  </p>` : ""}
                 ` : `
                   <span class="px-2.5 py-0.5 rounded-full bg-jade-subtle text-secondary text-xs font-bold">PHÂN TÍCH ĐỀ THI</span>
                   <span class="font-headline-md text-sm font-bold text-on-surface ml-2">Đúng ${fmt(examAnalysis.correct)}/${fmt(examAnalysis.total)} (${examAnalysis.pct}%) · ${fmt(examAnalysis.wrongCount)} câu cần ôn</span>
@@ -15498,6 +15517,9 @@ VIEWS["thi-thu"] = async () => {
                       <button type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface text-xs font-medium border border-border-subtle cursor-pointer" data-play-track="1">2. Câu hỏi ${qPosLabel}</button>
                     ` : ''}
                     <button type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant text-xs font-medium cursor-pointer" data-play-track="restart">Phát lại</button>
+                    ${rateAllowed ? `<span class="inline-flex items-center gap-1 ml-1" role="group" aria-label="Tốc độ phát">
+                      ${[1, 0.85, 0.7].map((r) => `<button type="button" data-audio-rate="${r}" aria-pressed="${audioRate === r}" class="min-h-[36px] px-2 py-1 rounded-lg text-xs font-code font-semibold border cursor-pointer ${audioRate === r ? 'bg-primary-container text-on-primary border-primary-container' : 'bg-paper-card text-on-surface-variant border-border-subtle'}">${r === 1 ? '1.0' : r}×</button>`).join("")}
+                    </span>` : ""}
                   </div>
                 </div>
               ` : ''}
@@ -15694,6 +15716,18 @@ VIEWS["thi-thu"] = async () => {
   if (btnPlayEx) btnPlayEx.onclick = () => playExamAudio();
   const waveBox = $("#exam-audio-wave");
   if (waveBox) waveBox.onclick = () => playExamAudio();
+  document.querySelectorAll("[data-audio-rate]").forEach((btn) => {
+    btn.onclick = () => {
+      exam.audioRate = Number(btn.dataset.audioRate) || 1;
+      const el = window._examAudioEl;
+      if (el) { try { el.defaultPlaybackRate = exam.audioRate; el.playbackRate = exam.audioRate; } catch (e) {} }
+      document.querySelectorAll("[data-audio-rate]").forEach((b) => {
+        const on = Number(b.dataset.audioRate) === exam.audioRate;
+        b.setAttribute("aria-pressed", String(on));
+        b.className = `min-h-[36px] px-2 py-1 rounded-lg text-xs font-code font-semibold border cursor-pointer ${on ? "bg-primary-container text-on-primary border-primary-container" : "bg-paper-card text-on-surface-variant border-border-subtle"}`;
+      });
+    };
+  });
   document.querySelectorAll("[data-play-track]").forEach((btn) => {
     btn.onclick = () => {
       const tr = btn.dataset.playTrack;
@@ -16003,8 +16037,22 @@ VIEWS["thi-thu"] = async () => {
       else if (listenScaled >= 46 || readScaled >= 48) level = `Đạt 1 kỹ năng (Nghe: ${listenBand} • Đọc: ${readBand})`;
       if (curTest.isDaily) level = `Luyện nhanh 10 câu: đúng ${correct}/${total}`;
 
+      {
+        const tq = window._examQTimer;
+        if (tq && tq.testId === curTest.id && tq.exam) {
+          tState.qTime[tq.qid] = Math.round(((Number(tState.qTime[tq.qid]) || 0) + Math.min(300, (Date.now() - tq.t) / 1000)) * 10) / 10;
+          window._examQTimer = null;
+        }
+      }
+      const paceOf = (qs) => {
+        const ts = qs.map((q) => Number(tState.qTime && tState.qTime[q.id]) || 0).filter((s) => s > 0);
+        return ts.length ? Math.round(ts.reduce((a, b) => a + b, 0) / ts.length) : null;
+      };
+      const listenSec = paceOf(listeningQs), readSec = paceOf(readingQs);
       const attempt = {
         id: `${curTest.id}_${Date.now()}`,
+        listenSec,
+        readSec,
         at: Date.now(),
         testId: curTest.id,
         testTitle: curTest.title,
@@ -16079,6 +16127,8 @@ VIEWS["thi-thu"] = async () => {
     tState.flagged = exam.flagged = {};
     tState.revealedQs = exam.revealedQs = {};
     tState.timerLeft = exam.timerLeft = testDuration;
+    tState.qTime = {};
+    window._examQTimer = null;
     tState.lastResult = null;
     exam.lastResult = null;
     VIEWS["thi-thu"]();
@@ -16342,6 +16392,56 @@ VIEWS["lo-trinh"] = async () => {
   const WD = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
   const nowN = EP.dayNum(today);
   const upcomingMocks = EP.mockDaysBetween(today, plan.phases[3].end).slice(0, 8);
+  const statsObj = {};
+  if (S.stats && typeof S.stats.forEach === "function") S.stats.forEach((v, k) => { statsObj[k] = v; });
+  const wk = typeof EP.weeklyReport === "function" ? EP.weeklyReport(today, {
+    stats: statsObj,
+    traps: S.settings.traps && S.settings.traps.dailyDone,
+    tones: S.settings.listening && S.settings.listening.dailyTone,
+    history: window._tocflHistoryCache || [],
+    mistakes: S.settings.mistakes || {},
+    dayKeyOf: (ts) => dayKey(ts),
+  }) : null;
+  const wkRow = (label, a, b, opts = {}) => {
+    const has = (v) => v !== null && v !== undefined;
+    let trend = "";
+    if (has(a) && has(b) && a !== b) {
+      const better = opts.lowerBetter ? b < a : b > a;
+      trend = `<span class="${better ? "text-secondary" : "text-primary"} font-bold">${b > a ? "▲" : "▼"} ${fmt(Math.abs(b - a))}${opts.unit || ""}</span>`;
+    } else if (has(b)) trend = `<span class="text-on-surface-variant">—</span>`;
+    return `<tr class="border-t border-border-subtle">
+      <td class="py-2 pr-2 text-on-surface">${label}</td>
+      <td class="py-2 px-2 text-right font-code text-on-surface-variant">${has(a) ? fmt(a) + (opts.unit || "") : "—"}</td>
+      <td class="py-2 px-2 text-right font-code font-bold text-on-surface">${has(b) ? fmt(b) + (opts.unit || "") : "—"}</td>
+      <td class="py-2 pl-2 text-right font-code text-xs whitespace-nowrap">${trend}</td>
+    </tr>`;
+  };
+  const fmtDk = (dk) => { const [, m, d] = dk.split("-"); return `${Number(d)}/${Number(m)}`; };
+  const weekHTML = wk ? `
+      <section id="planWeekly" class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
+        <div class="flex items-baseline justify-between gap-2 flex-wrap">
+          <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Báo cáo tuần: có tiến bộ không?</h2>
+          <span class="text-xs font-code text-on-surface-variant">${fmtDk(wk.from)}–${fmtDk(wk.to)} so với 7 ngày trước đó</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm border-collapse">
+            <thead><tr class="text-xs text-on-surface-variant"><th class="text-left font-semibold pb-1">Chỉ số</th><th class="text-right font-semibold pb-1 px-2">Tuần trước</th><th class="text-right font-semibold pb-1 px-2">Tuần này</th><th class="text-right font-semibold pb-1">Thay đổi</th></tr></thead>
+            <tbody>
+              ${wkRow("Số ngày có học", wk.prev.activeDays, wk.cur.activeDays, { unit: "/7" })}
+              ${wkRow("Lượt ôn thẻ", wk.prev.reviews, wk.cur.reviews)}
+              ${wkRow("Từ mới đã học", wk.prev.newCards, wk.cur.newCards)}
+              ${wkRow("Bộ 10 câu / đề đã nộp", wk.prev.exam.n, wk.cur.exam.n)}
+              ${wkRow("Tỉ lệ đúng khi làm đề", wk.prev.exam.pct, wk.cur.exam.pct, { unit: "%" })}
+              ${wkRow("Tốc độ đọc (giây/câu)", wk.prev.exam.readSec, wk.cur.exam.readSec, { lowerBetter: true, unit: "s" })}
+              ${wkRow("Câu bẫy đã làm", wk.prev.traps, wk.cur.traps)}
+              ${wkRow("Lượt luyện thanh điệu", wk.prev.tones, wk.cur.tones)}
+              ${wkRow("Câu sai mới vào sổ", wk.prev.mistakes.added, wk.cur.mistakes.added, { lowerBetter: true })}
+              ${wkRow("Câu sai đã thuộc", wk.prev.mistakes.cleared, wk.cur.mistakes.cleared)}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-on-surface-variant m-0">▲ xanh là tốt hơn, ▼ đỏ là kém đi. Tốc độ đọc thi thật khoảng 72 giây/câu; số liệu tính từ dữ liệu học trên máy này và các máy đã đồng bộ.</p>
+      </section>` : "";
   const bandRows = ["Novice 1", "Novice 2", "A1", "A2", "B1", "B2"].map((b) => {
     const c = snap.cov[b] || { learned: 0, total: 0 };
     const pct = c.total ? Math.round((c.learned / c.total) * 100) : 0;
@@ -16376,6 +16476,8 @@ VIEWS["lo-trinh"] = async () => {
           }).join("")}
         </ol>
       </section>
+
+      ${weekHTML}
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-md">
         <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">

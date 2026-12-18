@@ -194,7 +194,63 @@
     return { test: sorted[0], redo: true };
   }
 
+  // ---------- Weekly report: this week (today and the 6 days before) vs the 7 days before that ----------
+  function dkFromNum(n) {
+    const d = new Date(n * 86400000);
+    return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+  }
+  function weekDays(todayDk) {
+    const t = dayNum(todayDk);
+    const cur = [], prev = [];
+    for (let i = 6; i >= 0; i--) cur.push(dkFromNum(t - i));
+    for (let i = 13; i >= 7; i--) prev.push(dkFromNum(t - i));
+    return { cur, prev };
+  }
+  // src: { stats: {dk: {reviews,newCards}}, traps: {dk: n}, tones: {dk: n}, history: [{testId, at, score, total, readSec}],
+  //        mistakes: {key: {w, x}}, dayKeyOf: (ts) => dk }
+  function weeklyReport(todayDk, src) {
+    const { cur, prev } = weekDays(todayDk);
+    const s = src || {};
+    const dkOf = typeof s.dayKeyOf === "function" ? s.dayKeyOf : (ts) => localDayKey(ts);
+    const sumMap = (m, days, field) => days.reduce((a, d) => {
+      const v = m && m[d];
+      return a + (field ? (Number(v && v[field]) || 0) : (Number(v) || 0));
+    }, 0);
+    const activeDays = (days) => days.filter((d) => (Number(s.stats && s.stats[d] && s.stats[d].reviews) || 0) + (Number(s.traps && s.traps[d]) || 0) + (Number(s.tones && s.tones[d]) || 0) > 0
+      || (s.history || []).some((h) => h && ((h.at && dkOf(h.at) === d) || String(h.testId || "") === `daily_${d}`))).length;
+    const exams = (days) => {
+      const set = new Set(days);
+      const rows = (Array.isArray(s.history) ? s.history : []).filter((h) => h && h.total > 0 && (String(h.testId || "").startsWith("daily_") ? set.has(String(h.testId).slice(6)) : (h.at && set.has(dkOf(h.at)))));
+      const pct = rows.length ? Math.round(rows.reduce((a, h) => a + (h.score / h.total) * 100, 0) / rows.length) : null;
+      const paced = rows.filter((h) => Number(h.readSec) > 0);
+      const readSec = paced.length ? Math.round(paced.reduce((a, h) => a + Number(h.readSec), 0) / paced.length) : null;
+      return { n: rows.length, pct, readSec };
+    };
+    const mk = (days) => {
+      const set = new Set(days);
+      let added = 0, cleared = 0;
+      for (const r of Object.values(s.mistakes || {})) {
+        if (!r) continue;
+        if (r.w && set.has(dkOf(r.w))) added++;
+        if (r.x && set.has(dkOf(r.x))) cleared++;
+      }
+      return { added, cleared };
+    };
+    const side = (days) => ({
+      activeDays: activeDays(days),
+      reviews: sumMap(s.stats, days, "reviews"),
+      newCards: sumMap(s.stats, days, "newCards"),
+      traps: sumMap(s.traps, days),
+      tones: sumMap(s.tones, days),
+      exam: exams(days),
+      mistakes: mk(days),
+    });
+    return { from: cur[0], to: cur[6], cur: side(cur), prev: side(prev) };
+  }
+
   const api = {
+    weekDays,
+    weeklyReport,
     PLAN_2027_03,
     GOAL_LIMITS,
     dayNum,

@@ -87,3 +87,31 @@ test("store merge keeps settings.examPlan (newer updatedAt wins, junk dropped)",
   assert.deepEqual(ab.examPlan, { updatedAt: 20, date: "2027-03-06", target: "B2", registered: true });
   assert.deepEqual(ba.examPlan, ab.examPlan);
 });
+
+test("weekly report compares today+6 days with the 7 days before", () => {
+  const { cur, prev } = P.weekDays("2027-01-10");
+  assert.deepEqual([cur[0], cur[6], prev[0], prev[6]], ["2027-01-04", "2027-01-10", "2026-12-28", "2027-01-03"]);
+  const at = (dk) => new Date(`${dk}T12:00:00`).getTime();
+  const r = P.weeklyReport("2027-01-10", {
+    stats: { "2027-01-09": { reviews: 120, newCards: 30 }, "2027-01-02": { reviews: 50, newCards: 10 } },
+    traps: { "2027-01-08": 15 }, tones: { "2027-01-01": 20 },
+    history: [
+      { testId: "daily_2027-01-09", score: 8, total: 10, readSec: 60 },
+      { testId: "daily_2027-01-03", score: 5, total: 10, readSec: 90 },
+      { testId: "mock_b1", at: at("2027-01-05"), score: 60, total: 100 },
+    ],
+    mistakes: { "e:mock_b1:3": { w: at("2027-01-06"), x: 0 }, "g:le_bianhua": { w: at("2026-12-30"), x: at("2027-01-07") } },
+    dayKeyOf: (ts) => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; },
+  });
+  assert.equal(r.cur.reviews, 120);
+  assert.equal(r.prev.reviews, 50);
+  assert.equal(r.cur.exam.n, 2);
+  assert.equal(r.cur.exam.pct, 70);
+  assert.equal(r.cur.exam.readSec, 60);
+  assert.equal(r.prev.exam.pct, 50);
+  assert.equal(r.cur.mistakes.added, 1);
+  assert.equal(r.cur.mistakes.cleared, 1);
+  assert.equal(r.prev.mistakes.added, 1);
+  assert.equal(r.cur.activeDays, 3); // 5/1 full test, 8/1 traps, 9/1 reviews + daily set
+  assert.equal(r.prev.activeDays, 3); // 1/1 tones, 2/1 reviews, 3/1 daily set (dated by its id)
+});
