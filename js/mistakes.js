@@ -208,6 +208,7 @@
     };
     const rerender = () => render(arg, ctx);
     const spy = (zh) => (typeof ctx.sentencePinyin === "function" && zh ? ctx.sentencePinyin(zh) : "");
+    const lk = (zh) => (typeof ctx.lookupHTML === "function" ? ctx.lookupHTML(zh) : esc(zh)); // tap a word for its meaning
 
     // ---------- session ----------
     if (Array.isArray(ui.queue)) {
@@ -247,12 +248,12 @@
             <button type="button" id="mkPlay" class="w-12 h-12 rounded-full bg-primary-container text-on-primary flex items-center justify-center shrink-0" aria-label="Nghe đoạn ghi âm"><span class="material-symbols-outlined" aria-hidden="true">volume_up</span></button>
             <span id="mkPlayState" class="text-sm text-on-surface-variant">Bấm loa để nghe lại (tự phát khi chuyển câu)</span>
           </div>
-          <div class="font-serif text-xl text-on-surface" lang="zh-Hant">${esc(it.prompt)}</div>`;
+          <div class="font-serif text-xl text-on-surface" lang="zh-Hant">${ans ? lk(it.prompt) : esc(it.prompt)}</div>`;
       } else if (it.kind === "read") {
         const ctxText = String(it.q.context || "").trim();
-        body = `${ctxText && ctxText.length > 6 ? `<div class="p-4 rounded-xl bg-paper-base border border-border-subtle font-serif text-lg leading-relaxed whitespace-pre-line" lang="zh-Hant">${esc(ctxText)}</div>` : ""}
+        body = `${ctxText && ctxText.length > 6 ? `<div class="p-4 rounded-xl bg-paper-base border border-border-subtle font-serif text-lg leading-relaxed whitespace-pre-line" lang="zh-Hant">${ans ? lk(ctxText) : esc(ctxText)}</div>` : ""}
           ${it.q.image ? `<img src="${esc(it.q.image)}" alt="Ngữ liệu câu đọc" class="max-w-full h-auto mx-auto rounded-lg border border-border-subtle" loading="lazy">` : ""}
-          <div class="font-serif text-xl text-on-surface" lang="zh-Hant">${esc(it.prompt)}</div>`;
+          <div class="font-serif text-xl text-on-surface" lang="zh-Hant">${ans ? lk(it.prompt) : esc(it.prompt)}</div>`;
       } else if (it.kind === "word" || it.kind === "hanzi") {
         body = `<div class="p-5 rounded-xl bg-paper-base border border-border-subtle font-serif text-2xl leading-relaxed" lang="zh-Hant">${ans ? filledSentence(it.sentence, it.options[it.ans]) : blankSentence(it.sentence)}</div>`;
       } else {
@@ -273,8 +274,8 @@
       if (ans) {
         if (it.kind === "listen") {
           const segs = Array.isArray(it.q.dialogueSegments) && it.q.dialogueSegments.length ? it.q.dialogueSegments : String(it.q.dialogue || "").split("\n").filter(Boolean).map((t) => ({ text: t }));
-          explain = `<div class="flex flex-col gap-1.5"><div class="text-xs font-semibold text-on-surface-variant">Lời thoại</div>
-            ${segs.map((s) => `<div class="text-sm"><span class="font-serif" lang="zh-Hant">${s.speaker ? (s.speaker === "male" ? "男：" : s.speaker === "female" ? "女：" : "") : ""}${esc(s.text)}</span><div class="font-code text-xs text-on-surface-variant">${esc(spy(String(s.text).replace(/^[男女]：/, "")))}</div></div>`).join("")}
+          explain = `<div class="flex flex-col gap-1.5"><div class="text-xs font-semibold text-on-surface-variant">Lời thoại <span class="font-normal">· bấm vào từ để xem nghĩa</span></div>
+            ${segs.map((s) => `<div class="text-sm"><span class="font-serif" lang="zh-Hant">${s.speaker ? (s.speaker === "male" ? "男：" : s.speaker === "female" ? "女：" : "") : ""}${lk(s.text)}</span><div class="font-code text-xs text-on-surface-variant">${esc(spy(String(s.text).replace(/^[男女]：/, "")))}</div></div>`).join("")}
           </div>`;
         } else if (it.kind === "word") {
           explain = `<div class="font-code text-sm text-on-surface-variant">${esc(spy(it.sentence.replace("______", it.options[it.ans])))}</div>

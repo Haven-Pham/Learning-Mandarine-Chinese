@@ -83,3 +83,24 @@ test("ExamAnalytics.recordExamSubmission & summarizeAggregateParts accumulate st
   const morning = new Date(2026, 11, 14, 4, 5, 0).getTime();
   assert.equal(ExamAnalytics.localDayKey(morning), "2026-12-14");
 });
+
+test("daily plan leans toward the weaker part of each section, 5 per section, ≥1 per part", async () => {
+  const { createRequire } = await import("node:module");
+  const EA2 = createRequire(import.meta.url)("../js/exam_analytics.js");
+  const base = EA2.dailyPlanFromAggregate(null);
+  assert.deepEqual(base, { listen_dialogue: 3, listen_passage: 2, read_cloze: 2, read_comp: 3 });
+  const agg = { partList: [
+    { key: "listen_dialogue", total: 20, pct: 90 }, { key: "listen_passage", total: 10, pct: 40 },
+    { key: "read_cloze", total: 10, pct: 50 }, { key: "read_comp", total: 20, pct: 55 },
+  ] };
+  const p = EA2.dailyPlanFromAggregate(agg);
+  assert.deepEqual(p, { listen_dialogue: 1, listen_passage: 4, read_cloze: 2, read_comp: 3 }); // gap 50 → move 2; reading gap 5 → unchanged
+  const fs = await import("node:fs");
+  const data = JSON.parse(fs.readFileSync(new URL("../data/tocfl_band_b_5_de.json", import.meta.url), "utf8"));
+  const t = EA2.buildDailyMiniTest(data.tests, "2027-01-03", {}, p);
+  const by = {};
+  for (const q of t.questions) { const k = EA2.classifyQuestionPart(q); by[k] = (by[k] || 0) + 1; }
+  assert.equal(t.questions.length, 10);
+  assert.equal(by.listen_passage, 4);
+  assert.equal(by.listen_dialogue, 1);
+});

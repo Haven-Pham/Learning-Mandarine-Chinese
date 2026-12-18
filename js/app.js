@@ -391,6 +391,92 @@ async function practiceWordInfo(words, avoidZh) {
 window.sentencePinyin = sentencePinyin;
 window.practiceWordInfo = practiceWordInfo;
 
+// --- Tap-to-lookup (đề thi khi xem đáp án, Sổ lỗi sai): words become buttons that open a small word card ---
+function lookupHTML(zh) {
+  return segment(String(zh || "")).map((k) => (isHan([...k.t][0]) ? `<span class="lk-w" role="button" tabindex="0" data-lk="${esc(k.t)}">${esc(k.t)}</span>` : esc(k.t))).join("");
+}
+window.lookupHTML = lookupHTML;
+function closeLookupCard() {
+  const el = document.getElementById("lkCard");
+  if (el) el.remove();
+  document.querySelectorAll(".lk-w.is-on").forEach((x) => x.classList.remove("is-on"));
+}
+async function openLookupCard(w, anchor) {
+  closeLookupCard();
+  if (!w) return;
+  if (anchor) anchor.classList.add("is-on");
+  const card = document.createElement("div");
+  card.id = "lkCard";
+  card.setAttribute("role", "dialog");
+  card.setAttribute("aria-label", `Nghĩa của ${w}`);
+  card.className = "lk-card bg-paper-card border border-border-subtle shadow-lg rounded-2xl p-4 flex flex-col gap-2";
+  const render = (info) => {
+    const n = noteOfWord(w);
+    const inLearn = n ? inLearning(n) : false;
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-baseline gap-2 flex-wrap min-w-0">
+          <span class="font-serif text-3xl font-bold text-on-surface" lang="zh-Hant">${esc(w)}</span>
+          <span class="font-code text-base text-primary">${esc((info && info.py) || pyOf(w) || "")}</span>
+          ${info && info.hv ? `<span class="text-xs font-semibold text-tertiary uppercase">${esc(info.hv)}</span>` : ""}
+          ${n && bandsOf(n).length ? `<span class="px-2 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-code text-[11px] font-bold">${esc(bandsOf(n)[0])}</span>` : ""}
+        </div>
+        <button type="button" data-lk-close class="w-9 h-9 rounded-full bg-surface-container flex items-center justify-center shrink-0" aria-label="Đóng"><span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span></button>
+      </div>
+      ${!info ? `<div class="text-sm text-on-surface-variant">Đang tra nghĩa…</div>` : `
+        <div class="text-sm text-on-surface">${info.vn ? esc(info.vn) : "Chưa có nghĩa ngắn — bấm Tra chi tiết."}</div>
+        ${info.us ? `<div class="text-xs text-on-surface-variant"><strong>Cách dùng:</strong> ${esc(info.us)}</div>` : ""}
+        ${info.ex ? `<div class="text-xs pl-2 border-l-2 border-primary/30"><span class="font-serif text-sm" lang="zh-Hant">${esc(info.ex.zh)}</span><br><span class="font-code text-on-surface-variant">${esc(info.ex.py || "")}</span>${info.ex.vn ? `<br><span class="italic text-on-surface-variant">${esc(info.ex.vn)}</span>` : ""}</div>` : ""}`}
+      <div class="flex items-center gap-2 flex-wrap pt-1">
+        <button type="button" data-lk-say class="min-h-[40px] px-3 py-1.5 rounded-lg bg-jade-subtle text-secondary border border-secondary/30 text-xs font-semibold inline-flex items-center gap-1"><span class="material-symbols-outlined text-[16px]" aria-hidden="true">volume_up</span>Nghe</button>
+        ${n ? `<button type="button" data-lk-learn ${inLearn ? "disabled" : ""} class="min-h-[40px] px-3 py-1.5 rounded-lg ${inLearn ? "bg-surface-container text-on-surface-variant" : "bg-primary-container text-on-primary"} text-xs font-semibold">${inLearn ? "✓ Đang trong thẻ học" : "+ Học từ này (SRS)"}</button>` : ""}
+        <a href="#tu/${encodeURIComponent(w)}" data-lk-close class="min-h-[40px] px-3 py-1.5 rounded-lg bg-paper-base border border-border-subtle text-xs font-semibold text-primary no-underline inline-flex items-center">Tra chi tiết →</a>
+      </div>`;
+    const learn = card.querySelector("[data-lk-learn]");
+    if (learn && n) learn.onclick = async () => {
+      if (!isPlainObj(S.settings.extra)) S.settings.extra = {};
+      S.settings.extra[n.w] = true;
+      try { await saveSettings(); } catch (e) {}
+      if (typeof updateBadge === "function") { try { updateBadge(); } catch (e) {} }
+      if (typeof showToast === "function") showToast(`Đã thêm「${n.w}」vào thẻ học — sẽ xuất hiện trong Thẻ mới.`);
+      render(info);
+    };
+  };
+  render(null);
+  document.body.appendChild(card);
+  if (anchor && window.innerWidth >= 640) {
+    const r = anchor.getBoundingClientRect();
+    const top = r.bottom + 8 + 260 > window.innerHeight ? Math.max(8, r.top - 8 - 260) : r.bottom + 8;
+    card.style.top = `${Math.round(top)}px`;
+    card.style.left = `${Math.round(Math.min(window.innerWidth - 376, Math.max(8, r.left - 20)))}px`;
+  }
+  try {
+    const map = await practiceWordInfo([w]);
+    if (document.getElementById("lkCard") === card) render(map[w] || null);
+  } catch (e) { if (document.getElementById("lkCard") === card) render({ py: pyOf(w) }); }
+}
+(function initLookupCards() {
+  if (typeof document === "undefined") return;
+  const st = document.createElement("style");
+  st.textContent = `.lk-w{cursor:pointer;border-radius:4px;transition:background .12s}.lk-w:hover,.lk-w:focus-visible{background:rgba(168,38,31,.10);outline:none;box-shadow:0 1px 0 rgba(168,38,31,.55)}.lk-w.is-on{background:rgba(168,38,31,.18)}
+.lk-card{position:fixed;z-index:80;width:min(360px,calc(100vw - 16px));max-height:min(70vh,420px);overflow:auto}
+@media (max-width:639px){.lk-card{left:8px!important;right:8px;width:auto;top:auto!important;bottom:calc(72px + env(safe-area-inset-bottom))}}`;
+  document.head.appendChild(st);
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest("[data-lk]");
+    if (t) { e.preventDefault(); e.stopPropagation(); openLookupCard(t.dataset.lk, t); return; }
+    const card = document.getElementById("lkCard");
+    if (!card) return;
+    if (e.target.closest("[data-lk-say]")) { say((card.querySelector("[lang=zh-Hant]") || {}).textContent || ""); return; }
+    if (e.target.closest("[data-lk-close]") || !card.contains(e.target)) closeLookupCard();
+  }, true);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && document.getElementById("lkCard")) closeLookupCard();
+    else if ((e.key === "Enter" || e.key === " ") && document.activeElement && document.activeElement.dataset && document.activeElement.dataset.lk) { e.preventDefault(); openLookupCard(document.activeElement.dataset.lk, document.activeElement); }
+  }, true);
+  addEventListener("hashchange", closeLookupCard);
+})();
+
 // --- Word Segmenter (for ruby() and dictation) ---
 function segment(zh) {
   const out = []; const chars = [...String(zh || "")]; let i = 0;
@@ -14819,7 +14905,9 @@ async function getDailyExamSet(tests) {
   } catch (e) {}
   let seen = {};
   try { const s = await Store.get("kv", "tocfl_daily_seen"); if (isPlainObj(s)) seen = s; } catch (e) {}
-  const test = EA.buildDailyMiniTest(tests, dk, seen);
+  const agg = typeof EA.summarizeAggregateParts === "function" ? EA.summarizeAggregateParts(S.settings && S.settings.examAnalytics) : null;
+  const plan = typeof EA.dailyPlanFromAggregate === "function" ? EA.dailyPlanFromAggregate(agg) : undefined;
+  const test = EA.buildDailyMiniTest(tests, dk, seen, plan);
   if (!test.questions.length) return null;
   window._dailyExamSet = test;
   try { await Store.put("kv", "tocfl_daily_set", { dayKey: dk, test }); } catch (e) {}
@@ -15068,7 +15156,7 @@ VIEWS["thi-thu"] = async () => {
 
   function formatReadingContextHTML(q) {
     if (!q.context) return "";
-    let html = esc(q.context);
+    let html = showAnswerBox ? lookupHTML(q.context) : esc(q.context);
     if (q.section === "reading") {
       html = html.replace(/【\s*(\d{1,2})\s*】/g, (_, numStr) => {
         const n = Number(numStr);
@@ -15207,6 +15295,11 @@ VIEWS["thi-thu"] = async () => {
               <div class="min-w-0">
                 <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Luyện nhanh hôm nay · 10 câu</h2>
                 <p class="text-xs text-on-surface-variant m-0 mt-1">5 câu nghe + 5 câu đọc trích từ 5 đề chính thức, ưu tiên câu chưa gặp · khoảng 15 phút. Nộp bài là xong nhiệm vụ Thi thử của ngày.</p>
+                ${(() => {
+                  const p = dailyTest.plan || {};
+                  const adapted = p.listen_dialogue !== 3 || p.read_comp !== 3;
+                  return adapted ? `<p class="text-xs font-semibold text-tertiary m-0 mt-1">Hôm nay nghiêng về phần yếu: Nghe hội thoại ${p.listen_dialogue} · Nghe đoạn văn ${p.listen_passage} · Đọc điền từ ${p.read_cloze} · Đọc hiểu ${p.read_comp} câu</p>` : "";
+                })()}
                 <p class="text-xs font-code font-semibold m-0 mt-1 ${dSubmitted ? 'text-secondary' : 'text-on-surface-variant'}">${dSubmitted ? `Đã nộp: đúng ${fmt(dOk)}/${fmt(dailyTest.questions.length)}` : (dDone ? `Đang làm: ${fmt(dDone)}/${fmt(dailyTest.questions.length)} câu` : `Hôm nay: ${fmt(examTodayNow)}/${fmt(examTargetNow)} bộ`)}</p>
               </div>
             </div>
@@ -15431,7 +15524,7 @@ VIEWS["thi-thu"] = async () => {
               <!-- Question Stem -->
               <div class="flex items-start gap-2">
                 <span class="font-code text-lg text-primary font-bold">${qPosLabel}.</span>
-                <h2 class="font-serif ${fontSizeCur === 'text-headline-lg' ? 'text-2xl' : (fontSizeCur === 'text-body-lg' ? 'text-base' : 'text-xl')} text-on-surface font-bold leading-snug m-0" id="target-question-text" lang="zh-Hant">${esc(curQ.q)}</h2>
+                <h2 class="font-serif ${fontSizeCur === 'text-headline-lg' ? 'text-2xl' : (fontSizeCur === 'text-body-lg' ? 'text-base' : 'text-xl')} text-on-surface font-bold leading-snug m-0" id="target-question-text" lang="zh-Hant">${showAnswerBox ? lookupHTML(curQ.q) : esc(curQ.q)}</h2>
               </div>
 
               <!-- 4 Keyboard-Accessible Options -->
@@ -15469,7 +15562,8 @@ VIEWS["thi-thu"] = async () => {
                   ${curQ.dialogue ? `
                     <div class="mt-1.5 pt-1.5 border-t border-border-subtle">
                       <span class="font-bold text-secondary block mb-1">Lời thoại (聽力文本):</span>
-                      <p class="font-serif text-sm text-on-surface whitespace-pre-wrap leading-relaxed m-0" lang="zh-Hant">${esc(curQ.dialogue)}</p>
+                      <p class="font-serif text-sm text-on-surface whitespace-pre-wrap leading-relaxed m-0" lang="zh-Hant">${lookupHTML(curQ.dialogue)}</p>
+                      <p class="text-[11px] text-on-surface-variant m-0 mt-1">Bấm vào từ bất kỳ để xem nghĩa và thêm vào thẻ học.</p>
                     </div>
                   ` : ''}
                 </div>
@@ -16354,7 +16448,7 @@ VIEWS["on-loi"] = async (arg) => {
     return;
   }
   await window.MistakeBook.render(arg, {
-    S, esc, fmt, getJSON, getMockTests, saveSettings, setView, sentencePinyin,
+    S, esc, fmt, getJSON, getMockTests, saveSettings, setView, sentencePinyin, lookupHTML,
     speak: typeof say === "function" ? say : () => {},
   });
 };

@@ -65,7 +65,9 @@ NUM = set("一二兩三四五六七八九十幾這那每哪半")
 # fixed phrases that a dictionary would join or read wrongly in running text
 CUSTOM = {"要不要": "yào bù yào", "有沒有": "yǒu méi yǒu", "是不是": "shì bù shì", "會不會": "huì bù huì", "能不能": "néng bù néng",
           "從來沒": "cónglái méi", "都會": "dōu huì", "都是": "dōu shì", "下個月": "xià ge yuè", "上個月": "shàng ge yuè", "這個": "zhège",
-          "一個": "yī ge", "那個": "nàge"}
+          "一個": "yī ge", "那個": "nàge",
+          # Taiwan readings that CC-CEDICT gives in the Mainland form
+          "垃圾": "lèsè", "垃圾車": "lèsèchē", "垃圾袋": "lèsèdài", "傍晚": "bàngwǎn", "倒進": "dào jìn", "桶子": "tǒngzi"}
 CLOSE = set('.,?!:;)…~"')
 
 def options(text, i):

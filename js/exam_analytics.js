@@ -308,7 +308,28 @@
     h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16;
     return h >>> 0;
   }
-  function buildDailyMiniTest(tests, dayKey, seenMap) {
+  // Lean the daily set toward the weaker part of each section (cumulative stats from past submissions):
+  // within Nghe and within Đọc, move up to 2 questions from the stronger part to the weaker one (≥1 each, 5 per section).
+  function dailyPlanFromAggregate(agg) {
+    const plan = Object.assign({}, DAILY_PLAN);
+    const parts = {};
+    for (const p of (agg && Array.isArray(agg.partList) ? agg.partList : [])) parts[p.key] = p;
+    for (const [a, b] of [["listen_dialogue", "listen_passage"], ["read_cloze", "read_comp"]]) {
+      const pa = parts[a], pb = parts[b];
+      if (!pa || !pb || pa.total < 3 || pb.total < 3) continue;
+      const gap = pa.pct - pb.pct;
+      if (Math.abs(gap) < 10) continue;
+      const shift = Math.abs(gap) >= 30 ? 2 : 1;
+      const [weak, strong] = gap < 0 ? [a, b] : [b, a];
+      const move = Math.min(shift, plan[strong] - 1);
+      plan[weak] += move;
+      plan[strong] -= move;
+    }
+    return plan;
+  }
+
+  function buildDailyMiniTest(tests, dayKey, seenMap, planOverride) {
+    const plan = isPlainObj(planOverride) ? planOverride : DAILY_PLAN;
     const list = Array.isArray(tests) ? tests.filter((t) => t && t.id && Array.isArray(t.questions)) : [];
     const seen = isPlainObj(seenMap) ? seenMap : {};
     const dk = String(dayKey || localDayKey());
@@ -339,7 +360,7 @@
     const fill = (keys, total) => {
       const taken = new Set();
       let got = [];
-      keys.forEach((k) => { got = got.concat(pickFrom(k, DAILY_PLAN[k], taken)); });
+      keys.forEach((k) => { got = got.concat(pickFrom(k, Number(plan[k]) || 0, taken)); });
       for (const k of keys) { if (got.length >= total) break; got = got.concat(pickFrom(k, total - got.length, taken)); }
       return got.slice(0, total);
     };
@@ -372,6 +393,7 @@
       listeningCount: listenPicked.length,
       readingCount: readPicked.length,
       durationSec: 15 * 60,
+      plan: Object.assign({}, plan),
       questions,
     };
   }
@@ -387,6 +409,7 @@
 
   const api = {
     buildDailyMiniTest,
+    dailyPlanFromAggregate,
     markDailySeen,
     PART_ORDER,
     PART_META,
