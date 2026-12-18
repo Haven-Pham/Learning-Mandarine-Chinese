@@ -363,6 +363,7 @@
     const recordAnswer = (bucketName, itemId, isOk, doneKey) => {
       saved.totalAttempts = (saved.totalAttempts || 0) + 1;
       if (doneKey) saved.done = markDone(saved.done, doneKey);
+      if (!isOk && doneKey && window.MistakeBook) window.MistakeBook.recordWrong(window.MistakeBook.getBook(S), doneKey, Date.now());
       const dk = localDayKey();
       saved.dailyDone[dk] = (Number(saved.dailyDone[dk]) || 0) + 1;
       saved.dailyDone = pruneDailyMap(saved.dailyDone, 60);

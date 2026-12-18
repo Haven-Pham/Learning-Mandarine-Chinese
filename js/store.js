@@ -468,6 +468,27 @@ const Store = (() => {
       for (const [dk, v] of rows.slice(0, maxDays)) out[dk] = v;
       return out;
     };
+    if (cur.mistakes || inc.mistakes) {   // Sổ lỗi sai (js/mistakes.js mergeBooks): per key the record with the latest activity wins
+      const mA = isPlainObj(cur.mistakes) ? cur.mistakes : {}, mB = isPlainObj(inc.mistakes) ? inc.mistakes : {};
+      const keyOk = (k) => /^[ewgh]:[A-Za-z0-9_:\-]{1,120}$/.test(k);
+      const cleanM = (r) => {
+        if (!isPlainObj(r)) return null;
+        const o = { w: posNum(r.w), o: posNum(r.o), s: Math.max(0, Math.min(2, Math.round(posNum(r.s)))), n: Math.max(0, Math.min(999, Math.round(posNum(r.n)))), x: posNum(r.x) };
+        return o.w || o.o || o.x ? o : null;
+      };
+      const last = (r) => Math.max(r.w, r.o, r.x);
+      const rows = [];
+      for (const k of new Set([...Object.keys(mA), ...Object.keys(mB)])) {
+        if (!keyOk(k)) continue;
+        const ra = cleanM(mA[k]), rb = cleanM(mB[k]);
+        const win = !ra ? rb : !rb ? ra : (last(rb) > last(ra) || (last(rb) === last(ra) && rb.n > ra.n) ? rb : ra);
+        if (win && !(win.x && Date.now() - win.x > 60 * 86400000)) rows.push([k, win]);
+      }
+      rows.sort((a, b) => ((a[1].x ? 1 : 0) - (b[1].x ? 1 : 0)) || (last(b[1]) - last(a[1])));
+      const nextM = {};
+      for (const [k, r] of rows.slice(0, 800)) nextM[k] = r;
+      merged.mistakes = nextM;
+    }
     if (cur.examPlan || inc.examPlan) {   // exam roadmap settings: newer updatedAt wins as a whole record
       const clean = (p) => {
         if (!isPlainObj(p)) return null;

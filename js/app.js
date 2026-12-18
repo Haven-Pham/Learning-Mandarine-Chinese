@@ -868,7 +868,7 @@ function dailyDictTarget() {
   return Number.isFinite(v) && v >= 1 ? Math.min(10, Math.round(v)) : 1;
 }
 // Screens grouped under the "Luyện tập" menu (desktop dropdown + mobile bottom sheet)
-const PRACTICE_VIEWS = new Set(["luyen-viet", "luyen-bay", "luyen-nghe", "chinh-ta", "lo-trinh"]);
+const PRACTICE_VIEWS = new Set(["luyen-viet", "luyen-bay", "luyen-nghe", "chinh-ta", "lo-trinh", "on-loi"]);
 function dailyWriteTarget() {
   const v = Number(S.settings && S.settings.writePerDay);
   return Number.isFinite(v) && v >= 1 ? Math.min(50, Math.round(v)) : 5;
@@ -15939,6 +15939,19 @@ VIEWS["thi-thu"] = async () => {
       exam.wrongOnly = false;
       try { await Store.put("kv", "tocfl_history", exam.history); } catch (e) {}
       window._tocflHistoryCache = exam.history;
+      if (window.MistakeBook) {
+        const mkBook = window.MistakeBook.getBook(S);
+        const mkNow = Date.now();
+        let mkAdded = 0;
+        for (const q of curTest.questions) {
+          const picked = exam.answers[q.id];
+          if (picked === undefined || picked === null || picked === q.ans) continue;
+          const tid = curTest.isDaily ? q.srcTestId : curTest.id;
+          const qid = curTest.isDaily ? q.srcId : q.id;
+          if (tid && qid !== undefined) { window.MistakeBook.recordWrong(mkBook, `e:${tid}:${qid}`, mkNow); mkAdded++; }
+        }
+        if (mkAdded) { try { await saveSettings(); } catch (e) {} }
+      }
       if (curTest.isDaily && totalDone > 0 && window.ExamAnalytics && typeof window.ExamAnalytics.markDailySeen === "function") {
         try {
           const prevSeen = await Store.get("kv", "tocfl_daily_seen");
@@ -16162,6 +16175,15 @@ function examPlanHomeCardHTML(snap, opts = {}) {
           </div>
         </div>
         <div class="text-xs text-on-surface-variant" id="homePlanSkillLine">${skillTxt}</div>
+        ${(() => {
+          const mk = window.MistakeBook ? window.MistakeBook.summarize(window.MistakeBook.getBook(S)) : null;
+          if (!mk || !mk.active) return "";
+          return `<a href="#on-loi" class="px-3 py-2 rounded-lg border text-xs font-semibold no-underline flex items-center gap-2 ${mk.due ? "bg-cinnabar-subtle border-primary/30 text-primary" : "bg-paper-base border-border-subtle text-on-surface-variant"}">
+            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">assignment_late</span>
+            <span class="flex-1">Sổ lỗi sai: ${mk.due ? `${fmt(mk.due)} câu đến hạn ôn` : "không có câu đến hạn"} · ${fmt(mk.active)} câu đang theo dõi · ${fmt(mk.cleared)} đã thuộc</span>
+            <span>${mk.due ? "Ôn ngay →" : "Xem →"}</span>
+          </a>`;
+        })()}
         ${snap.goalsDiffer && phase.status === "phase" ? `
           <div class="flex items-center gap-2 flex-wrap pt-2 border-t border-border-subtle text-xs">
             <span class="text-on-surface-variant">Mục tiêu gợi ý GĐ ${phase.n}: ${esc(planGoalsLine(snap.suggested, phase.key))}</span>
@@ -16324,6 +16346,17 @@ VIEWS["lo-trinh"] = async () => {
   });
   const mockBtn = $("#btnPlanMockToday");
   if (mockBtn) mockBtn.onclick = () => startPlanMockTest();
+};
+
+VIEWS["on-loi"] = async (arg) => {
+  if (!window.MistakeBook || typeof window.MistakeBook.render !== "function") {
+    setView(`<div class="max-w-4xl mx-auto px-margin py-space-xl"><div class="note">Không tải được module Sổ lỗi sai (js/mistakes.js). Vui lòng tải lại trang.</div></div>`);
+    return;
+  }
+  await window.MistakeBook.render(arg, {
+    S, esc, fmt, getJSON, getMockTests, saveSettings, setView, sentencePinyin,
+    speak: typeof say === "function" ? say : () => {},
+  });
 };
 
 function examGo(inExam) {
@@ -17945,6 +17978,7 @@ async function saveSettings() {
         if (mergedCrdt.listening !== undefined) out.listening = mergedCrdt.listening;
         if (mergedCrdt.examAnalytics !== undefined) out.examAnalytics = mergedCrdt.examAnalytics;
         if (mergedCrdt.examPlan !== undefined) out.examPlan = mergedCrdt.examPlan;
+        if (mergedCrdt.mistakes !== undefined) out.mistakes = mergedCrdt.mistakes;
         if (mergedCrdt.inboxRemoved !== undefined) out.inboxRemoved = mergedCrdt.inboxRemoved;
         if (mergedCrdt.prefsUpdatedAt !== undefined) {
           out.prefsUpdatedAt = mergedCrdt.prefsUpdatedAt;
