@@ -226,6 +226,8 @@
               </div>
             </section>
           </div>`);
+        // The finished screen is shown once: coming back to #on-loi later opens the overview again.
+        ui.queue = null;
         const back = document.getElementById("mkBack");
         if (back) back.onclick = () => { ui.queue = null; rerender(); };
         const again = document.getElementById("mkAgain");
