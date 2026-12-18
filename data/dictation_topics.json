@@ -285,13 +285,13 @@
    {
     "speaker": "旁白",
     "zh": "在臺灣，每天傍晚都會聽到熟悉的音樂。",
-    "py": "Zài Táiwān, měitiān bāngwǎn dōu huì tīngdào shóuxī de yīnyuè.",
+    "py": "Zài Táiwān, měitiān bàngwǎn dōu huì tīngdào shóuxī de yīnyuè.",
     "vn": "Ở Đài Loan, mỗi chiều tối đều nghe thấy bản nhạc quen thuộc."
    },
    {
     "speaker": "旁白",
     "zh": "聽到音樂，大家就知道垃圾車來了。",
-    "py": "Tīngdào yīnyuè, dàjiā jiù zhīdào lājīchē lái le.",
+    "py": "Tīngdào yīnyuè, dàjiā jiù zhīdào lèsèchē lái le.",
     "vn": "Nghe nhạc là mọi người biết xe rác đến rồi."
    },
    {
@@ -303,13 +303,13 @@
    {
     "speaker": "旁白",
     "zh": "在巷口排隊等垃圾車停好。",
-    "py": "Zài xiàng kǒu páiduì děng lājīchē tíng hǎo.",
+    "py": "Zài xiàng kǒu páiduì děng lèsèchē tíng hǎo.",
     "vn": "Xếp hàng ở đầu ngõ đợi xe rác dừng hẳn."
    },
    {
     "speaker": "旁白",
     "zh": "垃圾車後面還有資源回收車。",
-    "py": "Lājīchē hòumiàn háiyǒu zīyuán huíshōu chē.",
+    "py": "Lèsèchē hòumiàn háiyǒu zīyuán huíshōu chē.",
     "vn": "Sau xe rác còn có xe thu gom đồ tái chế."
    },
    {
@@ -327,7 +327,7 @@
    {
     "speaker": "旁白",
     "zh": "廚餘要倒進另外的桶子裡。",
-    "py": "Chúyú yào dǎo jìn lìngwài de tǒng zǐ lǐ.",
+    "py": "Chúyú yào dào jìn lìngwài de tǒngzi lǐ.",
     "vn": "Thức ăn thừa phải đổ vào thùng riêng."
    },
    {

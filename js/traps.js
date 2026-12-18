@@ -176,17 +176,22 @@
     if (cache.words && cache.hanzi && cache.grammar) return cache;
     if (!loadP) {
       loadP = Promise.all([
-        getJSON("data/confusable_words.json").catch(() => []),
-        getJSON("data/confusable_hanzi.json").catch(() => []),
-        getJSON("data/ngu-phap.json").catch(() => []),
+        getJSON("data/confusable_words.json").catch(() => null),
+        getJSON("data/confusable_hanzi.json").catch(() => null),
+        getJSON("data/ngu-phap.json").catch(() => null),
       ]).then(([words, hanzi, grammar]) => {
-        cache = {
-          words: Array.isArray(words) ? words : [],
-          hanzi: Array.isArray(hanzi) ? hanzi : [],
-          grammar: Array.isArray(grammar) ? grammar : [],
+        const wOk = Array.isArray(words) && words.length > 0;
+        const hOk = Array.isArray(hanzi) && hanzi.length > 0;
+        const gOk = Array.isArray(grammar) && grammar.length > 0;
+        if (wOk) cache.words = words;
+        if (hOk) cache.hanzi = hanzi;
+        if (gOk) cache.grammar = grammar;
+        if (!wOk || !hOk || !gOk) loadP = null;
+        return {
+          words: cache.words || [],
+          hanzi: cache.hanzi || [],
+          grammar: cache.grammar || [],
         };
-        if (!cache.words.length && !cache.hanzi.length && !cache.grammar.length) loadP = null;
-        return cache;
       });
     }
     return loadP;
@@ -872,11 +877,16 @@
             ${chip("B1", "Band B1")}
             ${chip("B2", "Band B2")}
           </div>
-          ${doneBarHTML("hanzi", ui, infoH, esc)}
-          <button type="button" id="trShuffleH" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface hover:bg-surface-container-high inline-flex items-center gap-1">
-            <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shuffle</span>
-            <span>Xáo nhóm chữ</span>
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            ${doneBarHTML("hanzi", ui, infoH, esc)}
+            <button type="button" id="trToggleVn" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface hover:bg-surface-container-high">
+              ${ui.showVnHint ? "Ẩn gợi ý Việt" : "Hiện gợi ý Việt"}
+            </button>
+            <button type="button" id="trShuffleH" class="min-h-[44px] px-3 py-2 rounded-xl bg-paper-base border border-border-subtle text-xs font-semibold text-on-surface hover:bg-surface-container-high inline-flex items-center gap-1">
+              <span class="material-symbols-outlined text-[16px]" aria-hidden="true">shuffle</span>
+              <span>Xáo nhóm chữ</span>
+            </button>
+          </div>
         </section>
 
         ${q ? `
@@ -953,6 +963,8 @@
     });
     const shuf = host.querySelector("#trShuffleH");
     if (shuf) shuf.addEventListener("click", () => { ui.seed++; ui.answered = null; renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer); });
+    const tvn = host.querySelector("#trToggleVn");
+    if (tvn) tvn.addEventListener("click", () => { ui.showVnHint = !ui.showVnHint; renderHanziTrapTab(host, groups, ui, saved, ctx, recordAnswer); });
 
     if (!q) { window.onkeydown = null; return; }
 

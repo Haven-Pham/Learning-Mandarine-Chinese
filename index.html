@@ -20,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif:ital,wght@0,600;0,700;1,600&family=Noto+Serif+TC:wght@500;600;700;900&display=swap" rel="stylesheet">
 <link rel="preload" href="vendor/material-symbols-outlined.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/tw.css?v=66">
+<link rel="stylesheet" href="css/tw.css?v=67">
 <link rel="stylesheet" href="style.css?v=80">
 <script>
   try {
@@ -76,7 +76,7 @@
       </button>
 
       <!-- Mobile Hamburger Button -->
-      <button type="button" aria-label="Menu điều hướng" class="xl:hidden p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" id="mobileMenuBtn">
+      <button type="button" aria-label="Menu điều hướng" aria-expanded="false" aria-controls="mobileMenu" class="xl:hidden min-h-[44px] min-w-[44px] inline-flex items-center justify-center p-space-xs rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" id="mobileMenuBtn">
         <span class="material-symbols-outlined">menu</span>
       </button>
 
@@ -202,16 +202,16 @@
 <script src="vendor/ts-fsrs.umd.js?v=41"></script>
 <script src="vendor/pinyin-pro.js?v=41"></script>
 <script src="vendor/opencc-cn2t.js?v=41"></script>
-<script src="js/srs.js?v=79"></script>
-<script src="js/store.js?v=58"></script>
-<script src="js/sync.js?v=45"></script>
-<script src="js/handwriting.js?v=1"></script>
-<script src="js/writing.js?v=7"></script>
-<script src="js/traps.js?v=6"></script>
-<script src="js/listening.js?v=6"></script>
+<script src="js/srs.js?v=80"></script>
+<script src="js/store.js?v=59"></script>
+<script src="js/sync.js?v=46"></script>
+<script src="js/handwriting.js?v=2"></script>
+<script src="js/writing.js?v=8"></script>
+<script src="js/traps.js?v=7"></script>
+<script src="js/listening.js?v=7"></script>
 <script src="js/exam_analytics.js?v=2"></script>
 <script src="js/exam_plan.js?v=2"></script>
-<script src="js/app.js?v=132"></script>
+<script src="js/app.js?v=133"></script>
 <script>
   // "Luyện tập" menu (desktop dropdown + mobile bottom sheet)
   document.querySelectorAll('[data-practice-toggle]').forEach((btn) => {
@@ -233,12 +233,25 @@
   const menuBtn = document.getElementById('mobileMenuBtn');
   const mobileMenu = document.getElementById('mobileMenu');
   if (menuBtn && mobileMenu) {
+    const closeMobileMenu = () => {
+      mobileMenu.classList.add('hidden');
+      menuBtn.setAttribute('aria-expanded', 'false');
+    };
     menuBtn.addEventListener('click', () => {
-      mobileMenu.classList.toggle('hidden');
+      const opening = mobileMenu.classList.contains('hidden');
+      mobileMenu.classList.toggle('hidden', !opening);
+      menuBtn.setAttribute('aria-expanded', String(opening));
     });
     mobileMenu.querySelectorAll('a').forEach(a => {
-      a.addEventListener('click', () => mobileMenu.classList.add('hidden'));
+      a.addEventListener('click', closeMobileMenu);
     });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !mobileMenu.classList.contains('hidden')) {
+        closeMobileMenu();
+        menuBtn.focus();
+      }
+    });
+    window.addEventListener('hashchange', closeMobileMenu);
   }
 </script>
 </body>

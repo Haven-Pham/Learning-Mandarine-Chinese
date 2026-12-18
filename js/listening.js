@@ -97,15 +97,18 @@
     if (cache.tones && cache.drills) return cache;
     if (!loadP) {
       loadP = Promise.all([
-        getJSON("data/tone_drills.json").catch(() => []),
-        getJSON("data/listening_drills.json").catch(() => []),
+        getJSON("data/tone_drills.json").catch(() => null),
+        getJSON("data/listening_drills.json").catch(() => null),
       ]).then(([tones, drills]) => {
-        cache = {
-          tones: Array.isArray(tones) ? tones : [],
-          drills: Array.isArray(drills) ? drills : [],
+        const tOk = Array.isArray(tones) && tones.length > 0;
+        const dOk = Array.isArray(drills) && drills.length > 0;
+        if (tOk) cache.tones = tones;
+        if (dOk) cache.drills = drills;
+        if (!tOk || !dOk) loadP = null;
+        return {
+          tones: cache.tones || [],
+          drills: cache.drills || [],
         };
-        if (!cache.tones.length && !cache.drills.length) loadP = null;
-        return cache;
       });
     }
     return loadP;
@@ -248,7 +251,8 @@
       const h = String(w).match(HAN_RE) || [];
       if (h.length !== 2 || h.join("") !== w) continue;
       const pair = extractTonePair(pyTw);
-      if (!pair) continue;
+      // Skip 3-3 sandhi pairs where zh-TW TTS pronounces them as 2-3 (contradicts citation tone answer)
+      if (!pair || pair === "3-3") continue;
       const viRec = S.vi && typeof S.vi.get === "function" ? S.vi.get(w) : null;
       const vn = typeof viRec === "string" ? viRec : (isPlainObj(viRec) && typeof viRec.vn === "string" ? viRec.vn : "");
       items.push({ w, py: String(pyTw).trim(), vn, pair });
@@ -905,6 +909,7 @@
     }
     // Arrived from "Bài trước / Bài tiếp": play the new passage right away (route already stopped the old one).
     document.querySelectorAll("[data-ls-navdrill]").forEach((a) => a.addEventListener("click", () => { ui._autoPlayDrill = a.dataset.lsNavdrill; }));
+    if (ui._autoPlayDrill && ui._autoPlayDrill !== id) ui._autoPlayDrill = null;
     if (playAll && ui._autoPlayDrill === id && !isSub) {
       ui._autoPlayDrill = null;
       setTimeout(() => { if (document.getElementById("lsPlayAll") === playAll) playAll.click(); }, 200);

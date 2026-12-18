@@ -289,6 +289,7 @@
 
     canvas.addEventListener("pointerup", finishStroke);
     canvas.addEventListener("pointercancel", finishStroke);
+    canvas.addEventListener("lostpointercapture", finishStroke);
 
     if (btnUndo) {
       btnUndo.onclick = () => {
@@ -303,6 +304,7 @@
       strokes = [];
       currentStroke = null;
       drawing = false;
+      activePointerId = null;
       drawAllStrokes();
       runMatch();
     };

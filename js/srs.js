@@ -58,8 +58,23 @@ function schedule(prev, grade, now) {
         learning_steps: 0,
         last_review: new Date(prev.last || (now - ivlSafe * DAY))
       };
-    } else if (prev && (prev.state === "learn" || prev.state === "relearn")) {
+    } else if (prev && prev.state === "relearn") {
+      const ivlSafe = Math.max(1, prev.ivl || 1);
+      card = {
+        due: new Date(prev.due || now),
+        stability: ivlSafe,
+        difficulty: 6,
+        elapsed_days: 0,
+        scheduled_days: 0,
+        reps: prev.reps || 1,
+        lapses: Math.max(1, prev.lapses || 1),
+        state: 3,
+        learning_steps: prev.step || 0,
+        last_review: new Date(prev.last || now)
+      };
+    } else if (prev && prev.state === "learn") {
       card = Object.assign(FSRS.createEmptyCard(nowDate), {
+        state: 1,
         reps: prev.reps || 0,
         lapses: prev.lapses || 0,
         learning_steps: prev.step || 0,
@@ -73,7 +88,7 @@ function schedule(prev, grade, now) {
     const stateMap = ["new", "learn", "review", "relearn"];
     const stName = stateMap[c.state] || "learn";
     const dueMs = c.due instanceof Date ? c.due.getTime() : Number(c.due);
-    return Object.assign(freshState(), prev || {}, {
+    const out = Object.assign(freshState(), prev || {}, {
       state: stName,
       ivl: c.scheduled_days || 0,
       step: c.learning_steps || 0,
@@ -94,6 +109,8 @@ function schedule(prev, grade, now) {
         last_review: now
       }
     });
+    delete out.reset;
+    return out;
   }
   const s = Object.assign(freshState(), prev || {});
   const wasNew = s.state === "new";
@@ -118,6 +135,7 @@ function schedule(prev, grade, now) {
     else if (grade === 3) graduate(Math.max(s.ivl + 1, Math.round(s.ivl * s.ease)));
     else { const iv = Math.max(s.ivl + 1, Math.round(s.ivl * s.ease * 1.3)); s.ease += 0.15; graduate(iv); }
   }
+  delete s.reset;
   return s;
 }
 // Six-level answer for ONE card. The level you press puts the card inside that level's range
@@ -135,6 +153,7 @@ function scheduleLevel(prev, level, now) {
   if (level === 1) {
     if (isReview) { s.lapses += 1; s.ease = Math.max(1.3, s.ease - 0.2); s.ivl = Math.max(1, Math.round(s.ivl * 0.25)); s.state = "relearn"; s.due = now + RELEARN[0]; }
     else { s.state = "learn"; s.due = now + STEPS[0]; }
+    delete s.reset;
     return s;
   }
   let ivl;
@@ -145,6 +164,7 @@ function scheduleLevel(prev, level, now) {
   else { ivl = Math.max(s.ivl + 1, Math.round(s.ivl * s.ease * (level === 4 ? 1.3 : 1.6))); s.ease = Math.min(3.5, s.ease + 0.1); }
   ivl = Math.min(Math.max(ivl, LEVEL_MIN[level]), LEVEL_MAX[level]);
   s.state = "review"; s.ivl = ivl; s.due = dayStart(now) + ivl * DAY;
+  delete s.reset;
   return s;
 }
 function fmtGap(ms) {

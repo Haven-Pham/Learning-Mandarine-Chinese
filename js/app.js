@@ -3,7 +3,7 @@
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase().replace(/[\s'’·\-0-9]/g, "");
-const clean = (s) => String(s || "").normalize("NFC").replace(/[\s,，.。;；:：!！?？、「」"“”]+/g, "");
+const clean = (s) => String(s || "").normalize("NFC").replace(/[\s,，.。;；:：!！?？、「」《》"“”]+/g, "");
 const isHan = (s) => /[㐀-鿿豈-﫿]/.test(s);
 const hanOnly = (s) => [...String(s || "")].filter((c) => /[㐀-鿿豈-﫿]/.test(c)).join("");
 const fmt = (n) => Number(n).toLocaleString("vi-VN");
@@ -30,6 +30,8 @@ function pickVoice() {
 if ("speechSynthesis" in window) { pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch (e) {} }
 function say(text, rate) {
   try {
+    window._dialoguePlayId = (window._dialoguePlayId || 0) + 1;
+    if (window._dialogueTimer) { clearTimeout(window._dialogueTimer); window._dialogueTimer = null; }
     if (typeof window._stopReadAudio === "function") window._stopReadAudio();
     if (typeof window._stopSpeakPlayback === "function") window._stopSpeakPlayback();
     if (typeof window._stopListenPlayback === "function") window._stopListenPlayback();
@@ -99,18 +101,28 @@ const hasRichExpl = (it) => !!(it && (it.us || it.mh || it.mi || (it.ng && it.ng
 const needsRich = (n) => !!(n && n.kind !== "grammar" && (!n.rich || !hasRichExpl(n.it)));
 function itemOf(n) {
   const v = S.vi.get(n.w) || (n.display && S.vi.get(n.display)) || (n.official && S.vi.get(n.official.w)) || {};
+  const isCustomVi = Boolean(v && (v._custom || v.updatedAt));
   if (n.rich) {
     const en = n.it.en || enOf(n.it.w, n.forms);
-    const hv = n.it.hv || v.hv || "";
-    if (hasRichExpl(n.it)) return (en === n.it.en && hv === n.it.hv) ? n.it : Object.assign({}, n.it, { en, hv });
+    const hv = (isCustomVi && v.hv) ? v.hv : (n.it.hv || v.hv || "");
+    const customOverrides = isCustomVi ? Object.assign({},
+      v.vn ? { vn: v.vn } : null,
+      v.py ? { py: v.py } : null,
+      v.pos ? { pos: v.pos } : null,
+      (Array.isArray(v.ng) && v.ng.length) ? { ng: v.ng } : null
+    ) : null;
+    if (hasRichExpl(n.it)) {
+      if (!customOverrides && en === n.it.en && hv === n.it.hv) return n.it;
+      return Object.assign({}, n.it, { en, hv }, customOverrides);
+    }
     return Object.assign({}, v, n.it, {
       w: n.it.w,
       en,
       hv,
       band: n.it.band || v.band,
-      ng: n.it.ng || v.ng,
+      ng: (isCustomVi && Array.isArray(v.ng) && v.ng.length) ? v.ng : (n.it.ng || v.ng),
       vd: n.it.vd || v.vd
-    });
+    }, customOverrides);
   }
   return Object.assign({ w: n.w, py: n.py, pos: n.pos, band: n.band, en: enOf(n.w, n.forms), vn: "", hv: "" }, v);
 }
@@ -577,6 +589,12 @@ function markWordSeen(wordKey, cid) {
     } catch (e) {}
   }
 }
+function allowedSkillKeys(n) {
+  if (!n) return [];
+  if (n.kind === "grammar") return GRAMMAR_TYPES.map(([k]) => k);
+  return [...new Set([...typesOf(n).map(([k]) => k), ...allSkillsOf(n)])];
+}
+
 async function pruneAndSyncSrs() {
   if (!S.srs || !S.notes || !S.notes.length) return;
   const toPut = [];
@@ -588,12 +606,13 @@ async function pruneAndSyncSrs() {
     if (typeof s.state !== "string") s.state = "learn";
     const n = noteFromCard(id) || (s.w && S.noteByWord.get(s.w));
     if (!n) { S.srs.delete(id); toDel.push(id); continue; }
-    const vTypes = typesOf(n).map(([k]) => k);
+    const vTypes = allowedSkillKeys(n);
     const rawT = id.split("~").pop();
     const targetT = vTypes.includes(rawT) ? rawT : vTypes[0];
     const canonicalId = cardId(n, targetT);
     if (id !== canonicalId) {
-      if (!S.srs.has(canonicalId) && s.state !== "new") {
+      const existing = S.srs.get(canonicalId);
+      if (s.state !== "new" && (!existing || existing.state === "new" || (s.last || 0) > (existing.last || 0))) {
         S.srs.set(canonicalId, s);
         toPut.push([canonicalId, s]);
       }
@@ -601,10 +620,10 @@ async function pruneAndSyncSrs() {
       toDel.push(id);
       continue;
     }
-    // Graduate cards that were stuck in learn loop across multiple reviews without lapses
-    if ((s.state === "learn" || s.state === "relearn") && (s.reps || 0) >= 2 && (s.lapses || 0) === 0) {
+    // Only normalize learn/relearn cards that already have a real review interval (>= 1 day)
+    if ((s.state === "learn" || s.state === "relearn") && (s.ivl || 0) >= 1 && (s.lapses || 0) === 0) {
+      delete s.fsrs;
       s.state = "review";
-      s.ivl = Math.max(1, s.ivl || 1);
       s.step = 0;
       s.due = Math.max(s.due || 0, tomorrow0);
       toPut.push([id, s]);
@@ -612,12 +631,13 @@ async function pruneAndSyncSrs() {
   }
   // Sync sibling skills left in learn by older inbox sync when primary skill is already reviewed
   for (const n of S.notes) {
-    const vTypes = typesOf(n).map(([k]) => k);
+    const vTypes = allowedSkillKeys(n);
     const states = vTypes.map((t) => [t, cardId(n, t), S.srs.get(cardId(n, t))]);
     const rev = states.find(([, , st]) => st && st.state === "review" && (st.ivl || 0) >= 1);
     if (rev) {
       for (const [, cid, st] of states) {
         if (st && (st.state === "learn" || st.state === "relearn") && (st.lapses || 0) === 0 && (st.reps || 0) <= 1) {
+          delete st.fsrs;
           Object.assign(st, { state: "review", ivl: rev[2].ivl, step: 0, due: rev[2].due, last: rev[2].last || now });
           toPut.push([cid, st]);
         }
@@ -630,7 +650,7 @@ async function pruneAndSyncSrs() {
   } catch (e) {}
 }
 
-async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb) {
+async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb, opts = {}) {
   const now = Date.now();
   targetLvl = Number(targetLvl);
   if (isNaN(targetLvl) || targetLvl < 0 || targetLvl > 5) return;
@@ -643,8 +663,8 @@ async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb) {
   }
   if (!S.srs) S.srs = new Map();
   if (!S.cards) S.cards = new Map();
-  const validTypes = typesOf(n).map(([t]) => t);
-  const targets = applyToAll ? [...new Set([...validTypes, ...allSkillsOf(n), type].filter(Boolean))] : [type];
+  const validTypes = allowedSkillKeys(n);
+  const targets = applyToAll ? [...new Set([...validTypes, type].filter(Boolean))] : [type];
   const wasNewWord = noteLevel(n) === 0;
   let anyWasNew = false;
   const entries = targets.map((t) => {
@@ -660,6 +680,7 @@ async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb) {
       firstSeen: (prev && (prev.firstSeen || prev.last)) || now,
       w: n.w
     });
+    delete s.reset;
     return [cid, s];
   });
   const entryMap = new Map(entries);
@@ -674,6 +695,7 @@ async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb) {
             const s = targetLvl === 0
               ? Object.assign(freshState(), { w: n.w, last: now, reset: true })
               : Object.assign(scheduleLevel(st, targetLvl, now), { firstSeen: st.firstSeen || st.last || now, w: n.w });
+            if (targetLvl > 0) delete s.reset;
             entries.push([k, s]);
             entryMap.set(k, s);
           }
@@ -696,14 +718,17 @@ async function applyCardLevel(n, type, targetLvl, applyToAllOrCb, maybeCb) {
     await Store.putMany("srs", entries);
   }
   await saveKin(n, entries);
-  if (anyWasNew && targetLvl > 0 && S.session) {
+  const recordStat = opts.recordStat !== false;
+  if (recordStat && anyWasNew && targetLvl > 0 && S.session) {
     if (!S.session.newKeys) S.session.newKeys = new Set();
     S.session.newKeys.add(n.key);
   }
-  if (targetLvl > 0) {
+  if (recordStat && targetLvl > 0) {
     await bumpReviewStats(now, targetLvl === 1 ? 1 : 3, wasNewWord);
-  } else if (S.session) {
+  } else if (recordStat && S.session) {
     S.session.answered = (S.session.answered || 0) + 1;
+  } else if (!recordStat && window.Sync && typeof Sync.onCardGraded === "function") {
+    Sync.onCardGraded();
   }
   updateBadge();
   if (typeof afterSave === "function") afterSave();
@@ -714,9 +739,8 @@ async function applyWordLevel(n, level, afterSave) {
   if (!Number.isInteger(level) || level < 0 || level > 5) return;
   const now = Date.now();
   const ivl = [0, 0, 1, 7, 21, 90][level];
-  const wasNew = noteLevel(n) === 0;
 
-  const entries = [...new Set([...typesOf(n).map(([t]) => t), ...allSkillsOf(n)])].map((type) => {
+  const entries = allowedSkillKeys(n).map((type) => {
     const id = cardId(n, type);
     if (level === 0) {
       const state = freshState();
@@ -725,6 +749,7 @@ async function applyWordLevel(n, level, afterSave) {
     }
     const state = Object.assign(freshState(), S.srs ? S.srs.get(id) : null);
     delete state.fsrs;
+    delete state.reset;
     Object.assign(state, {
       state: level === 1 ? "learn" : "review",
       ivl,
@@ -741,11 +766,6 @@ async function applyWordLevel(n, level, afterSave) {
   if (S.cards) for (const [id, s] of entries) S.cards.set(id, s);
   await Store.putMany("srs", entries);
   await saveKin(n, entries);
-  if (level > 0 && wasNew) {
-    const key = dayKey(now);
-    const stats = await Store.incrementStats(key, { newCards: 1 });
-    if (S.stats) S.stats.set(key, stats);
-  }
   if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
   updateBadge();
   if (typeof afterSave === "function") afterSave();
@@ -834,7 +854,7 @@ function countWriteCharsToday(charStats, now = Date.now()) {
   const todayK = dayKey(now);
   let n = 0;
   for (const st of Object.values(charStats)) {
-    const t = Number(st && st.last);
+    const t = st ? (Number(st.lastOk) || (Number(st.ok) > 0 && st.lastOk === undefined ? Number(st.last) : 0)) : 0;
     if (Number.isFinite(t) && t >= 1000000000 && dayKey(t) === todayK) n++;
   }
   return n;
@@ -1292,12 +1312,18 @@ function route(opts) {
   window._stopSpeakPlayback = null;
   if (typeof window._flushWriteDraftSave === "function") { try { window._flushWriteDraftSave(); } catch (e) {} }
   window._flushWriteDraftSave = null;
+  if (window._writePageHideHandler) { window.removeEventListener("pagehide", window._writePageHideHandler); window._writePageHideHandler = null; }
+  if (window._writeHintTimer) { clearTimeout(window._writeHintTimer); window._writeHintTimer = null; }
+  if (window._dictKeyDownHandler) { window.removeEventListener("keydown", window._dictKeyDownHandler); window._dictKeyDownHandler = null; }
+  if (window._dictKeyUpHandler) { window.removeEventListener("keyup", window._dictKeyUpHandler); window._dictKeyUpHandler = null; }
+  if (window._dictPtrHandler) { window.removeEventListener("pointerdown", window._dictPtrHandler); window._dictPtrHandler = null; }
   window._writeRenderSeq = (window._writeRenderSeq || 0) + 1;
   window._writeCharSeq = (window._writeCharSeq || 0) + 1;
   if (typeof window._stopListenPlayback === "function") { try { window._stopListenPlayback(); } catch (e) {} }
   window._stopListenPlayback = null;
   window._trapsRenderSeq = (window._trapsRenderSeq || 0) + 1;
   window._listenRenderSeq = (window._listenRenderSeq || 0) + 1;
+  window._examRenderSeq = (window._examRenderSeq || 0) + 1;
   if (name !== "thi-thu") {
     if (typeof stopExamAudio === "function") stopExamAudio();
     if (window._tocflTimerInterval) { clearInterval(window._tocflTimerInterval); window._tocflTimerInterval = null; }
@@ -1305,10 +1331,12 @@ function route(opts) {
     try { window.speechSynthesis.cancel(); } catch (e) {}
   }
   document.querySelectorAll("[data-view]").forEach((a) => {
+    const inMobileDrawer = Boolean(a.closest && a.closest("#mobileMenu"));
+    const isVocabAlias = (name === "thu-muc" || name === "loc-nhanh" || (name === "hoc" && !inMobileDrawer)) && a.dataset.view === "thu-muc";
     if (a.dataset.view === name || 
        ((name === "tu" || name === "nhap") && a.dataset.view === "tu-dien") ||
        (name === "muc-nho" && a.dataset.view === "trang-chu") ||
-       ((name === "thu-muc" || name === "hoc" || name === "loc-nhanh") && a.dataset.view === "thu-muc") ||
+       isVocabAlias ||
        (name === "ngu-phap" && a.dataset.view === "ngu-phap") ||
        (a.dataset.view === "luyen-tap" && PRACTICE_VIEWS.has(name))) {
       a.setAttribute("aria-current", "page");
@@ -1571,6 +1599,11 @@ function folderOn(id) {
   if (id === "viet-tat" || String(id).startsWith("cd-")) { const ns = folderNotes(id); return ns.length > 0 && ns.every(inLearning); }
   return deckOn(id);
 }
+function touchPrefs(triggerSync = false) {
+  if (!S.settings) S.settings = {};
+  S.settings.prefsUpdatedAt = Date.now();
+  if (triggerSync && window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+}
 function setFolderOn(id, v) {
   if (!S.settings) S.settings = {};
   if (!S.settings.bands) S.settings.bands = {};
@@ -1581,8 +1614,12 @@ function setFolderOn(id, v) {
   else if (String(id).startsWith("cd-")) { for (const n of folderNotes(id)) { if (v) S.settings.extra[n.w] = true; else delete S.settings.extra[n.w]; } }
   else if (id === "viet-tat") { for (const n of folderNotes(id)) { if (n.rich) S.settings.decks[n.deck.id] = v || deckOn(n.deck.id); else if (v) S.settings.extra[n.w] = true; else delete S.settings.extra[n.w]; } }
   else S.settings.decks[id] = v;
+  touchPrefs(false);
 }
-const hasProgress = (n) => typesOf(n).some(([t]) => (S.cards && S.cards.has(cardId(n, t))) || (S.srs && S.srs.has(cardId(n, t))));
+const hasProgress = (n) => typesOf(n).some(([t]) => {
+  const st = (S.srs && S.srs.get(cardId(n, t))) || (S.cards && S.cards.get(cardId(n, t)));
+  return Boolean(st && st.state && st.state !== "new");
+});
 
 function nextCard(now) {
   const q = buildQueue(now);
@@ -1702,8 +1739,12 @@ function nextCard(now) {
   if (!ss || ss.answered < maxAll) {
     const extraRev = extraReviewCards(null);
     if (extraRev.length) return pick(extraRev);
-    const extraFr = extraFreshCards();
-    if (extraFr.length && (!ss || ss.answered < Math.max(ss.start || 0, Number(S.settings.newPerDay || 8)))) return pick(extraFr);
+    const newUsedToday = todayStats().newCards || 0;
+    const newCap = Math.max(0, Number(S.settings.newPerDay || 8));
+    if (newUsedToday < newCap) {
+      const extraFr = extraFreshCards();
+      if (extraFr.length && (!ss || ss.answered < Math.max(ss.start || 0, newCap))) return pick(extraFr);
+    }
   }
   return null;
 }
@@ -1715,8 +1756,8 @@ function bulkLevelHTML(id, dark) {
   const opts = LEVELS.map((l, i) => `<option value="${i}"${i === 5 ? " selected" : ""}>${esc(l)}</option>`).join("");
   return `<span class="inline-flex items-center gap-1.5 flex-wrap ${dark ? "text-white" : "text-on-surface"}">
     <span class="text-xs font-semibold">Đặt cả thư mục:</span>
-    <select id="bulkLevelSel" class="px-2 py-1.5 rounded-lg text-xs border ${dark ? "bg-black/30 border-white/25 text-white" : "bg-paper-card border-border-subtle text-on-surface"}">${opts}</select>
-    <button type="button" id="bulkLevelBtn" data-folder="${esc(id)}" class="px-3 py-1.5 rounded-lg text-xs font-semibold border ${dark ? "border-white/25 hover:bg-white/10" : "border-border-subtle bg-paper-card hover:bg-surface-container"}">Áp dụng</button>
+    <select id="bulkLevelSel" class="min-h-[44px] sm:min-h-[36px] px-2.5 py-1.5 rounded-lg text-xs border ${dark ? "bg-black/30 border-white/25 text-white" : "bg-paper-card border-border-subtle text-on-surface"}">${opts}</select>
+    <button type="button" id="bulkLevelBtn" data-folder="${esc(id)}" class="min-h-[44px] sm:min-h-[36px] px-3 py-1.5 rounded-lg text-xs font-semibold border ${dark ? "border-white/25 hover:bg-white/10" : "border-border-subtle bg-paper-card hover:bg-surface-container"}">Áp dụng</button>
     <span id="bulkLevelMsg" class="text-xs"></span>
   </span>`;
 }
@@ -1782,11 +1823,12 @@ function startStudyFolder(folderId) {
 window.startStudyFolder = startStudyFolder;
 
 // --- Inbox & Learning Auto-Sync ---
-function syncInboxWordToLearning(entry, scheduleNow = false) {
+function syncInboxWordToLearning(entry, scheduleNow = false, opts = {}) {
   if (!entry || !entry.w) return null;
   const w = entry.w;
   if (!S.settings.extra) S.settings.extra = {};
   S.settings.extra[w] = true;
+  if (scheduleNow) touchPrefs(false);
 
   let note = S.noteByWord.get(w);
   if (!note) {
@@ -1845,22 +1887,25 @@ function syncInboxWordToLearning(entry, scheduleNow = false) {
     const cid = cardId(note, firstType);
     const prev = S.srs ? S.srs.get(cid) : null;
     const wasNew = !prev || prev.state === "new";
-    const ops = [saveSettings()];
+    const ops = [];
+    if (!opts.skipSave) ops.push(saveSettings());
     if (wasNew) {
-      const next = typeof scheduleLevel === "function" ? scheduleLevel(prev, 1, now) : { due: now, ivl: 0, reps: 0, ease: 250, lapses: 0, state: 0 };
+      const next = typeof scheduleLevel === "function" ? scheduleLevel(prev, 1, now) : { due: now, ivl: 0, reps: 0, ease: 250, lapses: 0, state: "learn" };
+      delete next.reset;
       next.w = note.w;
-      next.due = now; // Ready to study immediately!
+      next.due = now; // Ready to study immediately without fabricating review stats
       next.firstSeen = now;
       if (S.srs) S.srs.set(cid, next);
       if (S.cards) S.cards.set(cid, next);
       ops.push(Store.put("srs", cid, next));
-      const key = dayKey(now);
-      ops.push(Store.incrementStats(key, { reviews: 1, newCards: 1 }).then((stats) => S.stats.set(key, stats)));
     }
-    Promise.all(ops).then(() => {
-      updateBadge();
-      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+    const p = Promise.all(ops).then(() => {
+      if (!opts.skipSave) {
+        updateBadge();
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
+      }
     }).catch(() => {});
+    if (opts.returnPromise) return p.then(() => note);
   }
   return note;
 }
@@ -3389,7 +3434,9 @@ VIEWS["trang-chu"] = () => {
       const sy = window.scrollY;
       if (!S.settings.bands || typeof S.settings.bands !== "object") S.settings.bands = {};
       S.settings.bands[b] = !S.settings.bands[b];
+      touchPrefs(false);
       try { await saveSettings(); } catch (err) {}
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
       if (!location.hash || location.hash === "#" || location.hash === "#trang-chu") {
         VIEWS["trang-chu"]();
         window.scrollTo(0, sy);
@@ -3420,7 +3467,13 @@ VIEWS["trang-chu"] = () => {
 VIEWS["muc-nho"] = (arg) => {
   if (!/^[1-5]$/.test(arg)) { location.replace("#trang-chu"); return; }
   const level = Number(arg);
-  const notes = S.notes.filter((n) => n.kind === "vocab" && noteLevel(n) === level);
+  const seenLevelW = new Set();
+  const notes = S.notes.filter((n) => {
+    if (n.kind !== "vocab" || noteLevel(n) !== level) return false;
+    if (seenLevelW.has(n.w)) return false;
+    seenLevelW.add(n.w);
+    return true;
+  });
   setView(`
     <div class="max-w-6xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-lg">
       <div class="flex items-center gap-2">
@@ -3659,9 +3712,13 @@ function getWeakMatchCandidates(now = Date.now(), preferUnseenIds = null) {
     if (n.deck && n.deck.id === "bo-thu") continue;
     const lapses = noteLapses(n);
     const lvl = noteLevel(n);
-    if (!(lapses > 0 || lvl === 1)) continue;
-    if (!shortMatchMeaning(n).short) continue;
     const types = typesOf(n);
+    const hasExamWeak = types.some(([t]) => {
+      const st = S.srs && S.srs.get(cardId(n, t));
+      return Boolean(st && Number(st.examWeakAt) > 0 && Number(st.examWeakAt) >= (Number(st.last) || 0));
+    });
+    if (!(lapses > 0 || lvl === 1 || hasExamWeak)) continue;
+    if (!shortMatchMeaning(n).short) continue;
     let isDueToday = false;
     let dueCardType = "";
     let topLapseType = "";
@@ -4997,15 +5054,15 @@ function renderCard() {
     return `
       <div class="bg-surface-container-low rounded-xl p-space-md flex items-start gap-space-md border border-border-subtle/50">
         <div class="w-12 h-12 rounded-lg bg-cinnabar-subtle text-primary flex items-center justify-center font-display text-2xl shrink-0 font-serif font-bold">
-          ${c}
+          ${esc(c)}
         </div>
         <div class="flex flex-col min-w-0">
           <div class="flex items-center gap-space-xs flex-wrap">
-            <span class="font-label-md font-bold text-on-surface">${c} (${py})</span>
+            <span class="font-label-md font-bold text-on-surface">${esc(c)} (${esc(py)})</span>
             ${meta ? `<span class="text-[11px] font-code px-1.5 py-0.5 rounded bg-paper-card border border-border-subtle text-tertiary">${esc(meta)}</span>` : ""}
           </div>
           <p class="font-body-sm text-xs text-on-surface-variant mt-0.5 line-clamp-2">
-            ${(hi && hi.h) ? `${esc(hi.h)}${def ? " — " + esc(def) : ""}` : (def || 'Chữ Hán Phồn thể chuẩn')}
+            ${(hi && hi.h) ? `${esc(hi.h)}${def ? " — " + esc(def) : ""}` : (def ? esc(def) : 'Chữ Hán Phồn thể chuẩn')}
           </p>
         </div>
       </div>
@@ -5192,11 +5249,11 @@ function renderCard() {
           <div class="flex items-center gap-2 sm:gap-4 text-xs font-medium flex-wrap">
             <div class="flex items-center gap-1 bg-amber-subtle px-2.5 py-1 rounded-full text-tertiary">
               <span class="w-1.5 h-1.5 rounded-full bg-tertiary"></span>
-              <span>Dạng: <strong>${typeLabel}</strong></span>
+              <span>Dạng: <strong>${esc(typeLabel)}</strong></span>
             </div>
             <div class="flex items-center gap-1 bg-jade-subtle px-2.5 py-1 rounded-full text-secondary">
               <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-              <span>Mức nhớ: <strong>${LEVELS[curLvl]}</strong></span>
+              <span>Mức nhớ: <strong>${esc(LEVELS[curLvl])}</strong></span>
             </div>
             <button type="button" class="min-h-[40px] px-3 py-1 rounded-lg bg-jade-subtle text-secondary hover:bg-secondary hover:text-white border border-secondary/20 text-xs font-semibold inline-flex items-center gap-1 transition-colors" id="btnSwitchToMatch" title="Chuyển sang chế độ Ghép cặp nhanh 20 từ có âm thanh">
               <span class="material-symbols-outlined text-[15px]" aria-hidden="true">style</span>
@@ -5220,14 +5277,14 @@ function renderCard() {
       <div class="study-shell relative w-full">
         <!-- Ambient Seal Watermark (front side only: on the answer side it would sit under the text) -->
         <div class="${ss.shown ? "hidden " : ""}absolute top-6 right-8 select-none pointer-events-none opacity-5 font-serif text-[120px] text-primary leading-none">
-          ${chars[0] || '學'}
+          ${esc(chars[0] || '學')}
         </div>
 
         <div class="bg-paper-card rounded-2xl p-space-lg md:p-space-xl border border-border-subtle shadow-sm flex flex-col gap-space-lg transition-all duration-200">
           <!-- Card Utilities Bar -->
           <div class="study-tools flex items-center justify-between gap-space-sm flex-wrap">
             <div class="flex items-center gap-space-xs flex-wrap">
-              <span class="px-space-sm py-0.5 rounded-full bg-cinnabar-subtle text-primary font-label-sm text-xs font-semibold tracking-wider">TOCFL ${band}</span>
+              <span class="px-space-sm py-0.5 rounded-full bg-cinnabar-subtle text-primary font-label-sm text-xs font-semibold tracking-wider">TOCFL ${esc(band)}</span>
               ${ss.shown && it.pos ? `<span class="study-meta">Từ loại: <strong>${esc(it.pos)}</strong></span>` : ''}
               ${ss.shown && it.hv ? `<span class="study-meta">Hán Việt: <strong>${esc(it.hv)}</strong></span>` : ''}
             </div>
@@ -5242,7 +5299,7 @@ function renderCard() {
           <div class="hidden bg-paper-muted rounded-xl p-space-md flex-col gap-space-sm border border-border-subtle" id="strokesDrawer">
             <div class="flex items-center justify-between">
               <span class="font-label-md text-sm text-on-surface font-semibold">Tập viết chữ Hán theo thứ tự nét</span>
-              <span class="font-body-sm text-xs text-outline">${it.w}</span>
+              <span class="font-body-sm text-xs text-outline">${esc(it.w)}</span>
             </div>
             <div class="flex flex-wrap items-center justify-center gap-4 py-2" id="studyWriterBox">
               ${chars.map((c, k) => `
@@ -5465,16 +5522,11 @@ function renderCard() {
     };
   }
 
-  // Bind skip/next word button so user can always move past any card immediately
+  // Bind skip/next word button: defer card in current session without writing a fake SRS grade
   const btnNextWord = $("#btnNextWord");
   if (btnNextWord) {
-    btnNextWord.onclick = async () => {
+    btnNextWord.onclick = () => {
       markWordSeen(r.n.key, curCid);
-      // If card was stuck in learn, schedule it to tomorrow so it won't block the queue
-      const st = S.srs.get(curCid);
-      if (st && (st.state === "learn" || st.state === "relearn")) {
-        await applyCardLevel(r.n, r.t, 2, true);
-      }
       ss.lastNote = r.n.key;
       ss.shown = false;
       ss.current = nextCard(Date.now());
@@ -5529,7 +5581,11 @@ function renderCard() {
       btn.onclick = async () => {
         const lvl = Number(btn.dataset.wordLevel);
         const chkAll = $("#chkAllSkills");
-        if (chkAll && (S.settings.gradeAll !== false) !== chkAll.checked) { S.settings.gradeAll = chkAll.checked; saveSettings(); }
+        if (chkAll && (S.settings.gradeAll !== false) !== chkAll.checked) {
+          S.settings.gradeAll = chkAll.checked;
+          touchPrefs(false);
+          saveSettings();
+        }
         const applyToAll = !!(chkAll && chkAll.checked);
         document.querySelectorAll("[data-srs-grade], [data-word-level]").forEach((b) => (b.disabled = true));
         try {
@@ -6470,6 +6526,7 @@ VIEWS["thu-muc"] = (id) => {
       $("#toggleLearnTopic").onclick = async () => {
         setFolderOn(id, !on);
         await saveSettings();
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
         VIEWS["thu-muc"](id);
       };
 
@@ -6611,6 +6668,7 @@ VIEWS["thu-muc"] = (id) => {
     $("#toggleLearn").onclick = async () => {
       setFolderOn(id, !on);
       await saveSettings();
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
       VIEWS["thu-muc"](id);
     };
     if (groups) {
@@ -6834,7 +6892,8 @@ VIEWS["thu-muc"] = (id) => {
       box.innerHTML = `<p class="text-xs text-outline p-2 leading-relaxed m-0">Gõ chữ Hán (考試), pinyin không dấu (kaoshi) hoặc nghĩa tiếng Việt (thi). Bấm vào từ để xem giải thích đầy đủ.</p>`;
       return;
     }
-    const q = fold(raw);
+    const normRaw = typeof toTraditionalTw === "function" ? toTraditionalTw(raw) : raw;
+    const q = fold(normRaw);
     const scored = [];
     for (const n of vocab) {
       const w = fold(n.w);
@@ -6848,7 +6907,7 @@ VIEWS["thu-muc"] = (id) => {
         else if (py.startsWith(q)) s = 3;
         else if (q.length >= 2 && fold(meaningOf(n)).includes(q)) s = 4;
       }
-      if (s >= 0) { scored.push([s, n.w.length, n]); if (scored.length > 400) break; }
+      if (s >= 0 && (scored.length < 400 || s <= 1)) { scored.push([s, n.w.length, n]); }
     }
     scored.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const top = scored.slice(0, 10).map((x) => x[2]);
@@ -7022,9 +7081,11 @@ VIEWS["thu-muc"] = (id) => {
         if (!S.settings) S.settings = {};
         if (!S.settings.bands) S.settings.bands = {};
         S.settings.bands[b] = !S.settings.bands[b];
+        touchPrefs(false);
         const target = allFolderItems.find((x) => x.id === b);
         if (target) target.isLearning = !!S.settings.bands[b];
         await saveSettings();
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
         updateBadge();
         const tcEl = $("#tv-today-counts");
         if (tcEl) {
@@ -7181,14 +7242,20 @@ async function triage(action) {
 }
 
 async function triUndo() {
+  if (_triBusy) return;
   const T = S.tri;
   if (!T || !T.hist.length) return;
-  const last = T.hist.pop();
-  T.i--;
-  T.counts[last.action]--;
-  await applyWordLevel(last.n, 0);
-  T.shown = false;
-  renderTri();
+  _triBusy = true;
+  try {
+    const last = T.hist.pop();
+    T.i--;
+    T.counts[last.action]--;
+    await applyWordLevel(last.n, 0);
+    T.shown = false;
+    renderTri();
+  } finally {
+    _triBusy = false;
+  }
 }
 
 document.addEventListener("keydown", (e) => {
@@ -9508,15 +9575,25 @@ VIEWS["doc-hieu"] = async (arg) => {
       const btnTr = $("#btnReadLookupTranslate");
       if (btnTr) {
         btnTr.onclick = async () => {
+          const targetW = w;
           btnTr.disabled = true;
           btnTr.textContent = "Đang dịch…";
-          const res = await autoTranslateZhToVi(w);
+          let res = "";
+          if (typeof ensureVi === "function") {
+            try {
+              await ensureVi([targetW]);
+              const loadedVi = S.vi && S.vi.get(targetW);
+              if (loadedVi && loadedVi.vn) res = loadedVi.vn;
+            } catch (e) {}
+          }
+          if (!res) res = await autoTranslateZhToVi(targetW);
+          if (res && S.vi) S.vi.set(targetW, Object.assign({}, S.vi.get(targetW) || {}, { vn: res, py }));
+          if (activeLookupWord !== targetW) return;
           const mEl = $("#readLookupMeaning");
           if (res && mEl) {
             liveVn = res;
             mEl.textContent = res;
-            if (S.vi) S.vi.set(w, Object.assign({}, S.vi.get(w) || {}, { vn: res, py }));
-          } else if (btnTr) {
+          } else if (btnTr && document.contains(btnTr)) {
             btnTr.disabled = false;
             btnTr.textContent = "Dịch Việt";
             showToast("Không dịch tự động được lúc này.");
@@ -10829,7 +10906,14 @@ VIEWS["giao-tiep"] = async (arg) => {
             if (lb) lb.textContent = "Dừng thu âm";
             micCapTimer = setTimeout(() => { if (micRecording && thisSession === micSessionId) cleanupMicAudio(false); }, 20000);
           } catch (err) {
+            if (micStream) { try { micStream.getTracks().forEach((t) => t.stop()); } catch (e) {} micStream = null; }
+            micRec = null;
+            micRecording = false;
             micPending = false;
+            btnRec.setAttribute("aria-pressed", "false");
+            const ic = $("#iconSpeakRec"), lb = $("#labelSpeakRec");
+            if (ic) ic.textContent = "mic";
+            if (lb) lb.textContent = "Thu âm so sánh";
             showToast("Không mở được micro — bạn vẫn có thể nói to và nghe đáp án mẫu.");
           }
         };
@@ -11145,7 +11229,6 @@ VIEWS["luyen-bay"] = async (arg) => {
     return;
   }
   await window.TrapsLab.render(arg, {
-    dailyTrapsTarget,
     S,
     esc,
     fmt,
@@ -11168,7 +11251,6 @@ VIEWS["luyen-nghe"] = async (arg) => {
     return;
   }
   await window.ListeningLab.render(arg, {
-    dailyListenTarget,
     S,
     esc,
     fmt,
@@ -11855,9 +11937,10 @@ function renderStitchWordShowcase(w, containerSelector, onRefresh, opts = {}) {
   }
 
   async function saveCustomMeaning(word, vn, hv, pos) {
+    const nowTs = Date.now();
     if (!S.vi) S.vi = new Map();
     const prevVi = S.vi.get(word) || {};
-    const newVi = Object.assign({}, prevVi, { vn, hv, py: it.py, pos });
+    const newVi = Object.assign({}, prevVi, { vn, hv, py: it.py, pos, _custom: true, updatedAt: nowTs });
     S.vi.set(word, newVi);
 
     if (!S.inbox) S.inbox = new Map();
@@ -11871,7 +11954,8 @@ function renderStitchWordShowcase(w, containerSelector, onRefresh, opts = {}) {
       hv: hv || prevVi.hv || prevEntry.hv || "",
       pos: pos || prevVi.pos || prevEntry.pos || "Từ vựng",
       where: prevEntry.where || "Từ điển cá nhân",
-      at: Date.now()
+      at: prevEntry.at || nowTs,
+      updatedAt: nowTs
     });
     S.inbox.set(key, entry);
     try {
@@ -11880,6 +11964,7 @@ function renderStitchWordShowcase(w, containerSelector, onRefresh, opts = {}) {
     } catch (err) {}
 
     if (typeof syncInboxWordToLearning === "function") syncInboxWordToLearning(entry, false);
+    if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
     syncHeaderInboxCounts();
     if (onRefresh && host._showcaseWord === word && document.contains(host)) onRefresh(word);
   }
@@ -12164,9 +12249,12 @@ function searchDict(raw, onSelectWord, selectedWord = "") {
       if (w.includes(q)) push(w, n, w === q ? 0 : w.startsWith(q) ? 1 : 2);
     }
     if (S.ced) {
+      if (S.ced.has(q)) push(q, null, 0);
       for (const w of S.ced.keys()) {
-        if (res.length > 400) break;
-        if (w.includes(q)) push(w, null, w === q ? 0 : w.startsWith(q) ? 3 : 4);
+        if (w.includes(q)) {
+          const pri = w === q ? 0 : w.startsWith(q) ? 3 : 4;
+          if (res.length < 400 || pri === 0) push(w, null, pri);
+        }
       }
     }
   } else {
@@ -12180,11 +12268,11 @@ function searchDict(raw, onSelectWord, selectedWord = "") {
     }
     if (S.ced && f.length >= 2) {
       for (const [w, es] of S.ced) {
-        if (res.length > 400) break;
+        const allowLoose = res.length < 400;
         for (const [py, defs] of es) {
           const p = fold(py);
           if (p === f) { push(w, null, 3); break; }
-          if (f.length >= 3 && fold(defs).includes(f)) { push(w, null, 5); break; }
+          if (allowLoose && f.length >= 3 && fold(defs).includes(f)) { push(w, null, 5); break; }
         }
       }
     }
@@ -12251,6 +12339,12 @@ function searchDict(raw, onSelectWord, selectedWord = "") {
 
 // ---------------- CHI TIẾT TỪ VỰNG (#tu/:word) ----------------
 VIEWS["tu"] = (w) => {
+  const rawW = String(w || "").trim();
+  if (!rawW) { location.replace("#tu-dien"); return; }
+  const normW = (!S.noteByWord.has(rawW) && !(S.ced && S.ced.has(rawW)) && typeof toTraditionalTw === "function")
+    ? toTraditionalTw(rawW)
+    : rawW;
+  w = normW || rawW;
   setView(`
     <div class="max-w-6xl mx-auto px-margin-mobile md:px-margin py-space-lg flex flex-col gap-space-md">
       <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -12895,10 +12989,12 @@ window.saveWordToNotebook = async function saveWordToNotebook(word, py, vn, band
   }
 
   if (typeof applyCardLevel === "function" && (typeof noteLevel !== "function" || noteLevel(note) === 0)) {
-    await applyCardLevel(note, typesOf(note)[0][0], 1, false);
+    await applyCardLevel(note, typesOf(note)[0][0], 1, false, null, { recordStat: false });
   }
+  touchPrefs(false);
   if (!opts.skipSave) {
     try { await saveSettings(); } catch (e) {}
+    if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
   }
   if (!opts.silent) {
     showToast(`Đã lưu "${word}" vào Sổ từ & Hàng đợi Flashcards!`);
@@ -13019,7 +13115,11 @@ VIEWS["chinh-ta"] = async () => {
     return dm[topicId];
   };
   const initSaved = getDictSaved();
-  if (!d._loaded) { if (initSaved.last) d.passageId = initSaved.last; d._loaded = true; }
+  if (!d._loaded) {
+    if (initSaved.last) d.passageId = initSaved.last;
+    if (typeof initSaved.speed === "number" && initSaved.speed > 0) d.speed = initSaved.speed;
+    d._loaded = true;
+  }
   const resumeIdx = (t) => {   // the saved position, or start from 0 when reviewing a finished lesson
     const s = getDictSaved();
     const done = s.doneMap[t.id] || {}, n = (t.sentences || []).length;
@@ -13030,7 +13130,7 @@ VIEWS["chinh-ta"] = async () => {
   };
   const saveDict = () => {
     const s = getDictSaved();
-    s.last = d.passageId; s.pos[d.passageId] = d.sentenceIdx;
+    s.last = d.passageId; s.pos[d.passageId] = d.sentenceIdx; s.speed = d.speed; s.prefsUpdatedAt = Date.now();
     saveSettings().catch((err) => {
       console.error("Failed to save dictation progress:", err);
       if (typeof showToast === "function") showToast("Không lưu được tiến độ vào bộ nhớ trình duyệt.");
@@ -13159,15 +13259,16 @@ VIEWS["chinh-ta"] = async () => {
       }
     }
     const ok = new Array(m).fill(false);
+    const bOk = new Array(n).fill(false);
     let i = 0, j = 0;
     while (i < m && j < n) {
-      if (a[i] === b[j]) { ok[i] = true; i++; j++; }
+      if (a[i] === b[j]) { ok[i] = true; bOk[j] = true; i++; j++; }
       else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
       else j++;
     }
     const normTarget = String(target || "").normalize("NFC");
     let cleanIdx = 0;
-    return [...normTarget].map((c) => {
+    const targetHTML = [...normTarget].map((c) => {
       const nc = normDictText(c);
       if (!nc) return `<span class="text-outline font-normal">${esc(c)}</span>`;
       const len = [...nc].length;
@@ -13176,6 +13277,10 @@ VIEWS["chinh-ta"] = async () => {
       cleanIdx += len;
       return isOk ? `<span class="text-secondary font-bold">${esc(c)}</span>` : `<span class="wrongc font-bold">${esc(c)}</span>`;
     }).join("");
+    const extraChars = b.filter((_, idx) => !bOk[idx]).join("");
+    return extraChars
+      ? `${targetHTML} <span class="text-xs font-normal text-primary ml-1">(gõ thừa: <span class="line-through font-serif">${esc(extraChars)}</span>)</span>`
+      : targetHTML;
   }
 
   const okCountInTopic = topicOkCount();
@@ -13306,7 +13411,7 @@ VIEWS["chinh-ta"] = async () => {
             <div class="min-w-0 flex flex-col gap-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <span class="home-band-tier-pill">${fmt(allTopics.length)} bài nghe · ${fmt(totalSentencesAll)} câu</span>
-                <button type="button" id="btnDictDoneBanner" class="home-band-status-pill min-h-[32px] py-1 px-2.5 ${d.statusFilter === 'done' ? 'bg-secondary text-white' : 'bg-jade-subtle text-secondary hover:bg-secondary hover:text-white'} transition-colors font-code cursor-pointer border border-secondary/20" aria-pressed="${d.statusFilter === 'done'}" title="Xem danh sách các bài đã hoàn thành">✓ Hoàn thành ${fmt(completedTopicsCount)}/${fmt(allTopics.length)} bài (${completedTopicsPct}%)</button>
+                <button type="button" id="btnDictDoneBanner" class="home-band-status-pill min-h-[44px] sm:min-h-[34px] py-1.5 px-3 ${d.statusFilter === 'done' ? 'bg-secondary text-white' : 'bg-jade-subtle text-secondary hover:bg-secondary hover:text-white'} transition-colors font-code cursor-pointer border border-secondary/20" aria-pressed="${d.statusFilter === 'done'}" title="Xem danh sách các bài đã hoàn thành">✓ Hoàn thành ${fmt(completedTopicsCount)}/${fmt(allTopics.length)} bài (${completedTopicsPct}%)</button>
                 <span id="dictTodayGoalPill" class="home-band-status-pill border font-code ${dictTodayDone ? 'bg-jade-subtle text-secondary border-secondary/20' : 'bg-paper-base text-on-surface-variant border-border-subtle'}" title="Nhiệm vụ chép chính tả hàng ngày (có thể đổi ở Trang chủ hoặc Cài đặt)">${dictTodayDone ? `✓ Đạt mục tiêu ngày (${fmt(dictTodayNow)}/${fmt(dictTargetNow)})` : `Hôm nay: ${fmt(dictTodayNow)}/${fmt(dictTargetNow)} bài`}</span>
                 <span class="home-band-status-pill bg-paper-base text-on-surface-variant border border-border-subtle font-code">Đúng ${fmt(totalDoneAll)}/${fmt(totalSentencesAll)} câu</span>
               </div>
@@ -14438,6 +14543,7 @@ VIEWS["chinh-ta"] = async () => {
       } catch (err) {
         console.warn("Shadowing mic access denied/failed:", err);
         if (stream) { try { stream.getTracks().forEach((t) => t.stop()); } catch (e) {} }
+        if (st.loopId !== reqId) return;
         if (st.stream === stream) st.stream = null;
         st.rec = null;
         st.recording = false;
@@ -14667,12 +14773,20 @@ VIEWS["chinh-ta"] = async () => {
 // 7. VIEW THI THỬ TOCFL (5 ĐỀ CHÍNH THỨC BAND B PHỒN THỂ: NGHE & ĐỌC)
 // =========================================================================
 function stopExamAudio() {
+  window._dialoguePlayId = (window._dialoguePlayId || 0) + 1;
+  if (window._dialogueTimer) {
+    clearTimeout(window._dialogueTimer);
+    window._dialogueTimer = null;
+  }
   if (window._examAudioEl) {
     try {
-      window._examAudioEl.pause();
       window._examAudioEl.onended = null;
       window._examAudioEl.ontimeupdate = null;
-      window._examAudioEl.src = "";
+      window._examAudioEl.onerror = null;
+      window._examAudioEl.onloadedmetadata = null;
+      window._examAudioEl.pause();
+      window._examAudioEl.removeAttribute("src");
+      window._examAudioEl.load();
     } catch (e) {}
   }
   if ("speechSynthesis" in window) {
@@ -14733,10 +14847,13 @@ VIEWS["thi-thu"] = async () => {
     fontSizeClass: "text-headline-md",
     sheetSection: "auto"
   }, S.exam || {});
+  const myExamSeq = (window._examRenderSeq = (window._examRenderSeq || 0) + 1);
+  const examStillActive = () => window._examRenderSeq === myExamSeq && location.hash.startsWith("#thi-thu");
   exam.subview = location.hash.startsWith("#thi-thu/") ? "review" : "overview";
   if (exam.subview === "overview" && typeof stopExamAudio === "function") stopExamAudio();
 
   const allTests = await getMockTests();
+  if (!examStillActive()) return;
   if (!allTests.length) {
     setView(mockTestLoaderHTML());
     const inp = $("#mockFile");
@@ -14758,6 +14875,7 @@ VIEWS["thi-thu"] = async () => {
   }
   const wantDaily = String(exam.testId || "").startsWith("daily_");
   const dailyTest = await getDailyExamSet(displayTests);
+  if (!examStillActive()) return;
   const curTest = (wantDaily && dailyTest) ? dailyTest : (displayTests.find(t => t.id === exam.testId) || displayTests[0]);
   if (curTest.isDaily && exam.testId !== curTest.id) { exam.curQuestionIdx = 0; exam.lastResult = null; }
   exam.testId = curTest.id;
@@ -14775,7 +14893,8 @@ VIEWS["thi-thu"] = async () => {
       lastListenIdx: 0,
       lastReadIdx: firstR >= 0 ? firstR : 50,
       timerLeft: testDuration,
-      isExamMode: true
+      isExamMode: true,
+      lastResult: null
     };
   }
   const tState = exam.byTest[curTest.id];
@@ -14784,11 +14903,14 @@ VIEWS["thi-thu"] = async () => {
   exam.revealedQs = tState.revealedQs;
   if (typeof tState.timerLeft === "number") exam.timerLeft = tState.timerLeft;
   exam.isExamMode = tState.isExamMode !== false;
+  exam.lastResult = tState.lastResult || null;
 
   try {
     const savedHist = await Store.get("kv", "tocfl_history");
+    if (!examStillActive()) return;
     if (Array.isArray(savedHist)) exam.history = savedHist;
   } catch (e) {}
+  if (!examStillActive()) return;
 
   const totalQ = curTest.questions.length || 100;
   const listeningQs = curTest.questions.filter(q => q.section === "listening");
@@ -14867,12 +14989,12 @@ VIEWS["thi-thu"] = async () => {
     if (statusEl) {
       if (st.playing) {
         statusEl.textContent = hasTwoTracks
-          ? (st.trackIdx === 0 ? `Đang phát: Đoạn hội thoại/bài nói (1/${audioFiles.length})...` : `Đang phát: Câu hỏi ${qNum} (2/${audioFiles.length})...`)
-          : `Đang phát câu ${qNum}...`;
+          ? (st.trackIdx === 0 ? `Đang phát: Đoạn hội thoại/bài nói (1/${audioFiles.length})...` : `Đang phát: Câu hỏi ${qPosLabel} (2/${audioFiles.length})...`)
+          : `Đang phát câu ${qPosLabel}...`;
       } else if (st.pausedAt > 0) {
         statusEl.textContent = `Tạm dừng · Bấm loa để nghe tiếp`;
       } else {
-        statusEl.textContent = `Bấm vào cái loa để nghe câu ${qNum}`;
+        statusEl.textContent = `Bấm vào cái loa để nghe câu ${qPosLabel}`;
       }
     }
     if (timeEl && st.el) {
@@ -14953,8 +15075,8 @@ VIEWS["thi-thu"] = async () => {
         if (n === qNum) {
           return `<span class="inline-flex items-center px-2 py-0.5 mx-0.5 rounded-md bg-primary text-white font-code font-bold text-sm">【 ${n} 】</span>`;
         }
-        const refQ = readingQs.find((rq, idx) => (rq.qNum || (idx + 1)) === n);
-        const ansIdx = refQ ? exam.answers[refQ.id] : exam.answers[listeningQs.length + n];
+        const refQ = readingQs.find((rq, idx) => (!q.srcTestId || rq.srcTestId === q.srcTestId) && (rq.qNum || (idx + 1)) === n);
+        const ansIdx = refQ ? exam.answers[refQ.id] : (curTest.isDaily ? undefined : exam.answers[listeningQs.length + n]);
         const filled = ansIdx !== undefined ? ` (${["A","B","C","D"][ansIdx]})` : "";
         return `<span class="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-surface-container-high text-primary font-code font-semibold text-xs border border-primary/20">【${n}${filled}】</span>`;
       });
@@ -15263,16 +15385,16 @@ VIEWS["thi-thu"] = async () => {
               ${curQ.section === 'listening' ? `
                 <div class="bg-surface-container-low rounded-xl p-3.5 flex flex-col gap-2.5 border border-border-subtle">
                   <div class="flex items-center gap-3">
-                    <button type="button" class="w-11 h-11 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-sm hover:bg-primary active:scale-95 shrink-0 cursor-pointer" id="btn-play-exam-audio" title="Ấn vào loa để phát / tạm dừng câu ${qNum}" aria-label="Phát audio câu ${qNum}">
+                    <button type="button" class="w-11 h-11 rounded-full bg-primary-container text-on-primary flex items-center justify-center shadow-sm hover:bg-primary active:scale-95 shrink-0 cursor-pointer" id="btn-play-exam-audio" title="Ấn vào loa để phát / tạm dừng câu ${qPosLabel}" aria-label="Phát audio câu ${qPosLabel}">
                       <span class="material-symbols-outlined text-[24px]" id="exam-audio-icon">volume_up</span>
                     </button>
                     <div class="flex-1 flex flex-col gap-1 min-w-0">
                       <div class="h-9 w-full flex items-center px-3 bg-paper-card rounded-lg overflow-hidden relative cursor-pointer border border-border-subtle" id="exam-audio-wave">
                         <div class="absolute left-0 top-0 bottom-0 bg-cinnabar-subtle transition-all duration-150" id="exam-audio-bar" style="width: 0%;"></div>
-                        <span class="relative z-10 text-xs font-medium text-on-surface truncate" id="exam-audio-status">Bấm vào loa để nghe câu ${qNum}</span>
+                        <span class="relative z-10 text-xs font-medium text-on-surface truncate" id="exam-audio-status">Bấm vào loa để nghe câu ${qPosLabel}</span>
                       </div>
                       <div class="flex justify-between text-xs font-code text-on-surface-variant px-0.5">
-                        <span class="truncate">Âm thanh chuẩn SC-TOP · Câu ${qNum}</span>
+                        <span class="truncate">Âm thanh chuẩn SC-TOP · Câu ${qPosLabel}</span>
                         <span id="exam-audio-time" class="shrink-0">00:00 / --:--</span>
                       </div>
                     </div>
@@ -15280,7 +15402,7 @@ VIEWS["thi-thu"] = async () => {
                   <div class="flex flex-wrap items-center gap-1.5">
                     ${hasTwoTracks ? `
                       <button type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface text-xs font-medium border border-border-subtle cursor-pointer" data-play-track="0">1. Đoạn nói</button>
-                      <button type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface text-xs font-medium border border-border-subtle cursor-pointer" data-play-track="1">2. Câu hỏi ${qNum}</button>
+                      <button type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-paper-card hover:bg-surface-container text-on-surface text-xs font-medium border border-border-subtle cursor-pointer" data-play-track="1">2. Câu hỏi ${qPosLabel}</button>
                     ` : ''}
                     <button type="button" class="min-h-[36px] px-2.5 py-1 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface-variant text-xs font-medium cursor-pointer" data-play-track="restart">Phát lại</button>
                   </div>
@@ -15292,10 +15414,10 @@ VIEWS["thi-thu"] = async () => {
                 <div class="bg-paper-base p-3.5 rounded-xl border border-border-subtle flex flex-col gap-3">
                   ${curQ.image ? `
                     <div class="w-full overflow-x-auto exam-img-paper rounded-lg p-2 border border-border-subtle">
-                      <img src="${esc(curQ.image)}" alt="Ngữ liệu câu ${qNum}" class="max-w-full h-auto mx-auto rounded" loading="eager">
+                      <img src="${esc(curQ.image)}" alt="Ngữ liệu câu ${qPosLabel}" class="max-w-full h-auto mx-auto rounded" loading="eager">
                     </div>
                   ` : ''}
-                  ${curQ.context && (!curQ.image || curQ.id === 86 || curQ.id === 87) ? `
+                  ${curQ.context && (!curQ.image || (curQ.srcId || curQ.id) === 86 || (curQ.srcId || curQ.id) === 87) ? `
                     <div class="font-serif ${fontSizeCur === 'text-headline-lg' ? 'text-xl leading-loose' : (fontSizeCur === 'text-body-lg' ? 'text-sm leading-relaxed' : 'text-base leading-relaxed')} text-on-surface whitespace-pre-wrap">${formatReadingContextHTML(curQ)}</div>
                   ` : (curQ.context ? `
                     <details class="text-xs text-on-surface-variant">
@@ -15308,12 +15430,12 @@ VIEWS["thi-thu"] = async () => {
 
               <!-- Question Stem -->
               <div class="flex items-start gap-2">
-                <span class="font-code text-lg text-primary font-bold">${qNum}.</span>
+                <span class="font-code text-lg text-primary font-bold">${qPosLabel}.</span>
                 <h2 class="font-serif ${fontSizeCur === 'text-headline-lg' ? 'text-2xl' : (fontSizeCur === 'text-body-lg' ? 'text-base' : 'text-xl')} text-on-surface font-bold leading-snug m-0" id="target-question-text" lang="zh-Hant">${esc(curQ.q)}</h2>
               </div>
 
               <!-- 4 Keyboard-Accessible Options -->
-              <div class="flex flex-col gap-2" id="mcq-options-container" role="radiogroup" aria-label="Đáp án câu ${qNum}">
+              <div class="flex flex-col gap-2" id="mcq-options-container" role="radiogroup" aria-label="Đáp án câu ${qPosLabel}">
                 ${curQ.options.map((opt, optIdx) => {
                   const letter = ["A", "B", "C", "D"][optIdx];
                   const isSelected = exam.answers[curQ.id] === optIdx;
@@ -15423,7 +15545,7 @@ VIEWS["thi-thu"] = async () => {
         <div class="bg-paper-card rounded-2xl max-w-md w-full p-space-lg shadow-2xl flex flex-col gap-4 border border-border-subtle">
           <div class="text-center">
             <h3 class="font-headline-md text-lg text-on-surface font-bold m-0">Xác nhận nộp bài ${esc(curTest.shortTitle || 'Band B')}?</h3>
-            <p class="text-xs text-on-surface-variant mt-1 mb-0">Chấm điểm ${listeningQs.length} câu Nghe &amp; ${readingQs.length} câu Đọc theo thang 80 điểm chuẩn SC-TOP.</p>
+            <p class="text-xs text-on-surface-variant mt-1 mb-0">${curTest.isDaily ? `Chấm điểm bộ luyện nhanh hôm nay (${listeningQs.length} câu Nghe &amp; ${readingQs.length} câu Đọc) và mở giải thích chi tiết.` : `Chấm điểm ${listeningQs.length} câu Nghe &amp; ${readingQs.length} câu Đọc theo thang 80 điểm chuẩn SC-TOP.`}</p>
           </div>
           <div class="bg-surface-container-low p-3 rounded-xl flex justify-around text-center border border-border-subtle">
             <div><span class="text-on-surface-variant text-xs block">Đã làm</span><span class="font-code text-lg font-bold text-secondary" id="modalStatAns">${totalDone}</span></div>
@@ -15619,7 +15741,9 @@ VIEWS["thi-thu"] = async () => {
           await Store.put("inbox", id, entry);
           S.inbox.set(id, entry);
           // Sync into learning queue WITHOUT calling Store.incrementStats (no fake SRS mission credit!)
-          const note = typeof syncInboxWordToLearning === "function" ? syncInboxWordToLearning(entry, false) : S.noteByWord.get(twWord);
+          const note = typeof syncInboxWordToLearning === "function"
+            ? await syncInboxWordToLearning(entry, false, { skipSave: true, returnPromise: true })
+            : S.noteByWord.get(twWord);
           if (note && S.srs) {
             const types = typeof typesOf === "function" ? typesOf(note) : [["rec"]];
             const firstType = types[0] ? types[0][0] : "rec";
@@ -15629,15 +15753,20 @@ VIEWS["thi-thu"] = async () => {
             if (!prevCard || prevCard.state === "new") {
               nextCard = typeof scheduleLevel === "function"
                 ? scheduleLevel(prevCard, 1, nowTs)
-                : { due: nowTs, ivl: 0, reps: 0, ease: 250, lapses: 1, state: 0, lvl: 1 };
+                : { due: nowTs, ivl: 0, reps: 0, ease: 250, lapses: 1, state: "learn", lvl: 1 };
+              delete nextCard.reset;
               nextCard.w = note.w;
               nextCard.due = nowTs;
               nextCard.lapses = Math.max(1, Number(nextCard.lapses) || 0);
               nextCard.firstSeen = nowTs;
+              nextCard.last = nowTs;
+              nextCard.examWeakAt = nowTs;
             } else {
-              // Only pull the card forward; keep last/lapses so FSRS still sees the real review history.
+              // Pull the card forward, flag examWeakAt so #hoc/tu-yeu surfaces it, and bump last so sync keeps the update.
               nextCard = Object.assign({}, prevCard, {
-                due: Math.min(Number(prevCard.due) || nowTs, nowTs)
+                due: Math.min(Number(prevCard.due) || nowTs, nowTs),
+                last: Math.max(Number(prevCard.last) || 0, nowTs),
+                examWeakAt: nowTs
               });
             }
             S.srs.set(cid, nextCard);
@@ -15697,6 +15826,12 @@ VIEWS["thi-thu"] = async () => {
       if (!dailyTest) return;
       stopExamAudio();
       exam.testId = dailyTest.id;
+      const dSt = exam.byTest && exam.byTest[dailyTest.id];
+      const dAnsCnt = dSt && dSt.answers ? Object.keys(dSt.answers).length : 0;
+      if (dSt && dSt.isExamMode === false && dAnsCnt === 0) {
+        dSt.isExamMode = true;
+        dSt.timerLeft = Number(dailyTest.durationSec) || 900;
+      }
       exam.wrongOnly = false;
       exam.sheetSection = "auto";
       exam.curQuestionIdx = 0;
@@ -15775,6 +15910,8 @@ VIEWS["thi-thu"] = async () => {
       if (curTest.isDaily) level = `Luyện nhanh 10 câu: đúng ${correct}/${total}`;
 
       const attempt = {
+        id: `${curTest.id}_${Date.now()}`,
+        at: Date.now(),
         testId: curTest.id,
         testTitle: curTest.title,
         date: new Date().toLocaleDateString("vi-VN") + " " + new Date().toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" }),
@@ -15793,6 +15930,7 @@ VIEWS["thi-thu"] = async () => {
         level
       };
 
+      tState.lastResult = attempt;
       exam.lastResult = attempt;
       exam.history = exam.history || [];
       exam.history.unshift(attempt);
@@ -15801,7 +15939,7 @@ VIEWS["thi-thu"] = async () => {
       exam.wrongOnly = false;
       try { await Store.put("kv", "tocfl_history", exam.history); } catch (e) {}
       window._tocflHistoryCache = exam.history;
-      if (curTest.isDaily && window.ExamAnalytics && typeof window.ExamAnalytics.markDailySeen === "function") {
+      if (curTest.isDaily && totalDone > 0 && window.ExamAnalytics && typeof window.ExamAnalytics.markDailySeen === "function") {
         try {
           const prevSeen = await Store.get("kv", "tocfl_daily_seen");
           await Store.put("kv", "tocfl_daily_seen", window.ExamAnalytics.markDailySeen(prevSeen, curTest, curTest.dayKey));
@@ -15834,6 +15972,7 @@ VIEWS["thi-thu"] = async () => {
     tState.flagged = exam.flagged = {};
     tState.revealedQs = exam.revealedQs = {};
     tState.timerLeft = exam.timerLeft = testDuration;
+    tState.lastResult = null;
     exam.lastResult = null;
     VIEWS["thi-thu"]();
   };
@@ -15974,7 +16113,19 @@ function planBar(pct, cls) {
 function examPlanHomeCardHTML(snap, opts = {}) {
   if (!snap) return "";
   const { phase, daysLeft, reg, ready, ps, mockToday } = snap;
-  if (phase.status === "done") return "";
+  if (phase.status === "done") {
+    if (!opts.onPlanPage) return "";
+    return `
+      <section id="homeExamPlanCard" class="p-4 sm:p-space-lg rounded-xl bg-paper-card border border-secondary/35 shadow-sm flex flex-col gap-2" aria-label="Lộ trình thi TOCFL">
+        <div class="flex items-center gap-3">
+          <div class="shrink-0 w-14 h-14 rounded-xl bg-jade-subtle text-secondary flex items-center justify-center"><span class="material-symbols-outlined text-[28px]" aria-hidden="true">emoji_events</span></div>
+          <div>
+            <h2 class="font-headline-md text-base sm:text-lg font-bold text-on-surface m-0">Lộ trình thi TOCFL 6/3/2027 · Mục tiêu ${esc(ps.target)}</h2>
+            <p class="text-xs text-on-surface-variant m-0 mt-0.5">Kỳ thi đợt 6–7/3/2027 đã qua. Bạn vẫn có thể theo dõi tiến độ từ vựng, điểm đề và lịch sử ôn tập bên dưới.</p>
+          </div>
+        </div>
+      </section>`;
+  }
   const regCls = reg.state === "open" ? "bg-cinnabar-subtle border-primary/40 text-primary" : (reg.state === "soon" ? "bg-amber-subtle border-tertiary/30 text-tertiary" : (reg.state === "registered" ? "bg-jade-subtle border-secondary/30 text-secondary" : "bg-paper-base border-border-subtle text-on-surface-variant"));
   const skillTxt = ready.mocks ? `Đề đầy đủ gần nhất: Nghe ${ready.listen}/80 (${esc(ready.listenLabel)}) · Đọc ${ready.read}/80 (${esc(ready.readLabel)})` : "Chưa có đề đầy đủ nào — chủ nhật đầu tiên của GĐ 2 sẽ làm Đề 1.";
   return `
@@ -16038,7 +16189,7 @@ async function startPlanMockTest() {
   const pick = window.ExamPlan ? window.ExamPlan.pickMockTest(tests, hist) : null;
   if (!pick) { location.hash = "#thi-thu"; return; }
   if (pick.redo && typeof showToast === "function") showToast(`Đã làm đủ 5 đề — làm lại ${pick.test.title || pick.test.id} (đề điểm thấp nhất).`);
-  window.examQuickStart(pick.test.id, "listening");
+  window.examQuickStart(pick.test.id, "listening", { redo: !!pick.redo });
 }
 window.startPlanMockTest = startPlanMockTest;
 
@@ -16049,15 +16200,15 @@ function planTrendSVG(trend, cut) {
   const y = (v) => pt + (1 - Math.max(0, Math.min(80, v)) / 80) * (H - pt - pb);
   const line = (k) => trend.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(p[k]).toFixed(1)}`).join(" ");
   const ref = (v, label) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity="0.25" stroke-dasharray="4 4"/><text x="${W - pr}" y="${y(v) - 3}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.6">${label}</text>`;
-  const dots = (k, cls) => trend.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p[k]).toFixed(1)}" r="4" class="${cls}"><title>${esc(p.testTitle)} · ${k === "listen" ? "Nghe" : "Đọc"} ${p[k]}/80</title></circle>`).join("");
+  const dots = (k, color) => trend.map((p, i) => `<circle cx="${x(i).toFixed(1)}" cy="${y(p[k]).toFixed(1)}" r="4" fill="${color}"><title>${esc(p.testTitle)} · ${k === "listen" ? "Nghe" : "Đọc"} ${p[k]}/80</title></circle>`).join("");
   return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto text-on-surface" role="img" aria-label="Điểm Nghe và Đọc qua các lần làm đề đầy đủ">
     ${[0, 20, 40, 60, 80].map((v) => `<text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end" font-size="10" fill="currentColor" fill-opacity="0.55">${v}</text>`).join("")}
     ${ref(cut.B1.read, "B1 · Đọc 48")}${ref(cut.B2.read, "B2 · Đọc 64")}
-    <path d="${line("listen")}" fill="none" stroke="#a8261f" stroke-width="2.5"/>
-    <path d="${line("read")}" fill="none" stroke="#2f6b57" stroke-width="2.5"/>
-    ${dots("listen", "fill-[#a8261f]")}${dots("read", "fill-[#2f6b57]")}
+    <path d="${line("listen")}" fill="none" stroke="var(--primary)" stroke-width="2.5"/>
+    <path d="${line("read")}" fill="none" stroke="var(--secondary)" stroke-width="2.5"/>
+    ${dots("listen", "var(--primary)")}${dots("read", "var(--secondary)")}
   </svg>
-  <div class="flex items-center gap-4 text-xs text-on-surface-variant justify-center"><span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded bg-[#a8261f] inline-block"></span>Nghe (ngưỡng B1 46 · B2 61)</span><span class="inline-flex items-center gap-1"><span class="w-3 h-1 rounded bg-[#2f6b57] inline-block"></span>Đọc (ngưỡng B1 48 · B2 64)</span></div>`;
+  <div class="flex items-center gap-4 text-xs text-on-surface-variant justify-center flex-wrap"><span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded bg-primary inline-block"></span>Nghe (ngưỡng B1 46 · B2 61)</span><span class="inline-flex items-center gap-1.5"><span class="w-3 h-1 rounded bg-secondary inline-block"></span>Đọc (ngưỡng B1 48 · B2 64)</span></div>`;
 }
 
 VIEWS["lo-trinh"] = async () => {
@@ -16133,7 +16284,7 @@ VIEWS["lo-trinh"] = async () => {
         <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
           <h2 class="font-headline-md text-base font-bold text-on-surface m-0">Lịch làm đề đầy đủ sắp tới</h2>
           ${upcomingMocks.length ? `<ul class="m-0 p-0 list-none flex flex-col gap-1.5">${upcomingMocks.map((dk) => `<li class="flex items-center justify-between gap-2 text-sm px-3 py-2 rounded-lg ${dk === today ? "bg-cinnabar-subtle text-primary font-semibold" : "bg-paper-base"}"><span>${WD[EP.weekdayOf(dk)]} ${fmtD(dk)}${dk === "2027-02-28" ? " · Thi thử tổng" : ""}</span>${dk === today ? `<button type="button" id="btnPlanMockToday" class="min-h-[36px] px-3 py-1 rounded-lg bg-primary-container text-on-primary text-xs font-semibold">Làm đề ngay →</button>` : `<span class="text-xs text-on-surface-variant">còn ${EP.daysUntil(today, dk)} ngày</span>`}</li>`).join("")}</ul>
-          <p class="text-xs text-on-surface-variant m-0">Có 5 đề chính thức: làm lần lượt Đề 1→5; khi đã làm hết sẽ làm lại đề có điểm thấp nhất. Ngày thường làm bộ 10 câu.</p>` : `<p class="text-sm text-on-surface-variant m-0">GĐ 1 chưa làm đề đầy đủ — mỗi ngày làm bộ 10 câu. Đề đầy đủ đầu tiên vào Chủ nhật 17/1.</p>`}
+          <p class="text-xs text-on-surface-variant m-0">Có 5 đề chính thức: làm lần lượt Đề 1→5; khi đã làm hết sẽ làm lại đề có điểm thấp nhất. Ngày thường làm bộ 10 câu.</p>` : `<p class="text-sm text-on-surface-variant m-0">${today >= plan.phases[3].start ? "Tuần nước rút cuối trước ngày thi (6/3) — tập trung nghỉ ngơi, ôn nhẹ từ yếu và chuẩn bị giấy tờ thi." : "GĐ 1 chưa làm đề đầy đủ — mỗi ngày làm bộ 10 câu. Đề đầy đủ đầu tiên vào Chủ nhật 17/1."}</p>`}
         </section>
 
         <section class="bg-paper-card rounded-2xl p-5 border border-border-subtle shadow-sm flex flex-col gap-3">
@@ -16163,7 +16314,10 @@ VIEWS["lo-trinh"] = async () => {
       if (!isPlainObj(S.settings.bands)) S.settings.bands = {};
       const bd = b.dataset.planBand;
       S.settings.bands[bd] = !S.settings.bands[bd];
+      touchPrefs(false);
       try { await saveSettings(); } catch (e) {}
+      updateBadge();
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
       if (typeof showToast === "function") showToast(S.settings.bands[bd] ? `Đã bật band ${bd} trong bộ thẻ học.` : `Đã tắt band ${bd}.`);
       VIEWS["lo-trinh"]();
     };
@@ -16177,17 +16331,26 @@ function examGo(inExam) {
   if (location.hash !== h) history.pushState(null, "", h);
   if (S.exam) S.exam.subview = inExam ? "review" : "overview";
 }
-window.examQuickStart = (testId, section) => {
+window.examQuickStart = (testId, section, opts = {}) => {
   stopExamAudio();
   if (!S.exam) S.exam = { byTest: {} };
   if (!S.exam.byTest) S.exam.byTest = {};
   S.exam.testId = testId;
-  examGo(true);
   S.exam.isExamMode = true;
-  if (S.exam.byTest[testId]) S.exam.byTest[testId].isExamMode = true;
+  S.exam.wrongOnly = false;
+  if (opts.redo || (S.exam.byTest[testId] && S.exam.byTest[testId].isExamMode === false && opts.redo !== false && S.exam.byTest[testId].timerLeft <= 0)) {
+    delete S.exam.byTest[testId];
+    S.exam.lastResult = null;
+  } else if (S.exam.byTest[testId]) {
+    S.exam.byTest[testId].isExamMode = true;
+  }
   S.exam.sheetSection = "auto";
   S.exam.pendingSection = section || "listening";
-  VIEWS["thi-thu"]();
+  if (location.hash !== "#thi-thu/lam") {
+    location.hash = "#thi-thu/lam";
+  } else {
+    route();
+  }
 };
 
 // =========================================================================
@@ -16609,8 +16772,24 @@ VIEWS["nhap"] = () => {
         const it = S.inbox.get(key);
         const w = it ? it.w : "";
         if (!confirm(`Bạn có chắc muốn xóa từ "${w}" khỏi Hộp thư không?`)) return;
+        const nowTs = Date.now();
         S.inbox.delete(key);
         await Store.del("inbox", key);
+        if (!isPlainObj(S.settings.inboxRemoved)) S.settings.inboxRemoved = {};
+        S.settings.inboxRemoved[key] = nowTs;
+        const stillInInbox = [...S.inbox.values()].some((row) => row && row.w === w);
+        if (w && !stillInInbox) {
+          if (isPlainObj(S.settings.extra)) delete S.settings.extra[w];
+          const existingNote = S.noteByWord && S.noteByWord.get(w);
+          if (existingNote && existingNote.inbox) {
+            S.notes = S.notes.filter((n) => n !== existingNote);
+            S.noteByWord.delete(w);
+            S.noteByKey.delete(existingNote.key);
+          }
+          touchPrefs(false);
+        }
+        try { await saveSettings(); } catch (e) {}
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
         if (editingInboxKey === key) editingInboxKey = null;
         drawInbox();
         updateBadge();
@@ -16652,14 +16831,16 @@ VIEWS["nhap"] = () => {
         const rawSenses = (list.querySelector(`[data-edit-senses="${CSS.escape ? CSS.escape(key) : key}"]`)?.value || "").trim();
         const pyVal = (list.querySelector(`[data-edit-py="${CSS.escape ? CSS.escape(key) : key}"]`)?.value || "").trim();
         const hvVal = (list.querySelector(`[data-edit-hv="${CSS.escape ? CSS.escape(key) : key}"]`)?.value || "").trim();
-        const senseList = rawSenses.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const senseList = rawSenses.split(/\r?\n|;+/).map((l) => l.trim()).filter(Boolean);
         const summary = senseList.join("; ");
+        const nowTs = Date.now();
         const updated = Object.assign({}, entry, {
           id: entry.id || key,
           note: summary,
           ng: senseList,
           py: pyVal || entry.py || "",
-          hv: hvVal || entry.hv || ""
+          hv: hvVal || entry.hv || "",
+          updatedAt: nowTs
         });
         S.inbox.set(key, updated);
         try { await Store.put("inbox", key, updated); } catch (e) {}
@@ -16668,7 +16849,9 @@ VIEWS["nhap"] = () => {
             vn: summary,
             ng: senseList,
             py: updated.py,
-            hv: updated.hv
+            hv: updated.hv,
+            _custom: true,
+            updatedAt: nowTs
           });
           S.vi.set(entry.w, mergedVi);
           try { await Store.put("kv", "vi_" + entry.w, mergedVi); } catch (e) {}
@@ -16883,25 +17066,33 @@ VIEWS["nhap"] = () => {
         for (const item of items) {
           const id = findOrCreateInboxKey(item.w);
           const prev = S.inbox.get(id) || {};
+          const nowTs = Date.now();
+          const prevNote = (prev.note && prev.note !== "Từ vựng bổ sung") ? prev.note : "";
+          const nextNote = prevNote
+            ? (item.vn && !prevNote.includes(item.vn) ? `${prevNote}; ${item.vn}` : prevNote)
+            : (item.vn || "");
           const entry = Object.assign({}, prev, {
             id,
             w: item.w,
             py: item.py || prev.py || "",
             hv: item.hv || prev.hv || "",
             pos: item.pos || prev.pos || "",
-            ng: (item.ng && item.ng.length) ? item.ng : (prev.ng || []),
+            ng: (prev.ng && prev.ng.length) ? prev.ng : ((item.ng && item.ng.length) ? item.ng : []),
             where: prev.where || "Nhập hàng loạt",
-            note: item.vn || prev.note || "",
-            at: Date.now()
+            note: nextNote,
+            at: prev.at || nowTs,
+            updatedAt: nowTs
           });
           S.inbox.set(id, entry);
           addedKeys.push(id);
           try { await Store.put("inbox", id, entry); } catch (err) {}
           if (typeof syncInboxWordToLearning === "function") {
-            syncInboxWordToLearning(entry, true);
+            await syncInboxWordToLearning(entry, true, { skipSave: true, returnPromise: true });
           }
         }
+        try { await saveSettings(); } catch (err) {}
         await enrichInboxKeys(addedKeys, true);
+        if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
         drawInbox();
         if (typeof updateBadge === "function") updateBadge();
         if (lbl) lbl.textContent = `✓ Đã nạp & cập nhật nghĩa cho ${fmt(items.length)} từ vào Hộp thư & SRS!`;
@@ -17221,7 +17412,7 @@ VIEWS["cai-dat"] = () => {
             <span class="font-label-sm text-xs text-on-surface-variant font-bold tracking-wider uppercase">
               THƯ MỤC ĐANG HỌC
             </span>
-            <button class="font-label-sm text-xs text-primary font-semibold hover:underline" id="btnSelectAllBands" type="button">
+            <button class="min-h-[44px] sm:min-h-[32px] px-2.5 inline-flex items-center font-label-sm text-xs text-primary font-semibold hover:underline" id="btnSelectAllBands" type="button">
               Bật tất cả TOCFL
             </button>
           </div>
@@ -17502,7 +17693,9 @@ VIEWS["cai-dat"] = () => {
   if (rubyChk) {
     rubyChk.onchange = async () => {
       S.settings.ruby = rubyChk.checked;
+      touchPrefs(false);
       try { await saveSettings(); } catch (e) {}
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
     };
   }
 
@@ -17540,6 +17733,7 @@ VIEWS["cai-dat"] = () => {
       setFolderOn(id, chk.checked);
       updateFolderRowStyle(chk);
       try { await saveSettings(); } catch (e) {}
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
     };
   });
   const btnAllBands = $("#btnSelectAllBands");
@@ -17547,11 +17741,13 @@ VIEWS["cai-dat"] = () => {
     btnAllBands.onclick = async () => {
       if (!S.settings.bands || typeof S.settings.bands !== "object") S.settings.bands = {};
       S.bands.forEach((b) => { S.settings.bands[b] = true; });
+      touchPrefs(false);
       document.querySelectorAll('[data-folder-chk][data-is-band="1"]').forEach((chk) => {
         chk.checked = true;
         updateFolderRowStyle(chk);
       });
       try { await saveSettings(); } catch (e) {}
+      if (window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
       showToast("Đã bật tất cả 7 cấp độ TOCFL!");
     };
   }
@@ -17692,8 +17888,14 @@ VIEWS["cai-dat"] = () => {
       const txt = await file.text();
       const obj = JSON.parse(txt);
       await Store.importAll(obj, strat);
-      showToast("Đã nạp dữ liệu thành công! Đang tải lại...");
-      setTimeout(() => location.reload(), 400);
+      if (strat === "replace" && window.Sync && Sync.isConfigured()) {
+        // Pause device-local autoSync after a destructive replace restore so old cloud snapshots do not overwrite the backup on reload
+        await Store.update("kv", "settings", (cur) => Object.assign({}, cur || {}, { autoSync: false }));
+        showToast("Đã nạp thay thế thành công và tạm tắt Tự động đồng bộ trên máy này để Gist cũ không ghi đè. Đang tải lại...");
+      } else {
+        showToast("Đã nạp dữ liệu thành công! Đang tải lại...");
+      }
+      setTimeout(() => location.reload(), 600);
     } catch (err) {
       e.target.value = "";
       showToast("Lỗi đọc file backup: " + err.message);
@@ -17743,6 +17945,15 @@ async function saveSettings() {
         if (mergedCrdt.listening !== undefined) out.listening = mergedCrdt.listening;
         if (mergedCrdt.examAnalytics !== undefined) out.examAnalytics = mergedCrdt.examAnalytics;
         if (mergedCrdt.examPlan !== undefined) out.examPlan = mergedCrdt.examPlan;
+        if (mergedCrdt.inboxRemoved !== undefined) out.inboxRemoved = mergedCrdt.inboxRemoved;
+        if (mergedCrdt.prefsUpdatedAt !== undefined) {
+          out.prefsUpdatedAt = mergedCrdt.prefsUpdatedAt;
+          if (mergedCrdt.prefsUpdatedAt > (Number(snapshot.prefsUpdatedAt) || 0)) {
+            for (const pk of ["bands", "decks", "extra", "ruby", "gradeAll"]) {
+              if (mergedCrdt[pk] !== undefined) out[pk] = mergedCrdt[pk];
+            }
+          }
+        }
         if (mergedCrdt.dictation !== undefined) {
           out.dictation = mergedCrdt.dictation;
           // Preserve explicit local backward/forward navigation pos for the active dictation topic
@@ -17794,7 +18005,15 @@ async function loadProgress(opts = {}) {
       if (merged.traps !== undefined) loaded.traps = merged.traps;
       if (merged.listening !== undefined) loaded.listening = merged.listening;
       if (merged.examAnalytics !== undefined) loaded.examAnalytics = merged.examAnalytics;
+      if (merged.examPlan !== undefined) loaded.examPlan = merged.examPlan;
+      if (merged.inboxRemoved !== undefined) loaded.inboxRemoved = merged.inboxRemoved;
       if (merged.dictation !== undefined) loaded.dictation = merged.dictation;
+      if (merged.prefsUpdatedAt !== undefined) {
+        loaded.prefsUpdatedAt = merged.prefsUpdatedAt;
+        for (const pk of ["bands", "decks", "extra", "ruby", "gradeAll"]) {
+          if (merged[pk] !== undefined) loaded[pk] = merged[pk];
+        }
+      }
       S.settings = loaded;
       await saveSettings().catch(() => {});
       if (!opts.fromSync && window.Sync && typeof Sync.onCardGraded === "function") Sync.onCardGraded();
@@ -17824,7 +18043,7 @@ function refreshViewAfterSync() {
   const h = location.hash;
   const isWriteLib = h === "#luyen-viet/viet-doan" || (h === "#luyen-viet" && S.writeUI && S.writeUI.tab === "compose");
   const isListenLib = h === "#luyen-nghe/nghe-hieu" || (h === "#luyen-nghe" && S.listenUI && S.listenUI.tab === "comp");
-  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep" || isWriteLib || isListenLib;
+  const isRefreshable = h === "#trang-chu" || h === "#" || h === "" || h.startsWith("#cai-dat") || h === "#chinh-ta" || h === "#chep-chinh-ta" || h === "#ngu-phap" || h === "#doc-hieu" || h === "#giao-tiep" || h === "#lo-trinh" || isWriteLib || isListenLib;
   if (isRefreshable) route({ preserveScroll: true });
 }
 // theme lives in localStorage so it applies before the page paints (see index.html)
@@ -17880,7 +18099,7 @@ function initSyncUI() {
       if (label) label.textContent = "Lỗi đồng bộ";
       const badge = $("#syncStatusBadge");
       const last = $("#displayLastSync");
-      if (badge) { badge.textContent = "Đồng bộ lỗi"; badge.className = "sync-badge inactive"; }
+      if (badge) { badge.textContent = "Đồng bộ lỗi"; badge.className = "inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-cinnabar-subtle text-primary font-label-sm text-xs font-semibold"; }
       if (last) last.textContent = "Đồng bộ lỗi: " + detail;
     } else {
       btn.classList.remove("syncing");
@@ -17938,17 +18157,17 @@ function initSyncUI() {
     if (S.storageError) $("#view").insertAdjacentHTML("afterbegin", `<div class="note">Trình duyệt chưa cho lưu tiến độ (có thể đang ở chế độ ẩn danh). Bạn vẫn học được, nhưng kết quả có thể không được giữ lại.</div>`);
     fetch("data/cedict.tsv").then((r) => r.text()).then((txt) => {
       const m = new Map(); for (const line of txt.split("\n")) { const [w, py, defs] = line.split("\t"); if (!w) continue; if (!m.has(w)) m.set(w, []); m.get(w).push([py, defs]); }
-      S.ced = m; const h = location.hash; if (h.startsWith("#tu") || h.startsWith("#thu-muc") || h.startsWith("#nhap")) route();
+      S.ced = m; const h = location.hash; if ((h.startsWith("#tu") || h.startsWith("#thu-muc") || h.startsWith("#nhap")) && !isUserEditingForm()) route({ preserveScroll: true });
     }).catch(() => {});
     getJSON("data/hanzi_dict.json").then((d) => {
       S.hanziDict = d;
       const h = location.hash || "";
-      if (h.startsWith("#tu") || (h === "#luyen-viet" || h.startsWith("#luyen-viet/hanzi") || h.startsWith("#luyen-viet/tu/")) && !isUserEditingForm()) route({ preserveScroll: true });
+      if ((h.startsWith("#tu") || h === "#luyen-viet" || h.startsWith("#luyen-viet/hanzi") || h.startsWith("#luyen-viet/tu/")) && !isUserEditingForm()) route({ preserveScroll: true });
     }).catch(() => {});
     getJSON("data/vi-ex.json").then((d) => { S.viEx = d; }).catch(() => {});
     getJSON("data/tbcl_examples.json").then((d) => {
       S.tbcl = d;
-      if (location.hash.startsWith("#tu")) route();
+      if (location.hash.startsWith("#tu") && !isUserEditingForm()) route({ preserveScroll: true });
     }).catch(() => {});
   } catch (e) { $("#view").innerHTML = `<div class="note">Không tải được dữ liệu: ${esc(e.message)}. Nếu mở bằng file trực tiếp trên máy, hãy dùng đường link GitHub Pages.</div>`; }
   if ("serviceWorker" in navigator && location.protocol === "https:") {

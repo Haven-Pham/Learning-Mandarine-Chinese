@@ -191,11 +191,14 @@ const Sync = (() => {
       const own = snapshots.find((snapshot) => snapshot.name === deviceFile);
       snapshots.sort((a, b) => String(a.data.exportedAt || "").localeCompare(String(b.data.exportedAt || "")) || a.name.localeCompare(b.name));
       await Store.importAll(legacy, "merge");
-      for (const { data } of snapshots) {
+      for (const { name, data } of snapshots) {
         if (!sameConnection()) return;
+        // Never overwrite fresher local state with this device's own older cloud snapshot
+        if (name === deviceFile) continue;
         await Store.importAll(data, "merge");
       }
       if (!sameConnection()) return;
+      if (typeof window !== "undefined") window._tocflHistoryCache = null;
       if (typeof loadProgress === "function") await loadProgress({ fromSync: true });
       if (typeof syncAllInboxNotes === "function") syncAllInboxNotes();
       // A grade during network upload must schedule another pass; clear stale debounce timer from before this pass.

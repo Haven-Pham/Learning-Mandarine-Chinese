@@ -327,10 +327,14 @@
     const { S } = ctx;
     const rows = Array.isArray(S.tocfl) ? S.tocfl : [];
     const out = [];
+    const seen = new Set();
     for (const r of rows) {
-      const w = Array.isArray(r) ? r[0] : (r && r.w);
-      if (!w || w === exclude || w === ch || !String(w).includes(ch) || [...w].length > 4) continue;
-      const v = S.vi ? S.vi.get(w) : null;
+      const rawW = Array.isArray(r) ? r[0] : (r && r.w);
+      if (!rawW) continue;
+      const w = String(rawW).split("/")[0].replace(/[（(][^）)]*[）)]/g, "").trim();
+      if (!w || w === exclude || w === ch || seen.has(w) || !w.includes(ch) || [...w].length > 4) continue;
+      seen.add(w);
+      const v = S.vi ? (S.vi.get(w) || S.vi.get(rawW)) : null;
       out.push({ w, py: (Array.isArray(r) ? r[1] : r.py) || "", band: (Array.isArray(r) ? r[2] : r.band) || "", vn: v ? extractViString(v, "vn") : "" });
       if (out.length >= limit) break;
     }
@@ -356,12 +360,16 @@
     } else if (!r) {
       parts.push(`<div class="text-xs text-on-surface-variant">Đang tải giải thích từ…</div>`);
     }
-    if (an.type || an.decomp || an.semantic) {
+    if (an.type || an.decomp || an.semantic || an.phonetic) {
+      const semPh = [
+        an.semantic ? `Phần chỉ nghĩa: <span class="font-serif text-sm font-bold" lang="zh-Hant">${esc(an.semantic)}</span>${an.semanticHv ? ` (${esc(an.semanticHv)})` : ""}` : "",
+        an.phonetic ? `Phần gợi âm: <span class="font-serif text-sm font-bold" lang="zh-Hant">${esc(an.phonetic)}</span>${an.phoneticHv ? ` (${esc(an.phoneticHv)})` : ""}` : "",
+      ].filter(Boolean).join(" · ");
       parts.push(`<div class="flex flex-col gap-1 text-xs">
         <div class="font-semibold text-on-surface-variant">Cấu tạo chữ <span class="font-serif text-sm text-on-surface" lang="zh-Hant">${esc(info.ch)}</span></div>
         ${an.type ? `<div class="text-on-surface">${esc(an.type)}</div>` : ""}
         ${an.decomp ? `<div class="text-on-surface-variant">Ghép từ: <span class="font-serif text-sm" lang="zh-Hant">${esc(an.decomp)}</span></div>` : ""}
-        ${an.semantic ? `<div class="text-on-surface">Phần chỉ nghĩa: <span class="font-serif text-sm font-bold" lang="zh-Hant">${esc(an.semantic)}</span>${an.semanticHv ? ` (${esc(an.semanticHv)})` : ""}${an.phonetic ? ` · Phần gợi âm: <span class="font-serif text-sm font-bold" lang="zh-Hant">${esc(an.phonetic)}</span>${an.phoneticHv ? ` (${esc(an.phoneticHv)})` : ""}` : ""}</div>` : ""}
+        ${semPh ? `<div class="text-on-surface">${semPh}</div>` : ""}
         ${an.hint ? `<div class="text-on-surface-variant italic">${esc(an.hint)}</div>` : ""}
       </div>`);
     }
@@ -477,7 +485,8 @@
       const tk = localDayKey();
       let chars = 0;
       for (const st of Object.values(saved.charStats || {})) {
-        if (st && Number(st.last) >= 1e9 && localDayKey(st.last) === tk) chars++;
+        const okTs = st ? (Number(st.lastOk) || (Number(st.ok) > 0 && st.lastOk === undefined ? Number(st.last) : 0)) : 0;
+        if (okTs >= 1e9 && localDayKey(okTs) === tk) chars++;
       }
       let comp = 0;
       for (const ts of Object.values(saved.completed || {})) {
@@ -783,12 +792,16 @@
     }
     const explainBox = host.querySelector("#wrWordExplain");
     if (explainBox && typeof ctx.practiceWordInfo === "function") {
-      ctx.practiceWordInfo([info.word]).then((map) => {
+      const renderExplain = (r) => {
         const box = host.querySelector("#wrWordExplain");
         if (!box || box.dataset.ch !== info.ch || box.dataset.word !== info.word) return;
-        const r = (map && map[info.word]) || { ng: [], us: "", ex: null };
-        box.innerHTML = wordExplainHTML(info, ctx, r);
-      }).catch(() => {});
+        const html = wordExplainHTML(info, ctx, r);
+        box.innerHTML = html;
+        box.hidden = !html;
+      };
+      ctx.practiceWordInfo([info.word])
+        .then((map) => renderExplain((map && map[info.word]) || { ng: [], us: "", ex: null }))
+        .catch(() => renderExplain({ ng: [], us: "", ex: null }));
     }
 
     const goNext = () => {
@@ -807,12 +820,15 @@
     if (btnNext) btnNext.addEventListener("click", goNext);
 
     const recordCharResult = (isOk, isBlindOk) => {
-      const prev = saved.charStats[curItem.ch] || { ok: 0, miss: 0, blindOk: 0, last: 0 };
+      const nowTs = Date.now();
+      const prev = saved.charStats[curItem.ch] || { ok: 0, miss: 0, blindOk: 0, last: 0, lastOk: 0 };
+      const prevLastOk = Number(prev.lastOk) || (Number(prev.ok) > 0 && prev.lastOk === undefined ? Number(prev.last) : 0);
       saved.charStats[curItem.ch] = {
         ok: (prev.ok || 0) + (isOk ? 1 : 0),
         miss: (prev.miss || 0) + (isOk ? 0 : 1),
         blindOk: (prev.blindOk || 0) + (isBlindOk ? 1 : 0),
-        last: Date.now(),
+        last: nowTs,
+        lastOk: isOk ? nowTs : prevLastOk,
       };
       trimCharStats(saved.charStats);
       ui.sessionStatus[ui.idx] = isOk ? "ok" : "miss";
@@ -833,7 +849,8 @@
         const tk = dk();
         let cToday = 0;
         for (const st of Object.values(saved.charStats || {})) {
-          if (st && Number(st.last) >= 1e9 && dk(st.last) === tk) cToday++;
+          const okTs = st ? (Number(st.lastOk) || (Number(st.ok) > 0 && st.lastOk === undefined ? Number(st.last) : 0)) : 0;
+          if (okTs >= 1e9 && dk(okTs) === tk) cToday++;
         }
         let pToday = 0;
         for (const ts of Object.values(saved.completed || {})) {

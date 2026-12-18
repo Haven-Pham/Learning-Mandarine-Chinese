@@ -170,10 +170,10 @@ const Store = (() => {
     });
   }
 
-  // Sync secrets stay on this device only: never in backups, Gist content or progress codes.
-  const SECRET_KEYS = ["syncToken", "syncGistId", "lastSyncTime"];
+  // Sync secrets and device-local sync preferences stay on this device only: never in backups, Gist content or progress codes.
+  const SECRET_KEYS = ["syncToken", "syncGistId", "lastSyncTime", "autoSync"];
   // kv entries that stay on this device: never exported, synced, or wiped by a restore (private, copyrighted test packs)
-  const LOCAL_KV = ["mockTests", "syncDeviceId"];
+  const LOCAL_KV = ["mockTests", "syncDeviceId", "tocfl_daily_set"];
   function publicSettings(s) { const c = JSON.parse(JSON.stringify(s || {})); for (const k of SECRET_KEYS) delete c[k]; return c; }
   async function exportAll() {
     const out = { app: "so-hoc-tieng-hoa", version: 1, exportedAt: new Date().toISOString() };
@@ -199,10 +199,28 @@ const Store = (() => {
     const cur = isPlainObj(c) ? c : {};
     const inc = isPlainObj(v) ? v : {};
     const merged = Object.assign({}, cur, inc);
-    if (cur.bands || inc.bands) merged.bands = Object.assign({}, isPlainObj(cur.bands) ? cur.bands : {}, isPlainObj(inc.bands) ? inc.bands : {});
-    if (cur.decks || inc.decks) merged.decks = Object.assign({}, isPlainObj(cur.decks) ? cur.decks : {}, isPlainObj(inc.decks) ? inc.decks : {});
-    if (cur.extra || inc.extra) merged.extra = Object.assign({}, isPlainObj(cur.extra) ? cur.extra : {}, isPlainObj(inc.extra) ? inc.extra : {});
     const posNum = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0) ? x : (x === true ? 1 : 0);
+    const localPrefsTs = posNum(cur.prefsUpdatedAt), remotePrefsTs = posNum(inc.prefsUpdatedAt);
+    const hasPrefsTs = localPrefsTs > 0 || remotePrefsTs > 0;
+    const remotePrefsWin = remotePrefsTs > localPrefsTs;
+    if (hasPrefsTs) {
+      const winPrefs = remotePrefsWin ? inc : cur;
+      const losePrefs = remotePrefsWin ? cur : inc;
+      for (const pk of ["bands", "decks", "extra"]) {
+        if (isPlainObj(winPrefs[pk])) merged[pk] = Object.assign({}, winPrefs[pk]);
+        else if (isPlainObj(losePrefs[pk])) merged[pk] = Object.assign({}, losePrefs[pk]);
+      }
+      for (const sk of ["ruby", "gradeAll"]) {
+        if (winPrefs[sk] !== undefined) merged[sk] = winPrefs[sk];
+        else if (losePrefs[sk] !== undefined) merged[sk] = losePrefs[sk];
+      }
+      merged.prefsUpdatedAt = Math.max(localPrefsTs, remotePrefsTs);
+    } else {
+      if (cur.bands || inc.bands) merged.bands = Object.assign({}, isPlainObj(cur.bands) ? cur.bands : {}, isPlainObj(inc.bands) ? inc.bands : {});
+      if (cur.decks || inc.decks) merged.decks = Object.assign({}, isPlainObj(cur.decks) ? cur.decks : {}, isPlainObj(inc.decks) ? inc.decks : {});
+      if (cur.extra || inc.extra) merged.extra = Object.assign({}, isPlainObj(cur.extra) ? cur.extra : {}, isPlainObj(inc.extra) ? inc.extra : {});
+      delete merged.prefsUpdatedAt;
+    }
     const validGoal = (x) => typeof x === "number" && Number.isFinite(x) && x >= 1;
     const localGoalsTs = posNum(cur.goalsUpdatedAt), remoteGoalsTs = posNum(inc.goalsUpdatedAt);
     // Strictly newer remote wins; ties (including both 0 / legacy snapshots) preserve local values.
@@ -295,7 +313,16 @@ const Store = (() => {
         }
       }
       if (isPlainObj(a.pos)) for (const id of Object.keys(a.pos)) pos[id] = Math.max(a.pos[id] || 0, (isPlainObj(b2.pos) ? b2.pos[id] : 0) || 0);
+      const localDictTs = posNum(a.prefsUpdatedAt);
+      const remoteDictTs = posNum(b2.prefsUpdatedAt);
       const nextDict = Object.assign({}, a, b2, { doneMap: dm, pos });
+      if (localDictTs > 0 && localDictTs >= remoteDictTs) {
+        if (a.last !== undefined) nextDict.last = a.last;
+        if (a.speed !== undefined) nextDict.speed = a.speed;
+      }
+      const bestDictTs = Math.max(localDictTs, remoteDictTs);
+      if (bestDictTs > 0) nextDict.prefsUpdatedAt = bestDictTs;
+      else delete nextDict.prefsUpdatedAt;
       if (a.completed || b2.completed || a.completedRemoved || b2.completedRemoved) {
         const res = mergeDoneWithTombstones(a.completed, a.completedRemoved, b2.completed, b2.completedRemoved);
         nextDict.completed = res.done;
@@ -362,7 +389,12 @@ const Store = (() => {
           const miss = Math.min(10000, Math.max(count(a.miss), count(b.miss)));
           const blindOk = Math.min(10000, Math.max(count(a.blindOk), count(b.blindOk)));
           const last = Math.max(posNum(a.last), posNum(b.last));
-          if (ok + miss + blindOk > 0) rows.push([ch, { ok, miss, blindOk, last }]);
+          const hasLastOk = a.lastOk !== undefined || b.lastOk !== undefined;
+          const okTsOf = (x) => posNum(x.lastOk) || (count(x.ok) > 0 && x.lastOk === undefined ? posNum(x.last) : 0);
+          const lastOk = hasLastOk ? Math.max(okTsOf(a), okTsOf(b)) : 0;
+          const rec = { ok, miss, blindOk, last };
+          if (hasLastOk) rec.lastOk = lastOk;
+          if (ok + miss + blindOk > 0) rows.push([ch, rec]);
         }
         rows.sort((x, y) => y[1].last - x[1].last);
         const nextCs = {};
@@ -537,7 +569,97 @@ const Store = (() => {
       if (pickedWords.length) nextEx.lastWeakWords = pickedWords;
       merged.examAnalytics = nextEx;
     }
+    if (cur.inboxRemoved || inc.inboxRemoved) {
+      const rA = isPlainObj(cur.inboxRemoved) ? cur.inboxRemoved : {};
+      const rB = isPlainObj(inc.inboxRemoved) ? inc.inboxRemoved : {};
+      const pairs = [];
+      for (const id of new Set([...Object.keys(rA), ...Object.keys(rB)])) {
+        if (!safeKey(id)) continue;
+        const ts = Math.max(posNum(rA[id]), posNum(rB[id]));
+        if (ts > 0) pairs.push([id, Math.round(ts)]);
+      }
+      pairs.sort((x, y) => (y[1] - x[1]) || (x[0] < y[0] ? -1 : 1));
+      const nextRem = {};
+      for (const [id, ts] of pairs.slice(0, 500)) nextRem[id] = ts;
+      merged.inboxRemoved = nextRem;
+    }
     return merged;
+  }
+  function mergeKvValue(key, cur, inc) {
+    const isPlainObj = (o) => Boolean(o && typeof o === "object" && !Array.isArray(o));
+    const posNum = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0) ? x : 0;
+    if (key === "tocfl_history") {
+      const listA = Array.isArray(cur) ? cur : [];
+      const listB = Array.isArray(inc) ? inc : [];
+      const byKey = new Map();
+      const rowKey = (r) => r.id || `${r.testId || ""}|${r.at || r.date || ""}|${r.score ?? ""}|${r.total ?? ""}`;
+      for (const row of [...listA, ...listB]) {
+        if (!isPlainObj(row)) continue;
+        const rk = rowKey(row);
+        const prev = byKey.get(rk);
+        if (!prev || posNum(row.at) > posNum(prev.at) || (posNum(row.at) === posNum(prev.at) && Object.keys(row).length > Object.keys(prev).length)) {
+          byKey.set(rk, row);
+        }
+      }
+      return [...byKey.values()]
+        .sort((a, b) => (posNum(b.at) - posNum(a.at)) || String(b.date || "").localeCompare(String(a.date || "")))
+        .slice(0, 200);
+    }
+    if (key === "tocfl_daily_seen") {
+      const a = isPlainObj(cur) ? cur : {};
+      const b = isPlainObj(inc) ? inc : {};
+      const pairs = [];
+      for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        if (!k || k === "__proto__" || k === "constructor" || k === "prototype") continue;
+        const vA = typeof a[k] === "string" ? a[k] : "";
+        const vB = typeof b[k] === "string" ? b[k] : "";
+        const win = vB > vA ? vB : vA;
+        if (win) pairs.push([k, win]);
+      }
+      pairs.sort((x, y) => (y[1] > x[1] ? 1 : y[1] < x[1] ? -1 : x[0].localeCompare(y[0])));
+      return Object.fromEntries(pairs.slice(0, 2000));
+    }
+    if (key === "packs") {
+      const listA = Array.isArray(cur) ? cur : [];
+      const listB = Array.isArray(inc) ? inc : [];
+      const byId = new Map();
+      for (const p of [...listA, ...listB]) {
+        if (!isPlainObj(p)) continue;
+        const pid = String(p.id || p.name || "");
+        if (!pid) continue;
+        const prev = byId.get(pid);
+        const pTs = posNum(p.updatedAt) || posNum(p.at);
+        const prevTs = prev ? (posNum(prev.updatedAt) || posNum(prev.at)) : -1;
+        if (!prev || pTs > prevTs) byId.set(pid, p);
+      }
+      return [...byId.values()];
+    }
+    if (key.startsWith("vi_")) {
+      const cOk = isPlainObj(cur), iOk = isPlainObj(inc);
+      if (!cOk && !iOk) return cur;
+      if (!cOk) return Object.assign({}, inc);
+      if (!iOk) return cur;
+      const cTs = posNum(cur.updatedAt), iTs = posNum(inc.updatedAt);
+      if (iTs > cTs) return Object.assign({}, cur, inc);
+      if (cTs > iTs) return Object.assign({}, inc, cur);
+      const cVn = String(cur.vn || ""), iVn = String(inc.vn || "");
+      return (iVn.length > cVn.length || (iVn.length === cVn.length && iVn > cVn))
+        ? Object.assign({}, cur, inc)
+        : Object.assign({}, inc, cur);
+    }
+    return cur !== undefined ? cur : inc;
+  }
+  function mergeInboxRecord(cur, inc) {
+    const isPlainObj = (o) => Boolean(o && typeof o === "object" && !Array.isArray(o));
+    const c = isPlainObj(cur) ? cur : {};
+    const v = isPlainObj(inc) ? inc : {};
+    const posNum = (x) => (typeof x === "number" && Number.isFinite(x) && x > 0) ? x : 0;
+    const cTs = posNum(c.updatedAt) || posNum(c.at);
+    const vTs = posNum(v.updatedAt) || posNum(v.at);
+    if (vTs > cTs) return Object.assign({}, c, v);
+    if (cTs > vTs) return Object.assign({}, v, c);
+    const cNote = String(c.note || ""), vNote = String(v.note || "");
+    return vNote.length > cNote.length ? Object.assign({}, c, v) : Object.assign({}, v, c);
   }
   async function importAll(data, mode) {
     return importInto(await backend(), data, mode);
@@ -546,7 +668,12 @@ const Store = (() => {
     validateBackup(data);
     const localKv = await b.all("kv"); const localSettings = localKv.get("settings") || {};
     const keepSecrets = (v, secSrc = localSettings) => { const c = Object.assign({}, v); for (const k of SECRET_KEYS) { delete c[k]; if (secSrc && secSrc[k] !== undefined) c[k] = secSrc[k]; } return c; };
-    if (data.kv && data.kv.settings) data = Object.assign({}, data, { kv: Object.assign({}, data.kv, { settings: keepSecrets(data.kv.settings) }) });
+    const hasSecrets = SECRET_KEYS.some((k) => localSettings && localSettings[k] !== undefined);
+    if (data.kv && data.kv.settings) {
+      data = Object.assign({}, data, { kv: Object.assign({}, data.kv, { settings: keepSecrets(data.kv.settings) }) });
+    } else if (mode === "replace" && hasSecrets) {
+      data = Object.assign({}, data, { kv: Object.assign({}, data.kv || {}, { settings: keepSecrets({}) }) });
+    }
     for (const s of STORES) {
       const incoming = Object.entries(data[s] || {});
       if (mode === "replace") {
@@ -563,9 +690,13 @@ const Store = (() => {
         if (s === "kv" && LOCAL_KV.includes(k)) continue;
         if (s === "kv" && k === "settings") { incomingSettings = v; continue; }
         const c = cur.get(k);
-        if (!c) keep.push([k, v]);
-        else if (s === "inbox") {
-          keep.push([k, Object.assign({}, c, v)]);
+        if (s === "kv" && (k === "tocfl_history" || k === "tocfl_daily_seen" || k === "packs" || k.startsWith("vi_"))) {
+          const mergedKv = mergeKvValue(k, c, v);
+          if (mergedKv !== c && mergedKv !== undefined) keep.push([k, mergedKv]);
+        } else if (!c) {
+          keep.push([k, v]);
+        } else if (s === "inbox") {
+          keep.push([k, mergeInboxRecord(c, v)]);
         }
       }
       if (keep.length) await b.putMany(s, keep);
@@ -575,6 +706,21 @@ const Store = (() => {
           const safeInc = keepSecrets(inc, curSettings || localSettings);
           return mergeSettingsRecord(curSettings, safeInc);
         });
+      }
+    }
+    if (mode === "merge") {
+      const finalKv = await b.all("kv");
+      const finalSettings = finalKv.get("settings");
+      const rem = finalSettings && typeof finalSettings === "object" ? finalSettings.inboxRemoved : null;
+      if (rem && typeof rem === "object") {
+        const allInbox = await b.all("inbox");
+        for (const [id, entry] of allInbox.entries()) {
+          const remTs = typeof rem[id] === "number" && Number.isFinite(rem[id]) ? rem[id] : 0;
+          const entryTs = (entry && (Number(entry.updatedAt) || Number(entry.at))) || 0;
+          if (remTs > 0 && remTs >= entryTs) {
+            await b.del("inbox", id);
+          }
+        }
       }
     }
   }
